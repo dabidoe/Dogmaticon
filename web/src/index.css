@@ -19,4 +19,40 @@
   .font-editorial {
     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
   }
+
+  /* Precision hairline range slider */
+  input[type='range'].dogma-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 2px;
+    background: #dcd6c8;
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type='range'].dogma-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #1c1917;
+    border: 2px solid #faf8f4;
+    box-shadow: 0 0 0 1px #1c1917;
+    cursor: pointer;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+  }
+  input[type='range'].dogma-slider::-webkit-slider-thumb:hover {
+    background: #b91c1c;
+    box-shadow: 0 0 0 1px #b91c1c;
+    transform: scale(1.1);
+  }
+  input[type='range'].dogma-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #1c1917;
+    border: 2px solid #faf8f4;
+    box-shadow: 0 0 0 1px #1c1917;
+    cursor: pointer;
+  }
 }

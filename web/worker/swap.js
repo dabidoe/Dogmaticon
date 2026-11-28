@@ -226,6 +226,7 @@ export async function runPerspectiveSwap(
     author = '',
     targetFramework = '',
     generateArt = false,
+    imageDataUrl = '',
   } = {},
   deps = {},
 ) {
@@ -234,6 +235,7 @@ export async function runPerspectiveSwap(
   let sourceTitle = '';
   let sourceKind = 'text';
   let resolvedUrl = '';
+  const cleanImage = String(imageDataUrl || '').startsWith('data:image/') ? String(imageDataUrl) : '';
 
   if (String(url || '').trim() && sourceText.length < 20) {
     const extracted = await extractUrlText(url, { fetch: deps.fetch });
@@ -244,11 +246,14 @@ export async function runPerspectiveSwap(
     resolvedUrl = extracted.url;
   }
 
-  if (sourceText.length < 20) {
-    throw makeErr('Provide a URL or paste at least 20 characters of text to swap.', 400);
+  if (sourceText.length < 20 && !cleanImage) {
+    throw makeErr('Provide a URL, attach an image, or paste at least 20 characters of text to remix.', 400);
   }
   if (sourceText.length > MAX_SOURCE_CHARS) {
     sourceText = sourceText.slice(0, MAX_SOURCE_CHARS);
+  }
+  if (cleanImage && !sourceText) {
+    sourceKind = 'image';
   }
 
   const target = String(targetFramework || '').trim();
@@ -300,17 +305,26 @@ Return ONLY valid JSON matching this schema:
   "swappedTake": "The rewritten passage (roughly matching the original length & punch) using the EXACT same cognitive moves and voice cadence, now arguing fiercely from the TARGET WORLDVIEW"
 }`;
 
-  const userMsg = [
+  const userText = [
     sourceAuthor ? `SPEAKER / AUTHOR: ${sourceAuthor}` : '',
     sourceTitle ? `SOURCE: ${sourceTitle}` : '',
     `TARGET WORLDVIEW TO SWAP INTO: ${target}`,
-    `ORIGINAL PASSAGE:\n"""\n${sourceText}\n"""`,
+    sourceText
+      ? `ORIGINAL PASSAGE:\n"""\n${sourceText}\n"""`
+      : 'ORIGINAL PASSAGE: Transcribe the quote/post shown in the attached image and perform the worldview swap on it.',
   ].filter(Boolean).join('\n\n');
+
+  const userContent = cleanImage
+    ? [
+        { type: 'text', text: userText },
+        { type: 'image_url', image_url: { url: cleanImage } },
+      ]
+    : userText;
 
   const res = await deps.complete(
     [
       { role: 'system', content: system },
-      { role: 'user', content: userMsg },
+      { role: 'user', content: userContent },
     ],
     { max_tokens: 2100, temperature: 0.45, json_mode: true, reasoning_effort: 'low', timeoutMs: 45000 },
   );

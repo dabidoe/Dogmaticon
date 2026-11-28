@@ -97,6 +97,7 @@ export async function postSwap(
     author?: string;
     targetFramework: string;
     generateArt?: boolean;
+    imageDataUrl?: string;
     visibility: 'private' | 'public';
   },
   byok: ByokSettings,
@@ -121,9 +122,12 @@ export async function postSwap(
 
 export async function postXray(
   body: {
-    text: string;
+    url?: string;
+    text?: string;
     author?: string;
     work?: string;
+    context?: string;
+    imageDataUrl?: string;
     visibility: 'private' | 'public';
   },
   byok: ByokSettings,

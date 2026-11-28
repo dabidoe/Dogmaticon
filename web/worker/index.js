@@ -215,6 +215,7 @@ export function createApp({
           author: body?.author || '',
           targetFramework: body?.targetFramework || '',
           generateArt,
+          imageDataUrl: body?.imageDataUrl || '',
         },
         {
           complete,
@@ -315,13 +316,15 @@ export function createApp({
       });
       const result = await runTakeXray(
         {
+          url: body?.url || '',
           text: body?.text || '',
           author: body?.author || '',
           work: body?.work || '',
           context: body?.context || '',
           title: body?.title || '',
+          imageDataUrl: body?.imageDataUrl || '',
         },
-        { complete },
+        { complete, fetch: fetchImpl || globalThis.fetch },
       );
 
       const title = result.analysis.title || 'Take X-Ray';

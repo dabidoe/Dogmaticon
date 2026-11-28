@@ -13,6 +13,7 @@ import {
   normalizeAndVerifyAnalysis,
 } from '../shared/schema.js';
 import { SPECTRUM_RUBRIC, buildSpectrumFromAnalysis } from '../shared/spectrum.js';
+import { extractUrlText } from './swap.js';
 
 const MAX_PASSAGE_CHARS = 4500;
 
@@ -56,12 +57,23 @@ function parseJsonObject(raw) {
 }
 
 export async function runTakeXray(
-  { text = '', author = '', work = '', context = '', title = '' } = {},
+  { url = '', text = '', author = '', work = '', context = '', title = '', imageDataUrl = '' } = {},
   deps = {},
 ) {
-  const cleanText = String(text || '').trim();
-  if (cleanText.length < 15) {
-    throw makeErr('Provide at least a sentence (15+ characters) to X-Ray.', 400);
+  let cleanText = String(text || '').trim();
+  let resolvedAuthor = String(author || '').trim();
+  let resolvedWork = String(work || '').trim();
+  const cleanImage = String(imageDataUrl || '').startsWith('data:image/') ? String(imageDataUrl) : '';
+
+  if (String(url || '').trim() && cleanText.length < 15) {
+    const extracted = await extractUrlText(url, { fetch: deps.fetch });
+    cleanText = extracted.text;
+    resolvedAuthor = resolvedAuthor || extracted.author;
+    resolvedWork = resolvedWork || extracted.sourceTitle;
+  }
+
+  if (cleanText.length < 15 && !cleanImage) {
+    throw makeErr('Provide a URL, attach an image, or paste at least a sentence (15+ characters) to examine.', 400);
   }
   if (cleanText.length > MAX_PASSAGE_CHARS) {
     throw makeErr(`Passage is too long (${cleanText.length} chars; max ${MAX_PASSAGE_CHARS}).`, 400);
@@ -147,18 +159,26 @@ export async function runTakeXray(
     }),
   ].join('\n');
 
-  const userMsg = [
-    author ? `Author: ${author}` : null,
-    work ? `Work: ${work}` : null,
+  const userText = [
+    resolvedAuthor ? `Author: ${resolvedAuthor}` : null,
+    resolvedWork ? `Work: ${resolvedWork}` : null,
     context ? `Context: ${context}` : null,
-    'SOURCE PASSAGE (copy verbatim substrings for any quote fields):',
-    `"""\n${cleanText}\n"""`,
+    cleanText
+      ? `SOURCE PASSAGE (copy verbatim substrings for any quote fields):\n"""\n${cleanText}\n"""`
+      : 'SOURCE PASSAGE: Read and analyze the text/post shown in the attached image.',
   ].filter(Boolean).join('\n');
+
+  const userContent = cleanImage
+    ? [
+        { type: 'text', text: userText },
+        { type: 'image_url', image_url: { url: cleanImage } },
+      ]
+    : userText;
 
   const res = await deps.complete(
     [
       { role: 'system', content: system },
-      { role: 'user', content: userMsg },
+      { role: 'user', content: userContent },
     ],
     { max_tokens: 2400, temperature: 0.25, json_mode: true, reasoning_effort: 'low', timeoutMs: 45000 },
   );
@@ -168,7 +188,12 @@ export async function runTakeXray(
     throw makeErr('Model returned an unreadable X-Ray payload — try again.', 502);
   }
 
-  const analysis = normalizeAndVerifyAnalysis(raw, cleanText, { title, author, work, context });
+  const analysis = normalizeAndVerifyAnalysis(raw, cleanText, {
+    title,
+    author: resolvedAuthor,
+    work: resolvedWork,
+    context,
+  });
   const spectrum = buildSpectrumFromAnalysis(analysis, raw.spectrum || {});
 
   return {
