@@ -1,14 +1,5 @@
 import { useState } from 'react';
-import {
-  Check,
-  Copy,
-  Download,
-  Flame,
-  Globe,
-  Link2,
-  Lock,
-  MessageSquareQuote,
-} from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Copy, Download, Globe, Link2, Lock } from 'lucide-react';
 import type { DogmaticonRecord } from '../lib/types';
 import { downloadEditorialCardPng } from '../lib/cardCanvas';
 
@@ -20,6 +11,8 @@ interface Props {
 
 export function CrucibleCard({ record, canManageVisibility = false, onToggleVisibility }: Props) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showMechanics, setShowMechanics] = useState(false);
+  const [showReply, setShowReply] = useState(false);
   const [replyMode, setReplyMode] = useState<'compact' | 'detailed'>('compact');
   const [toggling, setToggling] = useState(false);
 
@@ -49,156 +42,136 @@ export function CrucibleCard({ record, canManageVisibility = false, onToggleVisi
   const shareUrl = `${window.location.origin}/s/${record.slug}`;
 
   return (
-    <article className="border-2 border-[#141413] bg-[#fcfaf4] shadow-[6px_6px_0_0_#141413]">
-      {/* Masthead */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#7c2d12] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#faf7f0]">
-        <span className="inline-flex items-center gap-1.5">
-          <Flame className="h-3.5 w-3.5 text-[#fbbf24]" />
-          DOGMATICON · DECISION CRUCIBLE (INCOMPATIBLE WORLDVIEW COLLISION)
+    <article className="rounded-sm border border-[#e7e2d8] bg-white">
+      {/* Quiet Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efeae0] px-6 py-3 text-xs">
+        <span className="text-[#78716c]">
+          Decision Crucible · {crucible.runs.map((r) => r.lensName.split(' (')[0]).join(' vs. ')}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-sm bg-black/25 px-2 py-0.5">
+        <span className="inline-flex items-center gap-1 text-[#78716c]">
           {record.visibility === 'public' ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-          {record.visibility === 'public' ? 'Public' : 'Private Draft'}
+          {record.visibility === 'public' ? 'Public' : 'Private'}
         </span>
       </div>
 
-      {/* Dilemma + Automaton Verdict */}
-      <div className="border-b border-[#d6cfc0] p-6">
-        <h2 className="font-editorial text-2xl font-bold text-[#141413]">{crucible.title}</h2>
-        <p className="mt-2 border border-[#d6cfc0] bg-[#f4efe3] p-4 font-editorial text-base leading-relaxed text-[#141413]">
-          “{crucible.dilemma}”
-        </p>
-
-        <div className="mt-4 border-l-4 border-[#c8372d] bg-[#efe9da] p-4">
-          <div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#c8372d]">
-            @dogmaticon Verdict
-          </div>
-          <p className="font-editorial text-lg italic leading-snug text-[#141413]">
-            “{crucible.dogmaticonVerdict}”
+      <div className="space-y-6 p-6 sm:p-8">
+        <div>
+          <h2 className="font-editorial text-2xl font-normal tracking-tight text-[#1c1917]">
+            {crucible.title}
+          </h2>
+          <p className="mt-2 font-editorial text-[15px] leading-relaxed text-[#57534e]">
+            “{crucible.dilemma}”
           </p>
         </div>
 
-        {crucible.contrastSummary && (
-          <p className="mt-3 text-xs leading-relaxed text-[#44403c]">
-            <strong className="font-mono uppercase text-[#141413]">Sharpest Divergence: </strong>
-            {crucible.contrastSummary}
-          </p>
+        <p className="border-l-2 border-[#b91c1c]/60 pl-4 font-editorial text-lg italic leading-relaxed text-[#1c1917]">
+          “{crucible.dogmaticonVerdict}”
+        </p>
+
+        {/* Clean 3-column lens verdicts */}
+        <div className="grid gap-6 border-t border-[#efeae0] pt-6 md:grid-cols-3">
+          {crucible.runs.map((run) => (
+            <div key={run.lensId} className="space-y-3">
+              <div>
+                <p className="text-[11px] text-[#78716c]">{run.tradition}</p>
+                <h3 className="font-editorial text-lg text-[#1c1917]">
+                  {run.lensName.split(' (')[0]}
+                </h3>
+              </div>
+
+              <p className="text-sm leading-relaxed text-[#1c1917]">{run.concreteAction}</p>
+
+              <p className="text-xs leading-relaxed text-[#78716c]">
+                <span className="text-[#a16207]">Blind spot:</span> {run.blindSpotOnThisCase}
+              </p>
+
+              {showMechanics && (
+                <div className="space-y-2 border-t border-[#efeae0] pt-3 text-xs leading-relaxed text-[#57534e]">
+                  <p>{run.initialDiagnosis}</p>
+                  <ul className="space-y-1">
+                    {run.operatorMoves.map((m, idx) => (
+                      <li key={idx}>
+                        <span className="font-mono text-[10px] text-[#1c1917]">{m.operator}</span> — {m.step}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {showReply && (
+          <div className="space-y-2 border-t border-[#efeae0] pt-5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#78716c]">@dogmaticon reply format</span>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReplyMode('compact')}
+                  className={replyMode === 'compact' ? 'font-medium text-[#1c1917] underline underline-offset-4' : 'text-[#78716c]'}
+                >
+                  Short ({record.socialReply.compactChars}c)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReplyMode('detailed')}
+                  className={replyMode === 'detailed' ? 'font-medium text-[#1c1917] underline underline-offset-4' : 'text-[#78716c]'}
+                >
+                  Full
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    copy('reply', replyMode === 'compact' ? record.socialReply.compact : record.socialReply.detailed)
+                  }
+                  className="inline-flex items-center gap-1 font-medium text-[#1c1917] hover:text-[#b91c1c]"
+                >
+                  {copiedKey === 'reply' ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+                  {copiedKey === 'reply' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            </div>
+            <pre className="whitespace-pre-wrap rounded-sm bg-[#faf8f4] p-3 font-mono text-xs leading-relaxed text-[#292524]">
+              {replyMode === 'compact' ? record.socialReply.compact : record.socialReply.detailed}
+            </pre>
+          </div>
         )}
       </div>
 
-      {/* Colliding Lenses */}
-      <div className="grid divide-y divide-[#d6cfc0] md:grid-cols-3 md:divide-x md:divide-y-0">
-        {crucible.runs.map((run) => (
-          <div key={run.lensId} className="flex flex-col justify-between p-5 text-xs">
-            <div className="space-y-3">
-              <div>
-                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#c8372d]">
-                  {run.tradition || 'Worldview Lens'}
-                </div>
-                <h3 className="font-editorial text-lg font-bold text-[#141413]">{run.lensName}</h3>
-              </div>
-
-              <div>
-                <div className="font-mono text-[10px] font-bold uppercase text-[#57534e]">Initial Diagnosis</div>
-                <p className="mt-0.5 leading-relaxed text-[#44403c]">{run.initialDiagnosis}</p>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="font-mono text-[10px] font-bold uppercase text-[#57534e]">Operator Moves</div>
-                {run.operatorMoves.map((m, idx) => (
-                  <div key={idx} className="border border-[#d6cfc0] bg-white p-2">
-                    <span className="inline-block bg-[#141413] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#faf7f0]">
-                      {m.operator}
-                    </span>
-                    <p className="mt-1 text-[#44403c]">{m.step}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="border-l-2 border-[#141413] bg-[#f4efe3] p-2.5">
-                <div className="font-mono text-[10px] font-bold uppercase text-[#141413]">Concrete Action</div>
-                <p className="mt-0.5 font-medium text-[#141413]">{run.concreteAction}</p>
-              </div>
-            </div>
-
-            <div className="mt-4 space-y-2 border-t border-[#e5dfd1] pt-3">
-              <div>
-                <span className="font-mono text-[10px] font-bold uppercase text-[#57534e]">Stops at: </span>
-                <span className="text-[#44403c]">{run.stoppingPoint}</span>
-              </div>
-              <div className="bg-amber-50 p-2 text-[11px] text-amber-950">
-                <span className="font-mono font-bold uppercase">Blind Spot: </span>
-                {run.blindSpotOnThisCase}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* @dogmaticon Social Reply Box */}
-      <div className="border-t border-[#d6cfc0] bg-[#efe9da] p-5">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#141413]">
-            <MessageSquareQuote className="h-4 w-4 text-[#c8372d]" />
-            <span>@dogmaticon Reply Format (Manual Publish)</span>
-          </div>
-          <div className="flex items-center gap-1 font-mono text-[11px]">
-            <button
-              type="button"
-              onClick={() => setReplyMode('compact')}
-              className={`border border-[#141413] px-2 py-0.5 ${
-                replyMode === 'compact' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-[#fcfaf4] text-[#141413]'
-              }`}
-            >
-              ≤280 ({record.socialReply.compactChars}c)
-            </button>
-            <button
-              type="button"
-              onClick={() => setReplyMode('detailed')}
-              className={`border border-[#141413] px-2 py-0.5 ${
-                replyMode === 'detailed' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-[#fcfaf4] text-[#141413]'
-              }`}
-            >
-              Full Card
-            </button>
-          </div>
-        </div>
-        <pre className="whitespace-pre-wrap border border-[#d6cfc0] bg-[#fcfaf4] p-3 font-mono text-xs leading-relaxed text-[#141413]">
-          {replyMode === 'compact' ? record.socialReply.compact : record.socialReply.detailed}
-        </pre>
-      </div>
-
-      {/* Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#141413] bg-[#fcfaf4] px-5 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Quiet Footer Action Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#efeae0] px-6 py-3 text-xs text-[#57534e]">
+        <div className="flex flex-wrap items-center gap-4">
           <button
             type="button"
-            onClick={() => downloadEditorialCardPng(record)}
-            className="inline-flex items-center gap-1.5 border border-[#141413] bg-[#141413] px-3 py-1.5 font-mono text-xs font-bold text-[#faf7f0] hover:border-[#c8372d] hover:bg-[#c8372d]"
+            onClick={() => setShowMechanics((v) => !v)}
+            className="inline-flex items-center gap-1 font-medium text-[#1c1917] hover:text-[#b91c1c]"
           >
-            <Download className="h-3.5 w-3.5" />
-            Download PNG Card
+            {showMechanics ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            {showMechanics ? 'Hide reasoning steps' : 'Reasoning steps'}
+          </button>
+
+          <button type="button" onClick={() => setShowReply((v) => !v)} className="hover:text-[#1c1917]">
+            {showReply ? 'Hide reply' : '@dogmaticon reply'}
           </button>
 
           <button
             type="button"
-            onClick={() =>
-              copy('reply', replyMode === 'compact' ? record.socialReply.compact : record.socialReply.detailed)
-            }
-            className="inline-flex items-center gap-1.5 border border-[#141413] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#141413] hover:bg-[#ede7d8]"
+            onClick={() => downloadEditorialCardPng(record)}
+            className="inline-flex items-center gap-1 hover:text-[#1c1917]"
           >
-            {copiedKey === 'reply' ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
-            {copiedKey === 'reply' ? 'Copied Reply' : 'Copy @dogmaticon Reply'}
+            <Download className="h-3.5 w-3.5" />
+            PNG card
           </button>
 
           {record.visibility === 'public' && (
             <button
               type="button"
               onClick={() => copy('link', shareUrl)}
-              className="inline-flex items-center gap-1.5 border border-[#141413] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#141413] hover:bg-[#ede7d8]"
+              className="inline-flex items-center gap-1 hover:text-[#1c1917]"
             >
               {copiedKey === 'link' ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Link2 className="h-3.5 w-3.5" />}
-              {copiedKey === 'link' ? 'Copied Link' : 'Copy Share Link'}
+              {copiedKey === 'link' ? 'Copied link' : 'Share link'}
             </button>
           )}
         </div>
@@ -208,14 +181,10 @@ export function CrucibleCard({ record, canManageVisibility = false, onToggleVisi
             type="button"
             disabled={toggling}
             onClick={handleVisibility}
-            className="inline-flex items-center gap-1.5 border border-[#141413] bg-[#ede7d8] px-3 py-1.5 font-mono text-xs font-bold text-[#141413] hover:bg-[#141413] hover:text-[#faf7f0] disabled:opacity-50"
+            className="inline-flex items-center gap-1 font-medium text-[#1c1917] hover:text-[#b91c1c] disabled:opacity-50"
           >
-            {record.visibility === 'public' ? <Lock className="h-3.5 w-3.5" /> : <Globe className="h-3.5 w-3.5" />}
-            {toggling
-              ? 'Updating…'
-              : record.visibility === 'public'
-                ? 'Make Private'
-                : 'Publish Share Link'}
+            {record.visibility === 'public' ? <Lock className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
+            {toggling ? 'Updating…' : record.visibility === 'public' ? 'Make private' : 'Make public'}
           </button>
         )}
       </div>

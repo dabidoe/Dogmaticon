@@ -2,14 +2,12 @@
 
 @layer base {
   :root {
-    --paper: #f6f2e8;
-    --paper-card: #fcfaf4;
-    --ink: #141413;
-    --ink-muted: #57534e;
-    --rule: #d6cfc0;
-    --vermilion: #c8372d;
-    --cobalt: #1d4ed8;
-    --ochre: #a16207;
+    --paper: #faf8f4;
+    --surface: #ffffff;
+    --ink: #1c1917;
+    --ink-muted: #78716c;
+    --rule: #e7e2d8;
+    --accent: #b91c1c;
   }
 
   body {

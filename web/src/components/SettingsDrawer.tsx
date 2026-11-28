@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, ShieldAlert, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { BudgetStatus, ByokSettings } from '../lib/types';
 
 interface Props {
@@ -33,94 +33,85 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg border-2 border-[#141413] bg-[#fcfaf4] shadow-[8px_8px_0_0_#141413]">
-        <div className="flex items-center justify-between border-b border-[#141413] bg-[#141413] px-5 py-3 text-[#faf7f0]">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider">
-            <KeyRound className="h-4 w-4 text-[#f59e0b]" />
-            Inference Budget &amp; Optional BYOK
-          </div>
-          <button type="button" onClick={onClose} className="hover:text-[#f59e0b]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[1px]">
+      <div className="w-full max-w-md rounded-sm border border-[#e7e2d8] bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#efeae0] px-5 py-4">
+          <h2 className="font-editorial text-lg text-[#1c1917]">Budget &amp; API key</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="text-[#78716c] hover:text-[#1c1917]"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-5 p-5">
+        <div className="space-y-5 p-5 text-sm">
           {budget && (
-            <div className="border border-[#d6cfc0] bg-[#f4efe3] p-4 text-xs">
-              <div className="mb-2 flex items-center justify-between font-mono font-bold uppercase text-[#141413]">
-                <span>Hosted Global Spend Guardrail</span>
-                <span className={budget.hostedInferenceAvailable ? 'text-emerald-800' : 'text-[#c8372d]'}>
-                  {budget.hostedInferenceAvailable ? 'Active' : 'Cap Reached'}
+            <div className="rounded-sm bg-[#faf8f4] p-4 text-xs">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="font-medium text-[#1c1917]">Hosted free budget</span>
+                <span className={budget.hostedInferenceAvailable ? 'text-emerald-800' : 'text-[#b91c1c]'}>
+                  {budget.hostedInferenceAvailable ? 'Available' : 'Cap reached'}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 font-mono text-[11px]">
+              <div className="grid grid-cols-2 gap-3 font-mono text-[11px] text-[#57534e]">
                 <div>
-                  <div className="text-[#57534e]">Today ({budget.dayKey})</div>
-                  <div className="text-sm font-bold text-[#141413]">
+                  <div>Today</div>
+                  <div className="mt-0.5 text-sm font-medium text-[#1c1917]">
                     {fmtDollars(budget.dailySpentCents)} / {fmtDollars(budget.dailyBudgetCents)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#57534e]">Month ({budget.monthKey})</div>
-                  <div className="text-sm font-bold text-[#141413]">
+                  <div>This month</div>
+                  <div className="mt-0.5 text-sm font-medium text-[#1c1917]">
                     {fmtDollars(budget.monthlySpentCents)} / {fmtDollars(budget.monthlyBudgetCents)}
                   </div>
                 </div>
               </div>
-              <p className="mt-2 text-[11px] text-[#57534e]">
-                Guests get up to {budget.ipDailyLimit} free runs/day while global spend is under cap. Curated gallery
-                examples always cost $0.
+              <p className="mt-2.5 leading-relaxed text-[#78716c]">
+                Up to {budget.ipDailyLimit} free runs/day per visitor. Worked examples are always free.
               </p>
             </div>
           )}
 
-          <form onSubmit={handleSave} className="space-y-3">
-            <div className="flex items-start gap-2 border border-amber-800/30 bg-amber-50 p-3 text-xs text-amber-950">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                <strong>Bring Your Own Key (BYOK):</strong> Stored only in your browser’s{' '}
-                <code>localStorage</code> and sent per-request to bypass hosted quotas. Dogmaticon never logs or
-                persists your key on the server.
-              </p>
-            </div>
+          <form onSubmit={handleSave} className="space-y-3.5">
+            <p className="text-xs leading-relaxed text-[#57534e]">
+              Optional: paste your own Meta Muse, OpenAI, OpenRouter, or xAI key to bypass hosted quotas. Stored only in
+              your browser’s <code className="font-mono text-[11px]">localStorage</code> and never logged server-side.
+            </p>
 
             <div>
-              <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[#141413]">
-                API Key (Meta Muse, OpenAI, OpenRouter, xAI, etc.)
-              </label>
+              <label className="mb-1 block text-xs font-medium text-[#44403c]">API key</label>
               <input
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="Paste your provider API key (optional)"
-                className="w-full border border-[#141413] bg-white px-3 py-2 font-mono text-xs"
+                placeholder="Paste provider API key (optional)"
+                className="w-full rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#1c1917]"
               />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[#141413]">
-                  Base URL (Optional)
-                </label>
+                <label className="mb-1 block text-xs font-medium text-[#44403c]">Base URL</label>
                 <input
                   type="text"
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder="https://api.meta.ai/v1"
-                  className="w-full border border-[#141413] bg-white px-3 py-2 font-mono text-xs"
+                  className="w-full rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#1c1917]"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-mono text-[11px] font-bold uppercase text-[#141413]">
-                  Model (Optional)
-                </label>
+                <label className="mb-1 block text-xs font-medium text-[#44403c]">Model</label>
                 <input
                   type="text"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                   placeholder="muse-ember-1.0"
-                  className="w-full border border-[#141413] bg-white px-3 py-2 font-mono text-xs"
+                  className="w-full rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#1c1917]"
                 />
               </div>
             </div>
@@ -129,7 +120,7 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
               <button
                 type="button"
                 onClick={handleClear}
-                className="font-mono text-xs text-[#57534e] underline hover:text-[#c8372d]"
+                className="text-xs text-[#78716c] hover:text-[#b91c1c]"
               >
                 Clear saved key
               </button>
@@ -137,15 +128,15 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
                 <button
                   type="button"
                   onClick={onClose}
-                  className="border border-[#141413] bg-white px-3 py-1.5 font-mono text-xs font-bold"
+                  className="rounded-sm border border-[#e7e2d8] px-3 py-1.5 text-xs text-[#44403c] hover:border-[#1c1917]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="border border-[#141413] bg-[#141413] px-4 py-1.5 font-mono text-xs font-bold text-[#faf7f0] hover:bg-[#c8372d] hover:border-[#c8372d]"
+                  className="rounded-sm bg-[#1c1917] px-4 py-1.5 text-xs font-medium text-[#faf8f4] hover:bg-[#b91c1c]"
                 >
-                  Save in Browser
+                  Save
                 </button>
               </div>
             </div>

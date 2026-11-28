@@ -1,16 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  Flame,
-  Globe,
-  KeyRound,
-  LayoutGrid,
-  Loader2,
-  Lock,
-  ScanSearch,
-  Shuffle,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowLeft, Globe, Loader2, Lock, Settings2 } from 'lucide-react';
 import { CURATED_GALLERY, STARTER_PASSAGES, TARGET_FRAMEWORKS } from '../shared/gallery.js';
 import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js';
 import type { BudgetStatus, ByokSettings, DogmaticonRecord } from './lib/types';
@@ -30,8 +19,9 @@ import { SpectrumCard } from './components/SpectrumCard';
 import { CrucibleCard } from './components/CrucibleCard';
 import { DogmaticonEmblem } from './components/DogmaticonEmblem';
 import { SettingsDrawer } from './components/SettingsDrawer';
+import { TryIt } from './components/TryIt';
 
-type TabId = 'gallery' | 'swap' | 'xray' | 'crucible';
+type TabId = 'home' | 'swap' | 'xray' | 'crucible';
 
 function parseShareSlug(): string | null {
   const match = window.location.pathname.match(/^\/s\/([^/?#]+)/);
@@ -39,7 +29,7 @@ function parseShareSlug(): string | null {
 }
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>('gallery');
+  const [tab, setTab] = useState<TabId>('home');
   const [shareSlug, setShareSlug] = useState<string | null>(() => parseShareSlug());
   const [sharedRecord, setSharedRecord] = useState<DogmaticonRecord | null>(null);
   const [sharedCanManage, setSharedCanManage] = useState(false);
@@ -48,14 +38,13 @@ export default function App() {
   const [galleryItems, setGalleryItems] = useState<DogmaticonRecord[]>(
     () => CURATED_GALLERY as unknown as DogmaticonRecord[],
   );
-  const [galleryFilter, setGalleryFilter] = useState<string>('all');
-  const [selectedGallerySlug, setSelectedGallerySlug] = useState<string>(CURATED_GALLERY[0].slug);
+  const [selectedSlug, setSelectedSlug] = useState<string>(CURATED_GALLERY[0].slug);
 
   const [byok, setByok] = useState<ByokSettings>(() => loadByokSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
 
-  // Perspective Swap form state
+  // Remix (Swap) state
   const [swapUrl, setSwapUrl] = useState('');
   const [swapText, setSwapText] = useState(STARTER_PASSAGES[0].text);
   const [swapAuthor, setSwapAuthor] = useState(STARTER_PASSAGES[0].author);
@@ -66,7 +55,7 @@ export default function App() {
   const [swapError, setSwapError] = useState<string | null>(null);
   const [swapResult, setSwapResult] = useState<DogmaticonRecord | null>(null);
 
-  // Take X-Ray form state
+  // Take apart (X-Ray) state
   const [xrayText, setXrayText] = useState(STARTER_PASSAGES[3].text);
   const [xrayAuthor, setXrayAuthor] = useState(STARTER_PASSAGES[3].author);
   const [xrayWork, setXrayWork] = useState(STARTER_PASSAGES[3].work);
@@ -75,7 +64,7 @@ export default function App() {
   const [xrayError, setXrayError] = useState<string | null>(null);
   const [xrayResult, setXrayResult] = useState<DogmaticonRecord | null>(null);
 
-  // Decision Crucible form state
+  // Stress-test (Crucible) state
   const [crucibleDilemma, setCrucibleDilemma] = useState(CRUCIBLE_DILEMMAS[0].text);
   const [crucibleLenses, setCrucibleLenses] = useState<string[]>(['stoicism', 'nietzsche', 'diogenes']);
   const [crucibleVisibility, setCrucibleVisibility] = useState<'private' | 'public'>('private');
@@ -110,18 +99,10 @@ export default function App() {
       });
   }, [shareSlug]);
 
-  const filteredGallery = useMemo(() => {
-    if (galleryFilter === 'all') return galleryItems;
-    return galleryItems.filter((item) => item.category === galleryFilter);
-  }, [galleryItems, galleryFilter]);
-
-  const activeGalleryRecord = useMemo(() => {
-    return (
-      filteredGallery.find((item) => item.slug === selectedGallerySlug)
-      || filteredGallery[0]
-      || galleryItems[0]
-    );
-  }, [filteredGallery, selectedGallerySlug, galleryItems]);
+  const activeExample = useMemo(
+    () => galleryItems.find((item) => item.slug === selectedSlug) || galleryItems[0],
+    [galleryItems, selectedSlug],
+  );
 
   const handleSaveByok = (next: ByokSettings) => {
     setByok(next);
@@ -200,7 +181,7 @@ export default function App() {
       setCrucibleResult(res.record);
       fetchBudget().then(setBudget).catch(() => {});
     } catch (err) {
-      setCrucibleError(err instanceof Error ? err.message : 'Crucible collision failed.');
+      setCrucibleError(err instanceof Error ? err.message : 'Crucible failed.');
     } finally {
       setCrucibleLoading(false);
     }
@@ -220,6 +201,19 @@ export default function App() {
       .catch(() => {});
   };
 
+  const openFromTryIt = (rec: DogmaticonRecord) => {
+    if (rec.kind === 'swap') {
+      setSwapResult(rec);
+      setTab('swap');
+    } else if (rec.kind === 'xray') {
+      setXrayResult(rec);
+      setTab('xray');
+    } else {
+      setCrucibleResult(rec);
+      setTab('crucible');
+    }
+  };
+
   const leaveShareView = () => {
     window.history.pushState({}, '', '/');
     setShareSlug(null);
@@ -227,587 +221,425 @@ export default function App() {
     setSharedError(null);
   };
 
+  const renderCard = (
+    record: DogmaticonRecord,
+    canManage = false,
+    onToggle?: (next: 'private' | 'public') => Promise<void>,
+  ) => {
+    if (record.kind === 'swap') {
+      return (
+        <EditorialSwapCard
+          record={record}
+          canManageVisibility={canManage}
+          onToggleVisibility={onToggle}
+        />
+      );
+    }
+    if (record.kind === 'crucible') {
+      return (
+        <CrucibleCard
+          record={record}
+          canManageVisibility={canManage}
+          onToggleVisibility={onToggle}
+        />
+      );
+    }
+    return (
+      <SpectrumCard
+        record={record}
+        canManageVisibility={canManage}
+        onToggleVisibility={onToggle}
+      />
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-[#f6f2e8] text-[#141413]">
-      {/* Masthead */}
-      <header className="border-b-2 border-[#141413] bg-[#fcfaf4]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+    <div className="min-h-screen bg-[#faf8f4] text-[#1c1917]">
+      {/* Single Quiet Masthead */}
+      <header className="border-b border-[#e7e2d8] bg-[#faf8f4]/95">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-5 py-3.5">
           <button
             type="button"
             onClick={() => {
               if (shareSlug) leaveShareView();
-              setTab('gallery');
+              setTab('home');
             }}
-            className="flex items-center gap-3 text-left"
+            className="flex items-center gap-2.5 text-left"
           >
-            <DogmaticonEmblem className="h-12 w-12 shrink-0" />
-            <div>
-              <div className="flex items-baseline gap-2.5">
-                <span className="font-editorial text-3xl font-black tracking-tight text-[#141413]">
-                  DOGMATICON
-                </span>
-                <span className="border border-[#141413] bg-[#c8372d] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#faf7f0]">
-                  Automaton v1
-                </span>
-              </div>
-              <p className="font-editorial text-sm italic text-[#57534e]">
-                Remix the architecture of belief.
-              </p>
-            </div>
+            <DogmaticonEmblem className="h-7 w-7 shrink-0" />
+            <span className="font-editorial text-xl tracking-tight text-[#1c1917]">Dogmaticon</span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="inline-flex items-center gap-1.5 border border-[#141413] bg-[#f4efe3] px-3 py-1.5 font-mono text-xs font-bold hover:bg-[#141413] hover:text-[#faf7f0]"
-            >
-              <KeyRound className="h-3.5 w-3.5 text-[#a16207]" />
-              {byok.apiKey
-                ? 'BYOK Active'
-                : budget
-                  ? `Budget: $${(budget.dailyRemainingCents / 100).toFixed(2)} left today`
-                  : 'Budget & BYOK'}
-            </button>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        {!shareSlug && (
-          <nav className="border-t border-[#d6cfc0] bg-[#efe9da]">
-            <div className="mx-auto flex max-w-6xl flex-wrap gap-1 px-4 sm:px-6">
+          {!shareSlug && (
+            <nav className="flex items-center gap-5 text-sm">
               {(
                 [
-                  { id: 'gallery', label: 'Curated Gallery ($0)', icon: LayoutGrid },
-                  { id: 'swap', label: 'Perspective Swap', icon: Shuffle },
-                  { id: 'xray', label: 'X-Ray + Spectrum', icon: ScanSearch },
-                  { id: 'crucible', label: 'Decision Crucible', icon: Flame },
+                  { id: 'home', label: 'Home' },
+                  { id: 'swap', label: 'Remix' },
+                  { id: 'xray', label: 'Take apart' },
+                  { id: 'crucible', label: 'Stress-test' },
                 ] as const
-              ).map(({ id, label, icon: Icon }) => (
+              ).map(({ id, label }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setTab(id)}
-                  className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider transition-colors ${
+                  className={`py-0.5 transition-colors ${
                     tab === id
-                      ? 'border-[#c8372d] bg-[#fcfaf4] text-[#141413]'
-                      : 'border-transparent text-[#57534e] hover:text-[#141413]'
+                      ? 'font-medium text-[#1c1917] underline decoration-[#b91c1c] decoration-2 underline-offset-8'
+                      : 'text-[#78716c] hover:text-[#1c1917]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
                   {label}
                 </button>
               ))}
-            </div>
-          </nav>
-        )}
+            </nav>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="inline-flex items-center gap-1.5 text-xs text-[#78716c] hover:text-[#1c1917]"
+            title="Hosted budget & optional API key"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            <span>{byok.apiKey ? 'BYOK' : 'Settings'}</span>
+          </button>
+        </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {/* Main Centered Editorial Column */}
+      <main className="mx-auto max-w-4xl px-5 py-10">
         {/* Shared /s/:slug View */}
         {shareSlug ? (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <button
               type="button"
               onClick={leaveShareView}
-              className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[#57534e] hover:text-[#141413]"
+              className="inline-flex items-center gap-1.5 text-xs text-[#78716c] hover:text-[#1c1917]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back to Dogmaticon
             </button>
 
             {sharedError ? (
-              <div className="border-2 border-[#141413] bg-[#fcfaf4] p-6 font-mono text-sm text-[#c8372d]">
+              <div className="rounded-sm border border-[#e7e2d8] bg-white p-6 text-sm text-[#b91c1c]">
                 {sharedError}
               </div>
             ) : sharedRecord ? (
-              sharedRecord.kind === 'swap' ? (
-                <EditorialSwapCard
-                  record={sharedRecord}
-                  canManageVisibility={sharedCanManage}
-                  onToggleVisibility={(next) => toggleRecordVis(sharedRecord, next, setSharedRecord)}
-                />
-              ) : sharedRecord.kind === 'crucible' ? (
-                <CrucibleCard
-                  record={sharedRecord}
-                  canManageVisibility={sharedCanManage}
-                  onToggleVisibility={(next) => toggleRecordVis(sharedRecord, next, setSharedRecord)}
-                />
-              ) : (
-                <SpectrumCard
-                  record={sharedRecord}
-                  canManageVisibility={sharedCanManage}
-                  onToggleVisibility={(next) => toggleRecordVis(sharedRecord, next, setSharedRecord)}
-                />
+              renderCard(sharedRecord, sharedCanManage, (next) =>
+                toggleRecordVis(sharedRecord, next, setSharedRecord),
               )
             ) : (
-              <div className="flex items-center gap-2 font-mono text-xs text-[#57534e]">
+              <div className="flex items-center gap-2 text-xs text-[#78716c]">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Loading shared record…
+                Loading…
               </div>
             )}
           </div>
         ) : null}
 
-        {/* TAB 1: CURATED GALLERY */}
-        {!shareSlug && tab === 'gallery' && (
-          <div className="space-y-6">
-            <section className="flex flex-col justify-between gap-4 border-b border-[#d6cfc0] pb-6 md:flex-row md:items-end">
-              <div className="max-w-2xl space-y-2">
-                <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#c8372d]">
-                  Zero-Login Instrument · Deterministic Span Receipts · Explicit Rubric
-                </div>
-                <h1 className="font-editorial text-3xl font-bold leading-tight text-[#141413] sm:text-4xl">
-                  See the machinery behind any take — then swap its axioms without losing the voice.
-                </h1>
-                <p className="text-sm leading-relaxed text-[#44403c]">
-                  Every curated card below verifies its exact quote spans deterministically and separates{' '}
-                  <strong>explicit textual evidence</strong> from <strong>inferred assumptions</strong>. Browse at $0,
-                  or run your own live Perspective Swap or X-Ray.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTab('swap')}
-                  className="inline-flex items-center gap-1.5 border-2 border-[#141413] bg-[#c8372d] px-4 py-2 font-mono text-xs font-bold uppercase text-[#faf7f0] shadow-[3px_3px_0_0_#141413] hover:translate-y-[-1px]"
-                >
-                  <Shuffle className="h-3.5 w-3.5" />
-                  Remix a Take
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab('xray')}
-                  className="inline-flex items-center gap-1.5 border-2 border-[#141413] bg-[#fcfaf4] px-4 py-2 font-mono text-xs font-bold uppercase text-[#141413] shadow-[3px_3px_0_0_#141413] hover:translate-y-[-1px]"
-                >
-                  <ScanSearch className="h-3.5 w-3.5" />
-                  X-Ray a Passage
-                </button>
-              </div>
+        {/* HOME */}
+        {!shareSlug && tab === 'home' && (
+          <div className="space-y-12">
+            <section className="max-w-2xl space-y-3">
+              <h1 className="font-editorial text-4xl font-normal leading-tight tracking-tight text-[#1c1917]">
+                Strong opinions, examined.
+              </h1>
+              <p className="text-[15px] leading-relaxed text-[#57534e]">
+                Paste a tweet, quote, or dilemma to flip its worldview, expose its hidden axioms, or
+                collide incompatible philosophies.
+              </p>
             </section>
 
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { id: 'all', label: 'All Curated' },
-                { id: 'nonpolitical', label: 'Nonpolitical & Literary' },
-                { id: 'historical', label: 'Historical' },
-                { id: 'philosophical', label: 'Philosophy X-Ray' },
-                { id: 'contemporary', label: 'Contemporary & Red ⇄ Blue' },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => {
-                    setGalleryFilter(f.id);
-                    const first =
-                      f.id === 'all'
-                        ? galleryItems[0]
-                        : galleryItems.find((item) => item.category === f.id);
-                    if (first) setSelectedGallerySlug(first.slug);
-                  }}
-                  className={`border border-[#141413] px-3 py-1 font-mono text-xs font-bold uppercase ${
-                    galleryFilter === f.id
-                      ? 'bg-[#141413] text-[#faf7f0]'
-                      : 'bg-[#fcfaf4] text-[#44403c] hover:bg-[#ede7d8]'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <TryIt
+              byok={byok}
+              onDone={() => fetchBudget().then(setBudget).catch(() => {})}
+              onOpenFull={openFromTryIt}
+            />
 
-            {/* Selector Rail + Active Card */}
-            <div className="grid gap-6 lg:grid-cols-12">
-              <aside className="space-y-2 lg:col-span-4">
-                {filteredGallery.map((item) => {
-                  const active = activeGalleryRecord?.slug === item.slug;
+            {/* Worked Examples — Clean Horizontal Picker + One Focused Card */}
+            <section className="space-y-5 border-t border-[#e7e2d8] pt-10">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-editorial text-xl text-[#1c1917]">Worked examples</h2>
+                <span className="text-xs text-[#78716c]">Free to browse · verified spans</span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {galleryItems.map((item) => {
+                  const active = activeExample?.slug === item.slug;
                   return (
                     <button
                       key={item.slug}
                       type="button"
-                      onClick={() => setSelectedGallerySlug(item.slug)}
-                      className={`w-full border p-3.5 text-left transition-all ${
+                      onClick={() => setSelectedSlug(item.slug)}
+                      className={`rounded-full px-3 py-1 text-xs transition-colors ${
                         active
-                          ? 'border-2 border-[#141413] bg-[#fcfaf4] shadow-[4px_4px_0_0_#141413]'
-                          : 'border-[#d6cfc0] bg-[#f4efe3]/80 hover:border-[#141413] hover:bg-[#fcfaf4]'
+                          ? 'bg-[#1c1917] text-[#faf8f4]'
+                          : 'border border-[#e7e2d8] bg-white text-[#57534e] hover:border-[#1c1917] hover:text-[#1c1917]'
                       }`}
                     >
-                      <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase">
-                        <span
-                          className={
-                            item.kind === 'swap'
-                              ? 'text-[#c8372d]'
-                              : item.kind === 'crucible'
-                                ? 'text-[#7c2d12]'
-                                : 'text-[#1d4ed8]'
-                          }
-                        >
-                          {item.kind === 'swap'
-                            ? 'Perspective Swap'
-                            : item.kind === 'crucible'
-                              ? 'Decision Crucible'
-                              : 'X-Ray + Spectrum'}
-                        </span>
-                        <span className="text-[#78716c]">{item.category}</span>
-                      </div>
-                      <div className="font-editorial text-base font-bold text-[#141413]">{item.title}</div>
-                      <p className="mt-1 line-clamp-2 text-xs text-[#57534e]">
-                        {item.kind === 'swap'
-                          ? item.swap?.dogmaticonVerdict
-                          : item.kind === 'crucible'
-                            ? item.crucible?.dogmaticonVerdict
-                            : item.spectrum?.verdict}
-                      </p>
+                      {item.title.replace(' (Red → Blue)', '').replace(' (Blue → Red)', '').replace(' (X-Ray + Spectrum)', '')}
                     </button>
                   );
                 })}
-              </aside>
-
-              <div className="lg:col-span-8">
-                {activeGalleryRecord &&
-                  (activeGalleryRecord.kind === 'swap' ? (
-                    <EditorialSwapCard record={activeGalleryRecord} />
-                  ) : activeGalleryRecord.kind === 'crucible' ? (
-                    <CrucibleCard record={activeGalleryRecord} />
-                  ) : (
-                    <SpectrumCard record={activeGalleryRecord} />
-                  ))}
               </div>
-            </div>
+
+              {activeExample && renderCard(activeExample)}
+            </section>
           </div>
         )}
 
-        {/* TAB 2: PERSPECTIVE SWAP */}
+        {/* REMIX (PERSPECTIVE SWAP) */}
         {!shareSlug && tab === 'swap' && (
-          <div className="space-y-6">
-            <form
-              onSubmit={handleRunSwap}
-              className="space-y-4 border-2 border-[#141413] bg-[#fcfaf4] p-6 shadow-[6px_6px_0_0_#141413]"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#d6cfc0] pb-3">
-                <div>
-                  <h2 className="font-editorial text-2xl font-bold">Perspective Swap</h2>
-                  <p className="text-xs text-[#57534e]">
-                    Hold the speaker’s cognitive operators and cadence constant — flip only the axioms.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {STARTER_PASSAGES.slice(0, 4).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setSwapUrl('');
-                        setSwapText(p.text);
-                        setSwapAuthor(p.author);
-                      }}
-                      className="border border-[#d6cfc0] bg-[#f4efe3] px-2 py-1 font-mono text-[10px] hover:border-[#141413]"
-                    >
-                      {p.author.split(' ')[0]}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div className="space-y-8">
+            <div className="space-y-1">
+              <h1 className="font-editorial text-3xl font-normal text-[#1c1917]">Remix a take</h1>
+              <p className="text-sm text-[#78716c]">
+                Keep the speaker’s reasoning moves and cadence; flip only the underlying worldview.
+              </p>
+            </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
-                    Public Tweet or Article URL (Optional)
-                  </label>
-                  <input
-                    type="url"
-                    value={swapUrl}
-                    onChange={(e) => setSwapUrl(e.target.value)}
-                    placeholder="https://x.com/.../status/... or public article URL"
-                    className="w-full border border-[#141413] bg-white px-3 py-2 font-mono text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
-                    Speaker / Author (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={swapAuthor}
-                    onChange={(e) => setSwapAuthor(e.target.value)}
-                    placeholder="e.g., Marcus Aurelius, Napoleon, Podcast Host"
-                    className="w-full border border-[#141413] bg-white px-3 py-2 text-xs"
-                  />
-                </div>
+            <form onSubmit={handleRunSwap} className="space-y-5 rounded-sm border border-[#e7e2d8] bg-white p-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#78716c]">
+                <span>Try a starter:</span>
+                {STARTER_PASSAGES.slice(0, 4).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setSwapUrl('');
+                      setSwapText(p.text);
+                      setSwapAuthor(p.author);
+                    }}
+                    className="underline decoration-dotted underline-offset-4 hover:text-[#1c1917]"
+                  >
+                    {p.author.split(' ')[0]}
+                  </button>
+                ))}
               </div>
 
               <div>
-                <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
-                  Original Quote or Passage (Required if no URL)
+                <label className="mb-1.5 block text-xs font-medium text-[#44403c]">
+                  Quote or passage
                 </label>
                 <textarea
                   rows={4}
                   value={swapText}
                   onChange={(e) => setSwapText(e.target.value)}
-                  placeholder="Paste a quote, tweet, or excerpt…"
-                  className="w-full border border-[#141413] bg-white p-3 font-editorial text-sm leading-relaxed"
+                  placeholder="Paste any quote, tweet, or excerpt…"
+                  className="w-full rounded-sm border border-[#e7e2d8] bg-[#faf8f4] p-3 font-editorial text-[15px] leading-relaxed outline-none focus:border-[#1c1917] focus:bg-white"
                 />
               </div>
 
-              <div>
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase">
-                  Target Worldview Framework (Pick a chip or type any custom lens)
-                </label>
-                <input
-                  type="text"
-                  value={swapTarget}
-                  onChange={(e) => setSwapTarget(e.target.value)}
-                  className="mb-2 w-full border border-[#141413] bg-white px-3 py-2 text-xs font-medium"
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {TARGET_FRAMEWORKS.map((fw) => (
-                    <button
-                      key={fw.id}
-                      type="button"
-                      onClick={() => setSwapTarget(fw.label)}
-                      className={`border px-2.5 py-1 font-mono text-[10px] ${
-                        swapTarget === fw.label
-                          ? 'border-[#141413] bg-[#141413] text-[#faf7f0]'
-                          : 'border-[#d6cfc0] bg-[#f4efe3] text-[#44403c] hover:border-[#141413]'
-                      }`}
-                    >
-                      {fw.label.split(' (')[0]}
-                    </button>
-                  ))}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[#44403c]">
+                    Target worldview
+                  </label>
+                  <input
+                    type="text"
+                    list="dogmaticon-frameworks"
+                    value={swapTarget}
+                    onChange={(e) => setSwapTarget(e.target.value)}
+                    className="w-full rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 text-sm outline-none focus:border-[#1c1917]"
+                  />
+                  <datalist id="dogmaticon-frameworks">
+                    {TARGET_FRAMEWORKS.map((fw) => (
+                      <option key={fw.id} value={fw.label} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-[#44403c]">
+                    Speaker or public URL (optional)
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={swapAuthor}
+                      onChange={(e) => setSwapAuthor(e.target.value)}
+                      placeholder="Author"
+                      className="rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 text-sm outline-none focus:border-[#1c1917]"
+                    />
+                    <input
+                      type="url"
+                      value={swapUrl}
+                      onChange={(e) => setSwapUrl(e.target.value)}
+                      placeholder="https://…"
+                      className="rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 text-sm outline-none focus:border-[#1c1917]"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Explicit Privacy & Stylized Art Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#d6cfc0] pt-4">
-                <div className="flex flex-wrap items-center gap-4 text-xs">
-                  <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#efeae0] pt-4 text-xs">
+                <div className="flex flex-wrap items-center gap-5 text-[#57534e]">
+                  <label className="inline-flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={swapGenerateArt}
                       onChange={(e) => setSwapGenerateArt(e.target.checked)}
-                      className="accent-[#c8372d]"
+                      className="accent-[#1c1917]"
                     />
-                    <span>Stylized Muse caricature (non-photorealistic)</span>
+                    <span>Stylized caricature</span>
                   </label>
 
-                  <div className="inline-flex items-center border border-[#141413] font-mono text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setSwapVisibility('private')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 ${
-                        swapVisibility === 'private' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
-                      }`}
-                    >
-                      <Lock className="h-3 w-3" /> Private (Default)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSwapVisibility('public')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 ${
-                        swapVisibility === 'public' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
-                      }`}
-                    >
-                      <Globe className="h-3 w-3" /> Public Share Link
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSwapVisibility((v) => (v === 'private' ? 'public' : 'private'))}
+                    className="inline-flex items-center gap-1.5 hover:text-[#1c1917]"
+                  >
+                    {swapVisibility === 'public' ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                    <span>{swapVisibility === 'public' ? 'Public link' : 'Private (default)'}</span>
+                  </button>
                 </div>
 
                 <button
                   type="submit"
                   disabled={swapLoading}
-                  className="inline-flex items-center gap-2 border-2 border-[#141413] bg-[#c8372d] px-5 py-2 font-mono text-xs font-bold uppercase text-[#faf7f0] shadow-[3px_3px_0_0_#141413] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-sm bg-[#1c1917] px-5 py-2 text-xs font-medium text-[#faf8f4] hover:bg-[#b91c1c] disabled:opacity-40"
                 >
-                  {swapLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flame className="h-4 w-4" />}
-                  {swapLoading ? 'Remixing…' : 'Run Perspective Swap'}
+                  {swapLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {swapLoading ? 'Remixing…' : 'Remix it'}
                 </button>
               </div>
 
-              {swapError && (
-                <div className="border border-[#c8372d] bg-red-50 p-3 font-mono text-xs text-[#991b1b]">
-                  {swapError}
-                </div>
-              )}
+              {swapError && <p className="text-sm text-[#b91c1c]">{swapError}</p>}
             </form>
 
-            {swapResult && (
-              <EditorialSwapCard
-                record={swapResult}
-                canManageVisibility
-                onToggleVisibility={(next) => toggleRecordVis(swapResult, next, setSwapResult)}
-              />
-            )}
+            {swapResult &&
+              renderCard(swapResult, true, (next) => toggleRecordVis(swapResult, next, setSwapResult))}
           </div>
         )}
 
-        {/* TAB 3: TAKE X-RAY + SPECTRUM */}
+        {/* TAKE APART (X-RAY + SPECTRUM) */}
         {!shareSlug && tab === 'xray' && (
-          <div className="space-y-6">
-            <form
-              onSubmit={handleRunXray}
-              className="space-y-4 border-2 border-[#141413] bg-[#fcfaf4] p-6 shadow-[6px_6px_0_0_#141413]"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#d6cfc0] pb-3">
-                <div>
-                  <h2 className="font-editorial text-2xl font-bold">Take X-Ray + Rubric Spectrum</h2>
-                  <p className="text-xs text-[#57534e]">
-                    Verify every quoted span deterministically, separate text from inference, and generate a{' '}
-                    <code>@dogmaticon</code> reply card.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {STARTER_PASSAGES.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setXrayText(p.text);
-                        setXrayAuthor(p.author);
-                        setXrayWork(p.work);
-                      }}
-                      className="border border-[#d6cfc0] bg-[#f4efe3] px-2 py-1 font-mono text-[10px] hover:border-[#141413]"
-                    >
-                      {p.label.split(' · ')[0]}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div className="space-y-8">
+            <div className="space-y-1">
+              <h1 className="font-editorial text-3xl font-normal text-[#1c1917]">Take it apart</h1>
+              <p className="text-sm text-[#78716c]">
+                Separate verified textual evidence from hidden assumptions and score on an explicit 1–5 rubric.
+              </p>
+            </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
-                    Author / Speaker (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={xrayAuthor}
-                    onChange={(e) => setXrayAuthor(e.target.value)}
-                    className="w-full border border-[#141413] bg-white px-3 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
-                    Work / Source Context (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={xrayWork}
-                    onChange={(e) => setXrayWork(e.target.value)}
-                    className="w-full border border-[#141413] bg-white px-3 py-2 text-xs"
-                  />
-                </div>
+            <form onSubmit={handleRunXray} className="space-y-5 rounded-sm border border-[#e7e2d8] bg-white p-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#78716c]">
+                <span>Try a starter:</span>
+                {STARTER_PASSAGES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setXrayText(p.text);
+                      setXrayAuthor(p.author);
+                      setXrayWork(p.work);
+                    }}
+                    className="underline decoration-dotted underline-offset-4 hover:text-[#1c1917]"
+                  >
+                    {p.label.split(' · ')[0]}
+                  </button>
+                ))}
               </div>
 
               <div>
-                <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
-                  Passage to X-Ray
-                </label>
+                <label className="mb-1.5 block text-xs font-medium text-[#44403c]">Passage</label>
                 <textarea
                   rows={5}
                   value={xrayText}
                   onChange={(e) => setXrayText(e.target.value)}
-                  placeholder="Paste any tweet, paragraph, manifesto, or classical text…"
-                  className="w-full border border-[#141413] bg-white p-3 font-editorial text-sm leading-relaxed"
+                  placeholder="Paste any tweet, paragraph, manifesto, or classical quote…"
+                  className="w-full rounded-sm border border-[#e7e2d8] bg-[#faf8f4] p-3 font-editorial text-[15px] leading-relaxed outline-none focus:border-[#1c1917] focus:bg-white"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#d6cfc0] pt-4">
-                <div className="inline-flex items-center border border-[#141413] font-mono text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setXrayVisibility('private')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 ${
-                      xrayVisibility === 'private' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
-                    }`}
-                  >
-                    <Lock className="h-3 w-3" /> Private (Default)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setXrayVisibility('public')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 ${
-                      xrayVisibility === 'public' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
-                    }`}
-                  >
-                    <Globe className="h-3 w-3" /> Public Share Link
-                  </button>
-                </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={xrayAuthor}
+                  onChange={(e) => setXrayAuthor(e.target.value)}
+                  placeholder="Author (optional)"
+                  className="rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 text-sm outline-none focus:border-[#1c1917]"
+                />
+                <input
+                  type="text"
+                  value={xrayWork}
+                  onChange={(e) => setXrayWork(e.target.value)}
+                  placeholder="Work or context (optional)"
+                  className="rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 text-sm outline-none focus:border-[#1c1917]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#efeae0] pt-4 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setXrayVisibility((v) => (v === 'private' ? 'public' : 'private'))}
+                  className="inline-flex items-center gap-1.5 text-[#57534e] hover:text-[#1c1917]"
+                >
+                  {xrayVisibility === 'public' ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                  <span>{xrayVisibility === 'public' ? 'Public link' : 'Private (default)'}</span>
+                </button>
 
                 <button
                   type="submit"
                   disabled={xrayLoading}
-                  className="inline-flex items-center gap-2 border-2 border-[#141413] bg-[#141413] px-5 py-2 font-mono text-xs font-bold uppercase text-[#faf7f0] shadow-[3px_3px_0_0_#c8372d] hover:bg-[#c8372d] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-sm bg-[#1c1917] px-5 py-2 text-xs font-medium text-[#faf8f4] hover:bg-[#b91c1c] disabled:opacity-40"
                 >
-                  {xrayLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  {xrayLoading ? 'Analyzing…' : 'Run Argument X-Ray'}
+                  {xrayLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {xrayLoading ? 'Examining…' : 'Take it apart'}
                 </button>
               </div>
 
-              {xrayError && (
-                <div className="border border-[#c8372d] bg-red-50 p-3 font-mono text-xs text-[#991b1b]">
-                  {xrayError}
-                </div>
-              )}
+              {xrayError && <p className="text-sm text-[#b91c1c]">{xrayError}</p>}
             </form>
 
-            {xrayResult && (
-              <SpectrumCard
-                record={xrayResult}
-                canManageVisibility
-                onToggleVisibility={(next) => toggleRecordVis(xrayResult, next, setXrayResult)}
-              />
-            )}
+            {xrayResult &&
+              renderCard(xrayResult, true, (next) => toggleRecordVis(xrayResult, next, setXrayResult))}
           </div>
         )}
 
-        {/* TAB 4: DECISION CRUCIBLE */}
+        {/* STRESS-TEST (CRUCIBLE) */}
         {!shareSlug && tab === 'crucible' && (
-          <div className="space-y-6">
-            <form
-              onSubmit={handleRunCrucible}
-              className="space-y-4 border-2 border-[#141413] bg-[#fcfaf4] p-6 shadow-[6px_6px_0_0_#141413]"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#d6cfc0] pb-3">
-                <div>
-                  <h2 className="font-editorial text-2xl font-bold">Decision Crucible</h2>
-                  <p className="text-xs text-[#57534e]">
-                    Collide 2–3 genuinely incompatible philosophical frameworks against a real — or absurdly petty —
-                    dilemma. Zero polite averaging.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {CRUCIBLE_DILEMMAS.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => setCrucibleDilemma(d.text)}
-                      className="border border-[#d6cfc0] bg-[#f4efe3] px-2 py-1 font-mono text-[10px] hover:border-[#141413]"
-                    >
-                      {d.label}
-                    </button>
-                  ))}
-                </div>
+          <div className="space-y-8">
+            <div className="space-y-1">
+              <h1 className="font-editorial text-3xl font-normal text-[#1c1917]">Stress-test a decision</h1>
+              <p className="text-sm text-[#78716c]">
+                Collide two or three incompatible philosophies on a real — or absurdly trivial — dilemma.
+              </p>
+            </div>
+
+            <form onSubmit={handleRunCrucible} className="space-y-5 rounded-sm border border-[#e7e2d8] bg-white p-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#78716c]">
+                <span>Starters:</span>
+                {CRUCIBLE_DILEMMAS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setCrucibleDilemma(d.text)}
+                    className="underline decoration-dotted underline-offset-4 hover:text-[#1c1917]"
+                  >
+                    {d.label.split(' · ')[1] || d.label}
+                  </button>
+                ))}
               </div>
 
               <div>
-                <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
-                  Dilemma or Trivial Dispute to Examine
-                </label>
+                <label className="mb-1.5 block text-xs font-medium text-[#44403c]">Dilemma</label>
                 <textarea
                   rows={4}
                   value={crucibleDilemma}
                   onChange={(e) => setCrucibleDilemma(e.target.value)}
-                  placeholder="Describe a real crossroads, office dispute, or internet argument…"
-                  className="w-full border border-[#141413] bg-white p-3 font-editorial text-sm leading-relaxed"
+                  placeholder="Describe the crossroads or petty dispute…"
+                  className="w-full rounded-sm border border-[#e7e2d8] bg-[#faf8f4] p-3 font-editorial text-[15px] leading-relaxed outline-none focus:border-[#1c1917] focus:bg-white"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase">
-                  Select 2–3 Incompatible Lenses ({crucibleLenses.length} selected)
+                <label className="mb-2 block text-xs font-medium text-[#44403c]">
+                  Pick 2–3 philosophies ({crucibleLenses.length} selected)
                 </label>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex flex-wrap gap-2">
                   {CRUCIBLE_LENSES.map((lens) => {
                     const active = crucibleLenses.includes(lens.id);
                     return (
@@ -815,82 +647,59 @@ export default function App() {
                         key={lens.id}
                         type="button"
                         onClick={() => toggleCrucibleLens(lens.id)}
-                        className={`border p-2.5 text-left text-xs ${
+                        className={`rounded-full px-3 py-1 text-xs transition-colors ${
                           active
-                            ? 'border-2 border-[#141413] bg-[#141413] text-[#faf7f0]'
-                            : 'border-[#d6cfc0] bg-[#f4efe3] text-[#141413] hover:border-[#141413]'
+                            ? 'bg-[#1c1917] text-[#faf8f4]'
+                            : 'border border-[#e7e2d8] bg-white text-[#57534e] hover:border-[#1c1917] hover:text-[#1c1917]'
                         }`}
                       >
-                        <div className="font-mono text-[10px] font-bold uppercase opacity-80">{lens.tradition}</div>
-                        <div className="font-editorial text-sm font-bold">{lens.shortName}</div>
-                        <p className="mt-0.5 line-clamp-2 text-[11px] opacity-85">{lens.tagline}</p>
+                        {lens.shortName}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#d6cfc0] pt-4">
-                <div className="inline-flex items-center border border-[#141413] font-mono text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setCrucibleVisibility('private')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 ${
-                      crucibleVisibility === 'private' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
-                    }`}
-                  >
-                    <Lock className="h-3 w-3" /> Private (Default)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCrucibleVisibility('public')}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 ${
-                      crucibleVisibility === 'public' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
-                    }`}
-                  >
-                    <Globe className="h-3 w-3" /> Public Share Link
-                  </button>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#efeae0] pt-4 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setCrucibleVisibility((v) => (v === 'private' ? 'public' : 'private'))}
+                  className="inline-flex items-center gap-1.5 text-[#57534e] hover:text-[#1c1917]"
+                >
+                  {crucibleVisibility === 'public' ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                  <span>{crucibleVisibility === 'public' ? 'Public link' : 'Private (default)'}</span>
+                </button>
 
                 <button
                   type="submit"
                   disabled={crucibleLoading}
-                  className="inline-flex items-center gap-2 border-2 border-[#141413] bg-[#7c2d12] px-5 py-2 font-mono text-xs font-bold uppercase text-[#faf7f0] shadow-[3px_3px_0_0_#141413] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-sm bg-[#1c1917] px-5 py-2 text-xs font-medium text-[#faf8f4] hover:bg-[#b91c1c] disabled:opacity-40"
                 >
-                  {crucibleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flame className="h-4 w-4" />}
-                  {crucibleLoading ? 'Colliding…' : 'Collide Worldviews'}
+                  {crucibleLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {crucibleLoading ? 'Colliding…' : 'Stress-test it'}
                 </button>
               </div>
 
-              {crucibleError && (
-                <div className="border border-[#c8372d] bg-red-50 p-3 font-mono text-xs text-[#991b1b]">
-                  {crucibleError}
-                </div>
-              )}
+              {crucibleError && <p className="text-sm text-[#b91c1c]">{crucibleError}</p>}
             </form>
 
-            {crucibleResult && (
-              <CrucibleCard
-                record={crucibleResult}
-                canManageVisibility
-                onToggleVisibility={(next) => toggleRecordVis(crucibleResult, next, setCrucibleResult)}
-              />
-            )}
+            {crucibleResult &&
+              renderCard(crucibleResult, true, (next) =>
+                toggleRecordVis(crucibleResult, next, setCrucibleResult),
+              )}
           </div>
         )}
       </main>
 
-      <footer className="mt-12 border-t border-[#d6cfc0] bg-[#efe9da] py-6 text-xs text-[#57534e]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="font-mono">
-            <strong>DOGMATICON</strong> · Remix the architecture of belief. · Explicit rubric, zero arbitrary percentages.
-          </div>
-          <div className="flex flex-wrap gap-4 font-mono text-[11px]">
-            <a href="/api/export.jsonl" className="underline hover:text-[#141413]">
-              Export Public JSONL (for formal-engine/)
+      <footer className="mt-16 border-t border-[#e7e2d8] py-8 text-xs text-[#78716c]">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-5">
+          <span>Dogmaticon — Remix the architecture of belief.</span>
+          <div className="flex gap-5">
+            <a href="/api/export.jsonl" className="hover:text-[#1c1917]">
+              Export JSONL
             </a>
-            <button type="button" onClick={() => setSettingsOpen(true)} className="underline hover:text-[#141413]">
-              Global Budget &amp; BYOK
+            <button type="button" onClick={() => setSettingsOpen(true)} className="hover:text-[#1c1917]">
+              Budget &amp; BYOK
             </button>
           </div>
         </div>
