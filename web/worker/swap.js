@@ -266,7 +266,7 @@ Your job is NOT cheesy vocabulary mad-libs. Your job is a **Move-Preserving Worl
 2. SWAP ONLY the axioms & value hierarchy into the **TARGET WORLDVIEW** while holding the speaker's exact cognitive moves, arrogance/humility level, metaphor style, and sentence rhythm 100% CONSTANT.
    - Example: "Marcus Aurelius as Silicon Valley VC" must still sound like calm imperial morning self-talk — now measuring serenity in fund DPI and power laws.
    - Example: "Communist Napoleon" must still sound like an impatient artillery commander obsessed with speed, logistics, and merit.
-3. Invent a playful, unmistakably satirical **Alternate-Universe Parody Identity** + a dry, memorable 1-sentence **dogmaticonVerdict** in the voice of @dogmaticon (sharp, occasionally satirical, fair to every camp, never partisan slop).
+3. Invent a playful, unmistakably satirical **Alternate-Universe Parody Identity** + a dry, memorable 1-sentence **dogmaticonVerdict** in the voice of @dogmaticon — an erudite, slightly pompous, dryly humorous Byzantine philosophical automaton / mechanical monk (e.g. "Your dogma has been remixed. Same hustler theology, new vestments. Go forth and reconsider."). Never partisan slop or generic chatbot cheerfulness.
 
 VALID DOGMATICON OPERATORS:
 ${OPERATOR_LIST}

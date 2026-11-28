@@ -17,6 +17,9 @@ export const TARGET_FRAMEWORKS = [
   { id: 'sv-vc', label: 'Silicon Valley Venture Capitalist (Asymmetric Upside & Power Laws)', group: 'culture' },
   { id: 'linkedin', label: 'LinkedIn Thought Leader (Personal Brand & Vulnerable Hustle)', group: 'culture' },
   { id: 'corporate-hr', label: 'Corporate HR Business Partner (Psychological Safety & Alignment)', group: 'culture' },
+  { id: 'epicurean', label: 'Epicureanism (Garden Tranquility & Anti-Hustle)', group: 'philosophical' },
+  { id: 'amish', label: 'Amish Traditionalism (Ordnung, Craft & Community Restraint)', group: 'culture' },
+  { id: 'anarchist', label: 'Philosophical Anarchism (Voluntary Mutual Aid & Anti-Hierarchy)', group: 'political' },
   { id: 'stoic', label: 'Classical Stoic (Virtue, Restraint & Dichotomy of Control)', group: 'philosophical' },
   { id: 'diogenes', label: 'Diogenes the Cynic (Radical Anti-Status Satire)', group: 'philosophical' },
   { id: 'nietzsche', label: 'Nietzschean Revaluation (Creative Overcoming & Rank)', group: 'philosophical' },
@@ -151,7 +154,222 @@ function buildCuratedXray({ slug, category, title, meta, rawAnalysis, rawSpectru
   };
 }
 
+function buildCuratedCrucible({ slug, category, title, crucible }) {
+  return {
+    slug,
+    kind: 'crucible',
+    curated: true,
+    visibility: 'public',
+    category,
+    title,
+    createdAt: '2026-11-28T00:00:00Z',
+    crucible,
+    socialReply: formatDogmaticonReply({ kind: 'crucible', crucible, slug }),
+  };
+}
+
 export const CURATED_GALLERY = [
+  buildCuratedSwap({
+    slug: 'linkedin-hustle-to-epicureanism',
+    category: 'nonpolitical',
+    palette: { bg: '#14532d', accent: '#fbbf24', ink: '#f0fdf4', motif: 'olive-cup' },
+    title: 'LinkedIn Hustle Culture → Epicureanism',
+    source: {
+      text: 'While your competitors were sleeping in on Sunday, I woke up at 4:15am, ran a cold plunge, optimized my Q4 pipeline, and fired two low-energy habits. Most people want the yacht without the discipline. If you aren’t obsessed with compounding your output every single waking hour, you are choosing mediocrity.',
+      author: 'LinkedIn Hustle Founder (archetype)',
+      title: 'Viral Productivity Post Archetype',
+      kind: 'text',
+      url: null,
+    },
+    targetFramework: 'Epicureanism (Garden Tranquility & Anti-Hustle)',
+    originalStance: 'Calvinist Grindset Optimization',
+    cadenceNotes: 'Smug dawn-routine braggadocio, binary shaming of lazy peers, and an all-or-nothing imperative about how to spend waking hours.',
+    moves: [
+      {
+        operator: 'REVALUE',
+        originalQuote: 'woke up at 4:15am, ran a cold plunge, optimized my Q4 pipeline',
+        howItFlips: 'Replaces punishing dawn optimization with unhurried afternoon naps, figs, and quiet garden conversation.',
+      },
+      {
+        operator: 'DECOUPLE',
+        originalQuote: 'Most people want the yacht without the discipline',
+        howItFlips: 'Severs genuine happiness from yachts entirely — diagnosing the yacht itself as the source of anxiety.',
+      },
+      {
+        operator: 'NEGATE',
+        originalQuote: 'obsessed with compounding your output every single waking hour',
+        howItFlips: 'Indicts obsessive output-compounding as the exact mediocrity that ruins a short mortal life.',
+      },
+    ],
+    axiomFlips: [
+      { original: 'Unrelenting productive output is moral election.', swapped: 'Tranquility (ataraxia) and trustworthy friends are the summit of human good.' },
+      { original: 'Luxury trophies justify suffering.', swapped: 'Vain luxuries multiply fear; simple bread and shade suffice.' },
+    ],
+    fractureNote: 'Even while preaching serene Epicurean leisure, the founder voice cannot resist bragging about how hard it is optimizing its afternoon nap.',
+    dogmaticonVerdict: 'Your dogma has been examined. Calvinism with a standing desk, successfully baptized into olive trees and mild cheese. Go forth and nap.',
+    parodyIdentity: {
+      archetypeTitle: 'The Garden Optimizer',
+      displayName: 'Epicurus of Samos | Quiet Sufficiency',
+      handle: '@garden_ataraxia_alt',
+      bio: 'Retired at 35 to a modest courtyard outside Athens. Auditing vain desires. DM "FIGS" for my 0-step anti-hustle protocol.',
+      visualConcept: 'Risograph portrait of a relaxed bearded Greek philosopher in a linen shirt holding a ceramic bowl of olives and figs beside a crossed-out alarm clock set to 4:15am.',
+    },
+    swappedTake: 'While your anxious rivals were grinding at 4:15am on Sunday, I slept until the sun warmed the courtyard, shared bread and sharp cheese with three old friends, and pruned two vain ambitions from my calendar. Most people want peace of mind without the discipline to stop chasing yachts. If you aren’t ruthlessly pruning unnecessary desires every single week, you are volunteering for gilded misery.',
+  }),
+
+  buildCuratedSwap({
+    slug: 'ai-manifesto-to-amish-traditionalism',
+    category: 'nonpolitical',
+    palette: { bg: '#292524', accent: '#d97706', ink: '#fafaf9', motif: 'barn-circuit' },
+    title: 'Silicon Valley AI Manifesto → Amish Traditionalism',
+    source: {
+      text: 'We refuse to apologize for building at maximum velocity. Every transformative leap in human civilization looked reckless to timid gatekeepers clinging to obsolete habits. Intelligence is about to become too cheap to meter — and the only real moral failure is slowing down before the future arrives.',
+      author: 'Techno-Accelerationist Manifesto (archetype)',
+      title: 'Tech Essay Archetype',
+      kind: 'text',
+      url: null,
+    },
+    targetFramework: 'Amish Traditionalism (Ordnung, Craft & Community Restraint)',
+    originalStance: 'Effective Accelerationism (e/acc)',
+    cadenceNotes: 'Unapologetic collective "we", contempt for critics clinging to the wrong habits, and a single supreme moral failure framed around tempo.',
+    moves: [
+      {
+        operator: 'NEGATE',
+        originalQuote: 'We refuse to apologize for building at maximum velocity',
+        howItFlips: 'Keeps the unapologetic spine, redirecting it to deliberate refusal of destabilizing machines.',
+      },
+      {
+        operator: 'PERSPECTIVE_SHIFT',
+        originalQuote: 'looked reckless to timid gatekeepers clinging to obsolete habits',
+        howItFlips: 'Flips the accusation: Silicon Valley’s compulsive novelty is the fragile habit; generational community is the serious discipline.',
+      },
+      {
+        operator: 'REVALUE',
+        originalQuote: 'the only real moral failure is slowing down before the future arrives',
+        howItFlips: 'Inverts speed from supreme virtue into the exact failure that hollows out a congregation.',
+      },
+    ],
+    axiomFlips: [
+      { original: 'Maximum technological velocity is a moral imperative.', swapped: 'Every tool is judged solely by whether it binds or fractures the local congregation.' },
+      { original: 'Cheap infinite intelligence unlocks human flourishing.', swapped: 'Unhurried shared labor and neighborly dependence sustain human dignity.' },
+    ],
+    fractureNote: 'Turns out an unapologetic manifesto voice sounds downright formidable when defending a barn-raising instead of a GPU cluster.',
+    dogmaticonVerdict: 'Your accelerationist creed has been audited. Identical prophetic cadence, inverted century. The Ordnung accepts your resignation from Twitter.',
+    parodyIdentity: {
+      archetypeTitle: 'The Ordnung Technologist',
+      displayName: 'Bishop Jakob (Lancaster Spec)',
+      handle: '@ordnung_restraint_alt',
+      bio: 'Testing every invention against a 200-year community rubric. Unapologetically slow. Built to outlast the power grid.',
+      visualConcept: 'Bold editorial woodcut-risograph illustration of a serene craftsman in a broad-brimmed black hat inspecting a glowing circuit board with wooden calipers inside a timber barn.',
+    },
+    swappedTake: 'We refuse to apologize for testing every machine at the pace of a human congregation. Every enduring bond in human civilization looked stubborn to restless merchants chasing shiny novelties that scatter families apart. Convenience is about to become too cheap to notice what it costs — and the only real moral failure is welcoming a tool into the household before you know what it will break.',
+  }),
+
+  buildCuratedSwap({
+    slug: 'hoa-regulations-to-anarchism',
+    category: 'nonpolitical',
+    palette: { bg: '#18181b', accent: '#ef4444', ink: '#fafafa', motif: 'mower-flag' },
+    title: 'HOA Lawn Regulations → Philosophical Anarchism',
+    source: {
+      text: 'Notice of Covenant Violation: Turf grass height on Lot 14 exceeds the permissible 3.5-inch standard set forth in Article IV. Uniform aesthetic compliance protects neighborhood harmony and preserves property values for all residents. Failure to remediate within 72 hours will incur a mandatory $75 administrative assessment.',
+      author: 'Suburban HOA Board (archetype)',
+      title: 'Official Compliance Notice',
+      kind: 'text',
+      url: null,
+    },
+    targetFramework: 'Philosophical Anarchism (Voluntary Mutual Aid & Anti-Hierarchy)',
+    originalStance: 'Petty Suburban Bureaucratic Legalism',
+    cadenceNotes: 'Stiff bureaucratic notice register ("Notice of...", "Article IV", "72 hours") paired with a solemn appeal to neighborhood harmony.',
+    moves: [
+      {
+        operator: 'DEPENDENCY_TRACE',
+        originalQuote: 'Uniform aesthetic compliance protects neighborhood harmony',
+        howItFlips: 'Exposes forced lawn uniformity as coercive hierarchy masquerading as neighborliness.',
+      },
+      {
+        operator: 'REVALUE',
+        originalQuote: 'exceeds the permissible 3.5-inch standard',
+        howItFlips: 'Revalues untamed clover and wildflowers as a liberated commons defying suburban rulers.',
+      },
+      {
+        operator: 'NEGATE',
+        originalQuote: 'incur a mandatory $75 administrative assessment',
+        howItFlips: 'Declares unilateral fines illegitimate extortion and substitutes voluntary potluck assemblies.',
+      },
+    ],
+    axiomFlips: [
+      { original: 'Centralized covenants and fines create neighborhood harmony.', swapped: 'Only voluntary free association without petty rulers creates genuine solidarity.' },
+      { original: 'Standardized turf protects property value.', swapped: 'Wild clover belongs to the bees and neighbors, not a spreadsheet.' },
+    ],
+    fractureNote: 'Using formal bureaucratic sub-clauses to abolish all bylaws still betrays an unshakeable suburban fondness for posting stern notices on mailboxes.',
+    dogmaticonVerdict: 'Your bylaw has been weighed. Same passive-aggressive cul-de-sac notice, now quoting Kropotkin about dandelions. Go forth and cease mowing.',
+    parodyIdentity: {
+      archetypeTitle: 'The Bakunin of Cul-de-Sac B',
+      displayName: 'Free Commune of Maple Court (No Chair)',
+      handle: '@maple_court_commune_alt',
+      bio: 'Abolishing Article IV since Tuesday. Pollinator lawns, shared ladders, zero clipboard tyrants.',
+      visualConcept: 'Risograph editorial poster of a rebellious dandelion bursting through a neatly measured ruler beside a suburban mailbox draped in a diagonal black-and-red scarf.',
+    },
+    swappedTake: 'Notice of Illegitimate Sovereignty: The self-appointed lawn magistrates of Maple Court have once again presumed to dictate blade-height to free neighbors under Article IV. True neighborhood harmony springs from voluntary mutual aid and shared garden tools — never from clipboard coercion masquerading as property value. Lot 14 hereby rejects your $75 tribute and invites all residents to a dandelion potluck within 72 hours.',
+  }),
+
+  buildCuratedCrucible({
+    slug: 'crucible-reply-all-error',
+    category: 'nonpolitical',
+    title: 'Crucible · The Reply-All Factual Error',
+    crucible: {
+      title: 'The Reply-All Factual Error',
+      dilemma: 'A smug colleague just emailed the entire 200-person company with a confidently wrong statistic that quietly takes credit for your team’s work. Do you hit Reply-All with receipts, message them privately, or let the circus burn?',
+      contrastSummary: 'Stoicism strips away wounded pride to protect shared truth cleanly; Nietzsche smells an arena for testing rank without petty ressentiment; Diogenes mocks the entire 200-person status theater as a kennel fighting over plastic trophies.',
+      dogmaticonVerdict: 'Your office grievance has been weighed. Three ancient schools examined a Slack-era insult; none recommended "per my last email." Go forth and reconsider.',
+      runs: [
+        {
+          lensId: 'stoicism',
+          lensName: 'Stoicism (Epictetus / Marcus Aurelius)',
+          tradition: 'Hellenistic Virtue Ethics',
+          initialDiagnosis: 'You are confusing two distinct things: an inaccurate number that hurts the common enterprise, and a bruised ego craving public applause.',
+          operatorMoves: [
+            { operator: 'DECOMPOSE', step: 'Separate the factual error (civic duty) from the colleague’s smugness (external indifferent).' },
+            { operator: 'DECOUPLE', step: 'Sever your self-worth from whether 200 spectators applaud your team this afternoon.' },
+          ],
+          transformedJudgment: 'Correct the record concisely without malice, solely because accurate data serves the shared work.',
+          concreteAction: 'Send a calm, two-line Reply-All attaching the verified metric and crediting the team neutrally — zero snark, then close your inbox.',
+          stoppingPoint: 'Halts once the factual record is repaired and anger has been denied assent.',
+          blindSpotOnThisCase: 'Underestimates how chronically polite corrections get steamrolled by shameless corporate credit-thieves.',
+        },
+        {
+          lensId: 'nietzsche',
+          lensName: 'Nietzschean Revaluation',
+          tradition: 'Genealogical Perspectivism',
+          initialDiagnosis: 'Back-channel whispering is slave morality disguised as professionalism; the colleague issued a public claim of rank and expects you to blink.',
+          operatorMoves: [
+            { operator: 'DEPENDENCY_TRACE', step: 'Expose how "take it offline" etiquette protects confident mediocrity from daylight.' },
+            { operator: 'REVALUE', step: 'Turn the awkward ambush into an effortless demonstration of superior mastery.' },
+          ],
+          transformedJudgment: 'Meet public audacity in public — not out of whining victimhood, but with unmistakable, amused command of the facts.',
+          concreteAction: 'Reply-All with a crisp three-bullet breakdown so clearly superior that everyone recognizes who actually built the work, without ever complaining about credit.',
+          stoppingPoint: 'Stops once mastery is visible in daylight and zero petty whining escaped your mouth.',
+          blindSpotOnThisCase: 'Can escalate routine bureaucratic misunderstandings into exhausting gladiatorial theater.',
+        },
+        {
+          lensId: 'diogenes',
+          lensName: 'Diogenes the Cynic',
+          tradition: 'Classical Cynicism',
+          initialDiagnosis: 'Two hundred salaried primates are watching an inbox to decide who gets the shinier collar inside a glass cage.',
+          operatorMoves: [
+            { operator: 'PERSPECTIVE_SHIFT', step: 'View the all-hands credit war from the vantage of a stray dog napping in the sun.' },
+            { operator: 'NEGATE', step: 'Refuse the premise that winning corporate prestige is worth a single elevated heartbeat.' },
+          ],
+          transformedJudgment: 'The joke is not that he stole the metric; the joke is thinking the metric makes either of you free.',
+          concreteAction: 'Reply-All: "Fascinating numbers — let’s discuss over lunch in the park, I’m stepping outside while the sun is good." Then leave early.',
+          stoppingPoint: 'Halts the instant the room’s solemn status theater looks faintly ridiculous.',
+          blindSpotOnThisCase: 'Produces legendary screenshots and a surprisingly swift meeting with Human Resources.',
+        },
+      ],
+      modelUsed: 'curated-v1',
+    },
+  }),
+
   buildCuratedSwap({
     slug: 'marcus-aurelius-silicon-valley-vc',
     category: 'nonpolitical',

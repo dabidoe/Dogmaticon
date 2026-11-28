@@ -236,6 +236,59 @@ export async function downloadEditorialCardPng(record: DogmaticonRecord): Promis
     ctx.fillStyle = '#57534e';
     ctx.font = '700 13px ui-monospace, Menlo, monospace';
     ctx.fillText('DOGMATICON · Remix the architecture of belief.', 52, 638);
+  } else if (record.kind === 'crucible' && record.crucible) {
+    const cr = record.crucible;
+    ctx.fillStyle = '#7c2d12';
+    ctx.fillRect(28, 28, width - 56, 46);
+    ctx.fillStyle = '#faf7f0';
+    ctx.font = '700 16px ui-monospace, Menlo, monospace';
+    ctx.fillText('DOGMATICON · DECISION CRUCIBLE · INCOMPATIBLE WORLDVIEW COLLISION', 48, 57);
+
+    ctx.fillStyle = '#141413';
+    ctx.font = '700 30px Georgia, serif';
+    ctx.fillText(cr.title.slice(0, 56), 52, 118);
+
+    ctx.fillStyle = '#44403c';
+    ctx.font = 'italic 16px Georgia, serif';
+    const dLines = wrapLines(ctx, `“${cr.dilemma}”`, width - 104, 2);
+    dLines.forEach((line, idx) => ctx.fillText(line, 52, 148 + idx * 22));
+
+    const colW = Math.floor((width - 104 - 28) / Math.max(1, cr.runs.length));
+    cr.runs.slice(0, 3).forEach((run, idx) => {
+      const x = 52 + idx * (colW + 14);
+      const y = 204;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, y, colW, 300);
+      ctx.strokeStyle = '#141413';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, colW, 300);
+
+      ctx.fillStyle = '#c8372d';
+      ctx.font = '700 12px ui-monospace, Menlo, monospace';
+      ctx.fillText(run.lensName.split(' (')[0].toUpperCase().slice(0, 28), x + 14, y + 26);
+
+      ctx.fillStyle = '#141413';
+      ctx.font = '700 14px ui-sans-serif, system-ui, sans-serif';
+      const actionLines = wrapLines(ctx, run.concreteAction, colW - 28, 5);
+      actionLines.forEach((line, lIdx) => ctx.fillText(line, x + 14, y + 54 + lIdx * 20));
+
+      ctx.fillStyle = '#57534e';
+      ctx.font = 'italic 13px Georgia, serif';
+      const blindLines = wrapLines(ctx, `Blind spot: ${run.blindSpotOnThisCase}`, colW - 28, 3);
+      blindLines.forEach((line, lIdx) => ctx.fillText(line, x + 14, y + 196 + lIdx * 19));
+    });
+
+    ctx.fillStyle = '#c8372d';
+    ctx.font = '700 15px ui-monospace, Menlo, monospace';
+    ctx.fillText('@DOGMATICON VERDICT:', 52, 548);
+    ctx.fillStyle = '#141413';
+    ctx.font = 'italic 20px Georgia, serif';
+    const vLines = wrapLines(ctx, `“${cr.dogmaticonVerdict}”`, width - 104, 2);
+    vLines.forEach((line, idx) => ctx.fillText(line, 52, 580 + idx * 26));
+
+    ctx.fillStyle = '#57534e';
+    ctx.font = '700 13px ui-monospace, Menlo, monospace';
+    ctx.fillText('DOGMATICON · Remix the architecture of belief.', 52, 640);
   }
 
   const link = document.createElement('a');

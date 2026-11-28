@@ -2,27 +2,30 @@
 
 **Remix the architecture of belief.**
 
-Dogmaticon is an open-source web instrument for dissecting how arguments actually work and remixing their underlying axioms without losing the speaker's cognitive style.
+Dogmaticon is a free, open-source intellectual toy: part philosophical laboratory, part rhetorical analysis engine, part eccentric Byzantine dogma robot.
 
-## What It Does (v1)
+> *"Your dogma has been examined. Three unexamined axioms detected. Calvinism with a standing desk. Go forth and reconsider."*
 
-- **Perspective Swap:** Paste a public link or quote, hold the speaker's cognitive operators and rhetorical cadence constant, and transplant only the axioms (*Marcus Aurelius → Silicon Valley VC*, *Diogenes → LinkedIn Thought Leader*, *Achilles → Corporate HR*, *Napoleon → Marxist-Leninist*, *Chamath → Democratic Socialist*, balanced *Red ⇄ Blue*).
-- **Take X-Ray + Rubric Spectrum:** Deconstructs passages across 12 cognitive operators with **deterministic Unicode quote-span verification**, explicit separation between **verified textual evidence** and **inferred assumptions**, and a **1–5 anchored scoring rubric** (zero arbitrary LLM percentages).
-- **Editorial Share Cards + `@dogmaticon` Reply Format:** Exports 1200×675 print-editorial PNG cards (with unremovable satire banners on swaps) and copy-ready ≤280-char `@dogmaticon` reply cards for manual publishing — no social platform bot integrations in v1.
-- **Privacy & Cost Guardrails:** Generated results default to **`private`** (creator-token gated with explicit `private ↔ public` toggle), backed by a hard **global daily & monthly inference spend cap**, per-IP daily quota, and browser-only **BYOK** override.
+## Core Modes
+
+- **Perspective Swap (Now):** Paste a public link or quote, hold the speaker's cognitive operators and rhetorical cadence constant, and flip only the axioms (*LinkedIn Hustle → Epicureanism*, *AI Manifesto → Amish Traditionalism*, *HOA Regulations → Anarchism*, *Marcus Aurelius → Silicon Valley VC*, *Diogenes → LinkedIn*, *Napoleon → Marxist-Leninist*, *Chamath → DemSoc*, balanced *Red ⇄ Blue*).
+- **Take X-Ray + Rubric Spectrum (Now):** Deconstruct passages across 12 cognitive operators with **deterministic Unicode quote-span verification**, hard separation between **verified textual evidence** and **inferred assumptions**, and an explicit `1–5` scoring rubric (zero arbitrary LLM percentages).
+- **Decision Crucible (Now):** Collide 2–3 incompatible philosophical frameworks against a real-world — or absurdly trivial — dilemma without mushy chatbot averaging.
+- **The Canon (Next — v1.1):** *"Humanity has probably said this before."* Lightweight D1 + `FTS5` quotation engine (`Precedent`, `Heresy`, `Apocrypha`) with strict `authentic | paraphrase | disputed | apocrypha_parody` provenance badges. See [docs/canon.md](docs/canon.md).
+- **Social Commands, Mirror & Dogmaticon MCP (Later):** Manual-first `@dogmaticon` reply cards today; future bot commands, self-profiling Mirror, and MCP server. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/social-commands.md](docs/social-commands.md).
 
 ## Lean Architecture
 
 ```text
 dogmaticon/
 ├── web/
-│   ├── shared/         # 12-operator schema, Unicode verifyQuoteSpan, explicit Spectrum rubric, $0 curated gallery
-│   ├── worker/         # Hono Cloudflare Worker (Swap, X-Ray, global budget guard, D1/R2, OG meta, JSONL export)
-│   ├── src/            # React + Vite + Tailwind editorial UI + 1200x675 Canvas PNG exporter
-│   ├── migrations/     # D1 SQLite schema (records, spend_ledger, ip_quotas)
+│   ├── shared/         # 12-operator schema, verifyQuoteSpan, explicit Spectrum rubric, Crucible lenses, $0 curated gallery
+│   ├── worker/         # Hono Cloudflare Worker (Swap, X-Ray, Crucible, global budget guard, D1/R2, OG meta, JSONL export)
+│   ├── src/            # React + Vite + Tailwind editorial UI, Byzantine automaton emblem, 1200x675 Canvas PNG cards
+│   ├── migrations/     # D1 SQLite migrations (0001_init.sql + 0002_canon_quotes.sql FTS5)
 │   └── tests/          # Node unit & integration tests
 ├── formal-engine/      # Offline Python graph-rewriting, MDL compression & recovery engine (35 pytest tests)
-└── docs/               # GitBook-ready documentation (SUMMARY.md + 6 guides)
+└── docs/               # GitBook-ready documentation (SUMMARY.md + 9 guides)
 ```
 
 `formal-engine/` consumes public verified exports from `GET /api/export.jsonl` offline via `philomath import-workbench` — keeping the Cloudflare Worker production runtime lean and Python-free.

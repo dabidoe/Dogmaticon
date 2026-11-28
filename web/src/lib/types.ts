@@ -164,9 +164,30 @@ export interface SpectrumPayload {
   verdict: string;
 }
 
+export interface CrucibleRun {
+  lensId: string;
+  lensName: string;
+  tradition: string;
+  initialDiagnosis: string;
+  operatorMoves: Array<{ operator: string; step: string }>;
+  transformedJudgment: string;
+  concreteAction: string;
+  stoppingPoint: string;
+  blindSpotOnThisCase: string;
+}
+
+export interface CruciblePayload {
+  title: string;
+  dilemma: string;
+  contrastSummary: string;
+  dogmaticonVerdict: string;
+  runs: CrucibleRun[];
+  modelUsed?: string | null;
+}
+
 export interface DogmaticonRecord {
   slug: string;
-  kind: 'swap' | 'xray';
+  kind: 'swap' | 'xray' | 'crucible';
   curated: boolean;
   visibility: 'private' | 'public';
   title: string;
@@ -175,6 +196,7 @@ export interface DogmaticonRecord {
   swap?: SwapPayload;
   analysis?: XrayAnalysis;
   spectrum?: SpectrumPayload;
+  crucible?: CruciblePayload;
   socialReply: SocialReplyBundle;
   modelUsed?: string | null;
 }

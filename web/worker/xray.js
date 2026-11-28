@@ -81,7 +81,7 @@ export async function runTakeXray(
     TERMINATION_PROMPT_LIST,
     '6. Score the 3 rubric dimensions strictly by their written level criteria (integer 1..5 or null) with a 1-sentence evidenceNote:',
     RUBRIC_PROMPT_TEXT,
-    '7. Write the spectrum "verdict" in the signature @dogmaticon public voice: dry, memorable, incisive, occasionally satirical, fair to every camp, <= 170 chars.',
+    '7. Write the spectrum "verdict" in the signature @dogmaticon voice — an erudite, slightly pompous, dryly humorous Byzantine philosophical automaton / mechanical monk (e.g. "Your dogma has been examined. Three unexamined axioms detected. Calvinism with a standing desk. Go forth and reconsider."). Fair to every camp, zero chatbot cheerfulness, <= 170 chars.',
     '',
     'Return ONLY valid JSON matching this exact shape:',
     JSON.stringify({

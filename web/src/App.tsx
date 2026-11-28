@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { CURATED_GALLERY, STARTER_PASSAGES, TARGET_FRAMEWORKS } from '../shared/gallery.js';
+import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js';
 import type { BudgetStatus, ByokSettings, DogmaticonRecord } from './lib/types';
 import {
   fetchBudget,
@@ -19,15 +20,18 @@ import {
   fetchRecord,
   loadByokSettings,
   patchVisibility,
+  postCrucible,
   postSwap,
   postXray,
   saveByokSettings,
 } from './lib/api';
 import { EditorialSwapCard } from './components/EditorialSwapCard';
 import { SpectrumCard } from './components/SpectrumCard';
+import { CrucibleCard } from './components/CrucibleCard';
+import { DogmaticonEmblem } from './components/DogmaticonEmblem';
 import { SettingsDrawer } from './components/SettingsDrawer';
 
-type TabId = 'gallery' | 'swap' | 'xray';
+type TabId = 'gallery' | 'swap' | 'xray' | 'crucible';
 
 function parseShareSlug(): string | null {
   const match = window.location.pathname.match(/^\/s\/([^/?#]+)/);
@@ -70,6 +74,14 @@ export default function App() {
   const [xrayLoading, setXrayLoading] = useState(false);
   const [xrayError, setXrayError] = useState<string | null>(null);
   const [xrayResult, setXrayResult] = useState<DogmaticonRecord | null>(null);
+
+  // Decision Crucible form state
+  const [crucibleDilemma, setCrucibleDilemma] = useState(CRUCIBLE_DILEMMAS[0].text);
+  const [crucibleLenses, setCrucibleLenses] = useState<string[]>(['stoicism', 'nietzsche', 'diogenes']);
+  const [crucibleVisibility, setCrucibleVisibility] = useState<'private' | 'public'>('private');
+  const [crucibleLoading, setCrucibleLoading] = useState(false);
+  const [crucibleError, setCrucibleError] = useState<string | null>(null);
+  const [crucibleResult, setCrucibleResult] = useState<DogmaticonRecord | null>(null);
 
   useEffect(() => {
     fetchBudget().then(setBudget).catch(() => {});
@@ -164,6 +176,36 @@ export default function App() {
     }
   };
 
+  const toggleCrucibleLens = (id: string) => {
+    setCrucibleLenses((prev) => {
+      if (prev.includes(id)) return prev.length > 2 ? prev.filter((x) => x !== id) : prev;
+      if (prev.length >= 3) return [...prev.slice(1), id];
+      return [...prev, id];
+    });
+  };
+
+  const handleRunCrucible = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCrucibleLoading(true);
+    setCrucibleError(null);
+    try {
+      const res = await postCrucible(
+        {
+          dilemma: crucibleDilemma.trim(),
+          lensIds: crucibleLenses,
+          visibility: crucibleVisibility,
+        },
+        byok,
+      );
+      setCrucibleResult(res.record);
+      fetchBudget().then(setBudget).catch(() => {});
+    } catch (err) {
+      setCrucibleError(err instanceof Error ? err.message : 'Crucible collision failed.');
+    } finally {
+      setCrucibleLoading(false);
+    }
+  };
+
   const toggleRecordVis = async (
     current: DogmaticonRecord,
     next: 'private' | 'public',
@@ -196,19 +238,22 @@ export default function App() {
               if (shareSlug) leaveShareView();
               setTab('gallery');
             }}
-            className="text-left"
+            className="flex items-center gap-3 text-left"
           >
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-editorial text-3xl font-black tracking-tight text-[#141413]">
-                DOGMATICON
-              </span>
-              <span className="border border-[#141413] bg-[#c8372d] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#faf7f0]">
-                v1
-              </span>
+            <DogmaticonEmblem className="h-12 w-12 shrink-0" />
+            <div>
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-editorial text-3xl font-black tracking-tight text-[#141413]">
+                  DOGMATICON
+                </span>
+                <span className="border border-[#141413] bg-[#c8372d] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#faf7f0]">
+                  Automaton v1
+                </span>
+              </div>
+              <p className="font-editorial text-sm italic text-[#57534e]">
+                Remix the architecture of belief.
+              </p>
             </div>
-            <p className="font-editorial text-sm italic text-[#57534e]">
-              Remix the architecture of belief.
-            </p>
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -235,7 +280,8 @@ export default function App() {
                 [
                   { id: 'gallery', label: 'Curated Gallery ($0)', icon: LayoutGrid },
                   { id: 'swap', label: 'Perspective Swap', icon: Shuffle },
-                  { id: 'xray', label: 'Take X-Ray + Spectrum', icon: ScanSearch },
+                  { id: 'xray', label: 'X-Ray + Spectrum', icon: ScanSearch },
+                  { id: 'crucible', label: 'Decision Crucible', icon: Flame },
                 ] as const
               ).map(({ id, label, icon: Icon }) => (
                 <button
@@ -278,6 +324,12 @@ export default function App() {
             ) : sharedRecord ? (
               sharedRecord.kind === 'swap' ? (
                 <EditorialSwapCard
+                  record={sharedRecord}
+                  canManageVisibility={sharedCanManage}
+                  onToggleVisibility={(next) => toggleRecordVis(sharedRecord, next, setSharedRecord)}
+                />
+              ) : sharedRecord.kind === 'crucible' ? (
+                <CrucibleCard
                   record={sharedRecord}
                   canManageVisibility={sharedCanManage}
                   onToggleVisibility={(next) => toggleRecordVis(sharedRecord, next, setSharedRecord)}
@@ -383,8 +435,20 @@ export default function App() {
                       }`}
                     >
                       <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase">
-                        <span className={item.kind === 'swap' ? 'text-[#c8372d]' : 'text-[#1d4ed8]'}>
-                          {item.kind === 'swap' ? 'Perspective Swap' : 'X-Ray + Spectrum'}
+                        <span
+                          className={
+                            item.kind === 'swap'
+                              ? 'text-[#c8372d]'
+                              : item.kind === 'crucible'
+                                ? 'text-[#7c2d12]'
+                                : 'text-[#1d4ed8]'
+                          }
+                        >
+                          {item.kind === 'swap'
+                            ? 'Perspective Swap'
+                            : item.kind === 'crucible'
+                              ? 'Decision Crucible'
+                              : 'X-Ray + Spectrum'}
                         </span>
                         <span className="text-[#78716c]">{item.category}</span>
                       </div>
@@ -392,7 +456,9 @@ export default function App() {
                       <p className="mt-1 line-clamp-2 text-xs text-[#57534e]">
                         {item.kind === 'swap'
                           ? item.swap?.dogmaticonVerdict
-                          : item.spectrum?.verdict}
+                          : item.kind === 'crucible'
+                            ? item.crucible?.dogmaticonVerdict
+                            : item.spectrum?.verdict}
                       </p>
                     </button>
                   );
@@ -403,6 +469,8 @@ export default function App() {
                 {activeGalleryRecord &&
                   (activeGalleryRecord.kind === 'swap' ? (
                     <EditorialSwapCard record={activeGalleryRecord} />
+                  ) : activeGalleryRecord.kind === 'crucible' ? (
+                    <CrucibleCard record={activeGalleryRecord} />
                   ) : (
                     <SpectrumCard record={activeGalleryRecord} />
                   ))}
@@ -688,6 +756,124 @@ export default function App() {
                 record={xrayResult}
                 canManageVisibility
                 onToggleVisibility={(next) => toggleRecordVis(xrayResult, next, setXrayResult)}
+              />
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: DECISION CRUCIBLE */}
+        {!shareSlug && tab === 'crucible' && (
+          <div className="space-y-6">
+            <form
+              onSubmit={handleRunCrucible}
+              className="space-y-4 border-2 border-[#141413] bg-[#fcfaf4] p-6 shadow-[6px_6px_0_0_#141413]"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#d6cfc0] pb-3">
+                <div>
+                  <h2 className="font-editorial text-2xl font-bold">Decision Crucible</h2>
+                  <p className="text-xs text-[#57534e]">
+                    Collide 2–3 genuinely incompatible philosophical frameworks against a real — or absurdly petty —
+                    dilemma. Zero polite averaging.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {CRUCIBLE_DILEMMAS.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setCrucibleDilemma(d.text)}
+                      className="border border-[#d6cfc0] bg-[#f4efe3] px-2 py-1 font-mono text-[10px] hover:border-[#141413]"
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-mono text-[11px] font-bold uppercase">
+                  Dilemma or Trivial Dispute to Examine
+                </label>
+                <textarea
+                  rows={4}
+                  value={crucibleDilemma}
+                  onChange={(e) => setCrucibleDilemma(e.target.value)}
+                  placeholder="Describe a real crossroads, office dispute, or internet argument…"
+                  className="w-full border border-[#141413] bg-white p-3 font-editorial text-sm leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase">
+                  Select 2–3 Incompatible Lenses ({crucibleLenses.length} selected)
+                </label>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {CRUCIBLE_LENSES.map((lens) => {
+                    const active = crucibleLenses.includes(lens.id);
+                    return (
+                      <button
+                        key={lens.id}
+                        type="button"
+                        onClick={() => toggleCrucibleLens(lens.id)}
+                        className={`border p-2.5 text-left text-xs ${
+                          active
+                            ? 'border-2 border-[#141413] bg-[#141413] text-[#faf7f0]'
+                            : 'border-[#d6cfc0] bg-[#f4efe3] text-[#141413] hover:border-[#141413]'
+                        }`}
+                      >
+                        <div className="font-mono text-[10px] font-bold uppercase opacity-80">{lens.tradition}</div>
+                        <div className="font-editorial text-sm font-bold">{lens.shortName}</div>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] opacity-85">{lens.tagline}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#d6cfc0] pt-4">
+                <div className="inline-flex items-center border border-[#141413] font-mono text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setCrucibleVisibility('private')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 ${
+                      crucibleVisibility === 'private' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
+                    }`}
+                  >
+                    <Lock className="h-3 w-3" /> Private (Default)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCrucibleVisibility('public')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 ${
+                      crucibleVisibility === 'public' ? 'bg-[#141413] text-[#faf7f0]' : 'bg-white text-[#44403c]'
+                    }`}
+                  >
+                    <Globe className="h-3 w-3" /> Public Share Link
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={crucibleLoading}
+                  className="inline-flex items-center gap-2 border-2 border-[#141413] bg-[#7c2d12] px-5 py-2 font-mono text-xs font-bold uppercase text-[#faf7f0] shadow-[3px_3px_0_0_#141413] disabled:opacity-50"
+                >
+                  {crucibleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flame className="h-4 w-4" />}
+                  {crucibleLoading ? 'Colliding…' : 'Collide Worldviews'}
+                </button>
+              </div>
+
+              {crucibleError && (
+                <div className="border border-[#c8372d] bg-red-50 p-3 font-mono text-xs text-[#991b1b]">
+                  {crucibleError}
+                </div>
+              )}
+            </form>
+
+            {crucibleResult && (
+              <CrucibleCard
+                record={crucibleResult}
+                canManageVisibility
+                onToggleVisibility={(next) => toggleRecordVis(crucibleResult, next, setCrucibleResult)}
               />
             )}
           </div>

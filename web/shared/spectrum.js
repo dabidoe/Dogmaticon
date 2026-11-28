@@ -239,11 +239,37 @@ export function formatDogmaticonReply({
   kind = 'xray',
   spectrum = null,
   swap = null,
+  crucible = null,
   slug = null,
   baseUrl = 'https://dogmaticon.app',
 } = {}) {
   const cleanBase = String(baseUrl || 'https://dogmaticon.app').replace(/\/+$/, '');
   const link = slug ? `${cleanBase}/s/${slug}` : `${cleanBase}`;
+
+  if (kind === 'crucible' && crucible) {
+    const lenses = (crucible.runs || []).map((r) => r.lensName.split(' (')[0]).join(' vs. ') || 'Worldviews';
+    const verdict = cleanStr(crucible.dogmaticonVerdict || crucible.contrastSummary, 165)
+      || 'Your dilemma has been weighed; no polite compromise survived.';
+    const detailed = [
+      `DOGMATICON CRUCIBLE · ${lenses}`,
+      ...(crucible.runs || []).slice(0, 3).map((r) => `• ${r.lensName.split(' (')[0]}: ${cleanStr(r.concreteAction, 110)}`),
+      `Verdict: "${verdict}"`,
+      `Full collision → ${link}`,
+    ].join('\n');
+
+    const compactPrefix = `DOGMATICON CRUCIBLE (${lenses}): `;
+    const compactSuffix = ` ${link}`;
+    const budget = Math.max(40, 280 - compactPrefix.length - compactSuffix.length);
+    const trimmedVerdict = verdict.length > budget ? `${verdict.slice(0, budget - 1).trimEnd()}…` : verdict;
+    const compact = `${compactPrefix}${trimmedVerdict}${compactSuffix}`;
+
+    return {
+      handle: '@dogmaticon',
+      compact: compact.slice(0, 280),
+      compactChars: Math.min(280, compact.length),
+      detailed,
+    };
+  }
 
   if (kind === 'swap' && swap) {
     const archetype = swap.parodyIdentity?.archetypeTitle || swap.targetFramework || 'Worldview Remix';

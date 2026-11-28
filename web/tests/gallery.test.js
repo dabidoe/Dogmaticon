@@ -9,6 +9,11 @@ test('curated gallery includes nonpolitical, historical, philosophical, and bala
   assert.ok(categories.has('philosophical'), 'Expected philosophical examples');
   assert.ok(categories.has('contemporary'), 'Expected contemporary examples');
 
+  const kinds = new Set(CURATED_GALLERY.map((g) => g.kind));
+  assert.ok(kinds.has('swap'), 'Expected curated swap examples');
+  assert.ok(kinds.has('xray'), 'Expected curated xray examples');
+  assert.ok(kinds.has('crucible'), 'Expected curated crucible examples');
+
   for (const item of CURATED_GALLERY) {
     assert.equal(item.visibility, 'public');
     assert.ok(item.socialReply.compact.length <= 280, `${item.slug} compact reply too long`);
@@ -30,6 +35,9 @@ test('curated gallery includes nonpolitical, historical, philosophical, and bala
       assert.ok(item.spectrum.rubricScores.epistemicRigidity.score >= 1);
       assert.ok(item.spectrum.rubricScores.rhetoricalHeat.score >= 1);
       assert.ok(item.spectrum.rubricScores.axiomVisibility.score >= 1);
+    } else if (item.kind === 'crucible') {
+      assert.ok(item.crucible.runs.length >= 2, `${item.slug} crucible needs >= 2 lenses`);
+      assert.ok(item.crucible.dogmaticonVerdict.length > 10);
     }
   }
 });

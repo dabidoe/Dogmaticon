@@ -50,6 +50,21 @@ export function buildOgMetadata(record, { baseUrl = 'https://dogmaticon.app' } =
     };
   }
 
+  if (record.kind === 'crucible' && record.crucible) {
+    const lenses = (record.crucible.runs || []).map((r) => r.lensName.split(' (')[0]).join(' vs. ');
+    const desc = record.crucible.dogmaticonVerdict
+      || record.crucible.contrastSummary
+      || 'Incompatible philosophical frameworks collided on Dogmaticon.';
+    return {
+      isPublic: true,
+      title: `${record.title} · ${lenses} | Dogmaticon Crucible`,
+      description: desc.slice(0, 200),
+      url: shareUrl,
+      image: null,
+      robots: 'index, follow',
+    };
+  }
+
   const tag = record.spectrum?.archetypeTag || 'Argument X-Ray';
   const desc = record.spectrum?.verdict || record.analysis?.summary || 'Verified argument X-Ray and rubric-backed Spectrum on Dogmaticon.';
   return {

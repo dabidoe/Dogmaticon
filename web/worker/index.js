@@ -29,9 +29,11 @@ import {
   TARGET_FRAMEWORKS,
   findCuratedBySlug,
 } from '../shared/gallery.js';
+import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js';
 import { createLlmCompleter, extractByokConfig } from './llm.js';
 import { runPerspectiveSwap } from './swap.js';
 import { runTakeXray } from './xray.js';
+import { runDecisionCrucible } from './crucible.js';
 import {
   checkAndReserveBudget,
   createD1BudgetStore,
@@ -96,6 +98,8 @@ export function createApp({
     rubric: SPECTRUM_RUBRIC,
     targetFrameworks: TARGET_FRAMEWORKS,
     starterPassages: STARTER_PASSAGES,
+    crucibleLenses: CRUCIBLE_LENSES,
+    crucibleDilemmas: CRUCIBLE_DILEMMAS,
   }));
 
   app.get('/api/budget', async (c) => {
@@ -369,6 +373,95 @@ export function createApp({
     } catch (err) {
       const status = Number(err?.status) || 500;
       return c.json({ error: err?.message || 'X-Ray analysis failed.' }, status);
+    }
+  });
+
+  app.post('/api/crucible', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const byok = extractByokConfig(c.req.raw.headers);
+    const clientIp = getClientIp(c);
+    const { budgetStore, recordStore } = getStores(c.env);
+
+    if (!byok) {
+      const turnstile = await verifyTurnstileToken(body?.turnstileToken, {
+        env: c.env,
+        clientIp,
+        fetch: fetchImpl || globalThis.fetch,
+      });
+      if (!turnstile.ok) {
+        return c.json({ error: turnstile.error, code: 'TURNSTILE_FAILED' }, 403);
+      }
+    }
+
+    const budget = await checkAndReserveBudget({
+      store: budgetStore,
+      env: c.env,
+      clientIp,
+      action: 'crucible',
+      isByok: Boolean(byok),
+    });
+    if (!budget.allowed) {
+      return c.json({ error: budget.message, code: budget.code }, budget.status || 429);
+    }
+
+    try {
+      const complete = llmCompleterFactory({
+        fetch: fetchImpl || globalThis.fetch,
+        env: c.env,
+        byok,
+      });
+      const result = await runDecisionCrucible(
+        {
+          dilemma: body?.dilemma || '',
+          lensIds: body?.lensIds || [],
+        },
+        { complete },
+      );
+
+      const title = result.crucible.title || 'Crucible Collision';
+      const slug = slugifyTitle(title);
+      const visibility = normalizeVisibility(body?.visibility); // defaults to 'private'
+      const socialReply = formatDogmaticonReply({
+        kind: 'crucible',
+        crucible: result.crucible,
+        slug,
+        baseUrl: getBaseUrl(c),
+      });
+
+      const saved = await recordStore.create({
+        slug,
+        kind: 'crucible',
+        visibility,
+        title,
+        category: 'community',
+        payload: {
+          crucible: result.crucible,
+          socialReply,
+        },
+      });
+
+      return c.json({
+        record: {
+          slug: saved.slug,
+          kind: 'crucible',
+          curated: false,
+          visibility: saved.visibility,
+          title: saved.title,
+          category: saved.category,
+          createdAt: saved.createdAt,
+          crucible: result.crucible,
+          socialReply,
+        },
+        accessToken: saved.accessToken,
+        shareUrl: saved.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
+        budget: {
+          bypassedByok: budget.bypassedByok,
+          estimatedCents: budget.estimatedCents,
+        },
+      });
+    } catch (err) {
+      const status = Number(err?.status) || 500;
+      return c.json({ error: err?.message || 'Crucible collision failed.' }, status);
     }
   });
 

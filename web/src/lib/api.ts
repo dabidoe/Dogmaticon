@@ -148,6 +148,32 @@ export async function postXray(
   return data;
 }
 
+export async function postCrucible(
+  body: {
+    dilemma: string;
+    lensIds: string[];
+    visibility: 'private' | 'public';
+  },
+  byok: ByokSettings,
+): Promise<{
+  record: DogmaticonRecord;
+  accessToken: string;
+  shareUrl: string | null;
+}> {
+  const res = await fetch('/api/crucible', {
+    method: 'POST',
+    headers: buildHeaders(byok),
+    body: JSON.stringify(body),
+  });
+  const data = await parseApiJson<{
+    record: DogmaticonRecord;
+    accessToken: string;
+    shareUrl: string | null;
+  }>(res);
+  saveRecordToken(data.record.slug, data.accessToken);
+  return data;
+}
+
 export async function patchVisibility(
   slug: string,
   visibility: 'private' | 'public',

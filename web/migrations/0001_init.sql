@@ -3,7 +3,7 @@
 
 CREATE TABLE IF NOT EXISTS records (
   slug TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('swap', 'xray')),
+  kind TEXT NOT NULL CHECK (kind IN ('swap', 'xray', 'crucible')),
   visibility TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'public')),
   access_token_hash TEXT NOT NULL,
   title TEXT NOT NULL,

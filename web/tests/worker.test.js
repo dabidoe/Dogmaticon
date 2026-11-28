@@ -5,6 +5,36 @@ import { createApp } from '../worker/index.js';
 function makeStubCompleter() {
   return () => async (messages) => {
     const sys = String(messages?.[0]?.content || '');
+    if (sys.includes('Decision Crucible')) {
+      return {
+        model: 'stub-muse',
+        response: JSON.stringify({
+          title: 'HOA Mailbox Tribunal',
+          contrastSummary: 'Stoicism pays and moves on; Diogenes paints the mailbox fluorescent chartreuse.',
+          dogmaticonVerdict: 'Your suburban bylaw has been weighed. Two traditions concurred the board is absurd; only one stayed out of small-claims court.',
+          runs: [
+            {
+              lensName: 'Stoicism (Epictetus / Marcus Aurelius)',
+              initialDiagnosis: 'A mailbox color is an indifferent external.',
+              operatorMoves: [{ operator: 'DECOUPLE', step: 'Sever inner serenity from Warm Alabaster.' }],
+              transformedJudgment: 'Do not trade an autumn of tranquility for $150.',
+              concreteAction: 'Pay the fine calmly and never think about paint again.',
+              stoppingPoint: 'Halts once equanimity is preserved.',
+              blindSpotOnThisCase: 'Emboldens petty local tyrants.',
+            },
+            {
+              lensName: 'Diogenes the Cynic',
+              initialDiagnosis: 'A cul-de-sac committee believes it owns the spectrum of beige.',
+              operatorMoves: [{ operator: 'NEGATE', step: 'Reject the legitimacy of Colonial Cream.' }],
+              transformedJudgment: 'Ridicule is the only proportional response.',
+              concreteAction: 'Attend Tuesday’s meeting holding a lantern looking for an honest HOA officer.',
+              stoppingPoint: 'Halts when the board loses its composure.',
+              blindSpotOnThisCase: 'Accumulates $150 daily compounding fines.',
+            },
+          ],
+        }),
+      };
+    }
     if (sys.includes('Perspective Swap Engine')) {
       return {
         model: 'stub-muse',
@@ -191,4 +221,36 @@ test('POST /api/swap verifies spans, formats @dogmaticon reply, and respects glo
   assert.equal(data.record.visibility, 'public');
   assert.equal(data.record.swap.verification.verifiedSpans, 1);
   assert.ok(data.record.socialReply.compact.length <= 280);
+});
+
+test('POST /api/crucible collides lenses, defaults to private, and renders public OG after publish', async () => {
+  const app = createApp({ llmCompleterFactory: makeStubCompleter() });
+
+  const res = await app.request('http://dogmaticon.test/api/crucible', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      dilemma: 'My HOA fined me $150 for painting my mailbox Warm Alabaster instead of Colonial Cream.',
+      lensIds: ['stoicism', 'diogenes'],
+    }),
+  });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.record.kind, 'crucible');
+  assert.equal(data.record.visibility, 'private');
+  assert.equal(data.record.crucible.runs.length, 2);
+  assert.ok(data.record.socialReply.compact.length <= 280);
+
+  // Publish and check OG
+  const pub = await app.request(`http://dogmaticon.test/api/records/${data.record.slug}/visibility`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-Dogmaticon-Record-Token': data.accessToken },
+    body: JSON.stringify({ visibility: 'public' }),
+  });
+  assert.equal(pub.status, 200);
+
+  const og = await app.request(`http://dogmaticon.test/s/${data.record.slug}`);
+  assert.equal(og.status, 200);
+  const html = await og.text();
+  assert.ok(html.includes('HOA Mailbox Tribunal'));
 });
