@@ -1,0 +1,87 @@
+/**
+ * Dynamic Open Graph HTML Injector for `/s/:slug`.
+ *
+ * Security & privacy rule:
+ *  - Only curated gallery items and user records with `visibility === 'public'`
+ *    receive descriptive OG metadata.
+ *  - Private or unknown slugs receive `noindex, nofollow` and generic site meta
+ *    so social link crawlers can NEVER scrape private drafts.
+ */
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function buildOgMetadata(record, { baseUrl = 'https://dogmaticon.app' } = {}) {
+  const cleanBase = String(baseUrl || 'https://dogmaticon.app').replace(/\/+$/, '');
+
+  if (!record || record.visibility !== 'public') {
+    return {
+      isPublic: false,
+      title: 'Dogmaticon — Remix the architecture of belief.',
+      description: 'Expose how arguments actually work, verify every cited span, and remix worldviews without losing the speaker’s cognitive style.',
+      url: cleanBase,
+      image: null,
+      robots: 'noindex, nofollow',
+    };
+  }
+
+  const shareUrl = `${cleanBase}/s/${encodeURIComponent(record.slug)}`;
+  if (record.kind === 'swap' && record.swap) {
+    const archetype = record.swap.parodyIdentity?.archetypeTitle || record.title;
+    const desc = record.swap.dogmaticonVerdict
+      || record.swap.swappedTake?.slice(0, 180)
+      || 'Satirical move-preserving worldview remix on Dogmaticon.';
+    const artUrl = record.swap.art?.imageDataUrl && !record.swap.art.imageDataUrl.startsWith('data:')
+      ? (record.swap.art.imageDataUrl.startsWith('http') ? record.swap.art.imageDataUrl : `${cleanBase}${record.swap.art.imageDataUrl}`)
+      : null;
+    return {
+      isPublic: true,
+      title: `${record.title} · ${archetype} | Dogmaticon`,
+      description: `[Parody Remix] ${desc}`.slice(0, 200),
+      url: shareUrl,
+      image: artUrl,
+      robots: 'index, follow',
+    };
+  }
+
+  const tag = record.spectrum?.archetypeTag || 'Argument X-Ray';
+  const desc = record.spectrum?.verdict || record.analysis?.summary || 'Verified argument X-Ray and rubric-backed Spectrum on Dogmaticon.';
+  return {
+    isPublic: true,
+    title: `${record.title} · ${tag} | Dogmaticon`,
+    description: desc.slice(0, 200),
+    url: shareUrl,
+    image: null,
+    robots: 'index, follow',
+  };
+}
+
+export function injectOgMetaIntoHtml(html, meta) {
+  const tags = [
+    `<title>${escapeHtml(meta.title)}</title>`,
+    `<meta name="description" content="${escapeHtml(meta.description)}" />`,
+    `<meta name="robots" content="${escapeHtml(meta.robots)}" />`,
+    `<meta property="og:site_name" content="Dogmaticon" />`,
+    `<meta property="og:type" content="article" />`,
+    `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
+    `<meta property="og:url" content="${escapeHtml(meta.url)}" />`,
+    meta.image ? `<meta property="og:image" content="${escapeHtml(meta.image)}" />` : '',
+    `<meta name="twitter:card" content="${meta.image ? 'summary_large_image' : 'summary'}" />`,
+    `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
+    meta.image ? `<meta name="twitter:image" content="${escapeHtml(meta.image)}" />` : '',
+  ].filter(Boolean).join('\n    ');
+
+  const stripped = String(html || '').replace(/<title>[\s\S]*?<\/title>/i, '');
+  if (stripped.includes('</head>')) {
+    return stripped.replace('</head>', `    ${tags}\n  </head>`);
+  }
+  return `<!doctype html><html><head>${tags}</head><body><div id="root"></div></body></html>`;
+}

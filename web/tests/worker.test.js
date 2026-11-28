@@ -1,0 +1,194 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../worker/index.js';
+
+function makeStubCompleter() {
+  return () => async (messages) => {
+    const sys = String(messages?.[0]?.content || '');
+    if (sys.includes('Perspective Swap Engine')) {
+      return {
+        model: 'stub-muse',
+        response: JSON.stringify({
+          originalStance: 'Stoic Emperor',
+          cadenceNotes: 'Calm imperative self-talk.',
+          preservedMoves: [
+            {
+              operator: 'DECOUPLE',
+              originalQuote: 'no one can fix on me what is ugly',
+              howItFlips: 'Decouples founder noise from fund DPI.',
+            },
+          ],
+          axiomFlips: [{ original: 'Virtue is good', swapped: 'Compounding equity is good' }],
+          fractureNote: 'Still privately annoyed on Slack.',
+          dogmaticonVerdict: 'Turns imperial stoicism into Sand Hill Road zen.',
+          parodyIdentity: {
+            archetypeTitle: 'The Stoic General Partner',
+            displayName: 'Marcus (Alt-Timeline)',
+            handle: '@marcus_vc_alt',
+            bio: 'Long civilization, short noise.',
+            visualConcept: 'Risograph marble bust in a fleece vest.',
+          },
+          swappedTake: 'Begin standup expecting bad decks; none can impair my cap table.',
+        }),
+      };
+    }
+    return {
+      model: 'stub-muse',
+      response: JSON.stringify({
+        title: 'Comfort vs Suffering',
+        summary: 'Inverts comfort into decline and elevates suffering as creative discipline.',
+        rhetoricalFrame: { stance: 'Polemic', audience: 'Utilitarians', ironyOrRegister: 'Scornful' },
+        before: [
+          {
+            id: 'b1',
+            claim: 'Opponent treats comfort as the goal.',
+            nodeType: 'value',
+            provenance: 'explicit_in_text',
+            epistemicStatus: 'contested',
+            quote: 'Well-being as you understand it',
+          },
+          {
+            id: 'b2',
+            claim: 'Greatness outranks happiness.',
+            nodeType: 'assumption',
+            provenance: 'reconstructed_assumption',
+            epistemicStatus: 'presupposed',
+            quote: null,
+          },
+        ],
+        steps: [
+          {
+            operator: 'REVALUE',
+            target: 'Well-being',
+            transformation: 'Inverts comfort into contemptible decline.',
+            rationale: 'Attacks utilitarian prestige.',
+            quote: 'makes man ridiculous and contemptible',
+          },
+        ],
+        after: [
+          {
+            id: 'a1',
+            claim: 'Suffering creates enhancement.',
+            nodeType: 'judgment',
+            epistemicStatus: 'asserted',
+            quote: 'created all enhancements of man',
+          },
+        ],
+        stoppingCondition: { mode: 'convergence', rule: 'Halts at creative enhancement', bedrock: 'Rank' },
+        competingReading: {
+          summary: 'Warns against frictionless stagnation rather than praising cruelty.',
+          alternativeOperators: ['DECOUPLE'],
+          whyUncertain: 'Scope of suffering is unspecified.',
+        },
+        spectrum: {
+          archetypeTag: 'Aristocratic Perfectionist',
+          philosophicalAffinities: ['Nietzscheanism'],
+          valuePriorities: ['Greatness', 'Discipline'],
+          rhetoricalMoves: ['Status shaming'],
+          hiddenAxioms: ['Human greatness justifies steep suffering.'],
+          competingInterpretations: ['Warning against hedonic drift.'],
+          rubricScores: {
+            epistemicRigidity: { score: 4, evidenceNote: 'Absolute historical claim.' },
+            rhetoricalHeat: { score: 4, evidenceNote: 'Uses scornful adjectives.' },
+            axiomVisibility: { score: 3, evidenceNote: 'Names enhancement without defining it.' },
+          },
+          verdict: 'Turns no pain no gain into aristocratic metaphysics.',
+        },
+      }),
+    };
+  };
+}
+
+test('private-by-default privacy controls, visibility toggle, OG meta safety, and JSONL export', async () => {
+  const app = createApp({ llmCompleterFactory: makeStubCompleter() });
+
+  // 1. Create an X-Ray WITHOUT specifying visibility -> MUST default to private
+  const xrayRes = await app.request('http://dogmaticon.test/api/xray', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: 'Well-being as you understand it makes man ridiculous and contemptible; only suffering has created all enhancements of man.',
+      author: 'Nietzsche',
+    }),
+  });
+  assert.equal(xrayRes.status, 200);
+  const xrayData = await xrayRes.json();
+  assert.equal(xrayData.record.visibility, 'private');
+  assert.equal(xrayData.shareUrl, null);
+  assert.ok(xrayData.accessToken);
+  assert.equal(xrayData.record.analysis.verification.verifiedSpans, 3);
+
+  const slug = xrayData.record.slug;
+
+  // 2. Unauthenticated GET /api/records/:slug MUST reject private record with 403
+  const unauthGet = await app.request(`http://dogmaticon.test/api/records/${slug}`);
+  assert.equal(unauthGet.status, 403);
+
+  // 3. Creator token GET /api/records/:slug MUST succeed
+  const ownerGet = await app.request(`http://dogmaticon.test/api/records/${slug}`, {
+    headers: { 'X-Dogmaticon-Record-Token': xrayData.accessToken },
+  });
+  assert.equal(ownerGet.status, 200);
+  const ownerJson = await ownerGet.json();
+  assert.equal(ownerJson.canManageVisibility, true);
+
+  // 4. Private record MUST NOT leak in /api/gallery or /s/:slug OG tags
+  const galleryBefore = await (await app.request('http://dogmaticon.test/api/gallery')).json();
+  assert.equal(galleryBefore.items.some((i) => i.slug === slug), false);
+
+  const ogPrivate = await app.request(`http://dogmaticon.test/s/${slug}`);
+  assert.equal(ogPrivate.status, 404);
+  const ogPrivateHtml = await ogPrivate.text();
+  assert.ok(ogPrivateHtml.includes('noindex, nofollow'));
+  assert.equal(ogPrivateHtml.includes('Aristocratic Perfectionist'), false);
+
+  // 5. Wrong token cannot flip visibility
+  const badPatch = await app.request(`http://dogmaticon.test/api/records/${slug}/visibility`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-Dogmaticon-Record-Token': 'wrong-token' },
+    body: JSON.stringify({ visibility: 'public' }),
+  });
+  assert.equal(badPatch.status, 403);
+
+  // 6. Owner flips visibility to public -> now appears in gallery, /s/:slug OG, and /api/export.jsonl
+  const goodPatch = await app.request(`http://dogmaticon.test/api/records/${slug}/visibility`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-Dogmaticon-Record-Token': xrayData.accessToken },
+    body: JSON.stringify({ visibility: 'public' }),
+  });
+  assert.equal(goodPatch.status, 200);
+  const patchJson = await goodPatch.json();
+  assert.equal(patchJson.visibility, 'public');
+  assert.ok(patchJson.shareUrl.endsWith(`/s/${slug}`));
+
+  const ogPublic = await app.request(`http://dogmaticon.test/s/${slug}`);
+  assert.equal(ogPublic.status, 200);
+  const ogPublicHtml = await ogPublic.text();
+  assert.ok(ogPublicHtml.includes('Aristocratic Perfectionist'));
+
+  const jsonlRes = await app.request('http://dogmaticon.test/api/export.jsonl');
+  assert.equal(jsonlRes.status, 200);
+  const jsonlText = await jsonlRes.text();
+  const records = jsonlText.trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(records.some((r) => r.record_id === slug));
+});
+
+test('POST /api/swap verifies spans, formats @dogmaticon reply, and respects global spend cap', async () => {
+  const app = createApp({ llmCompleterFactory: makeStubCompleter() });
+
+  const swapRes = await app.request('http://dogmaticon.test/api/swap', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: 'I can neither be injured by any of them, for no one can fix on me what is ugly.',
+      author: 'Marcus Aurelius',
+      targetFramework: 'Silicon Valley VC',
+      visibility: 'public',
+    }),
+  });
+  assert.equal(swapRes.status, 200);
+  const data = await swapRes.json();
+  assert.equal(data.record.visibility, 'public');
+  assert.equal(data.record.swap.verification.verifiedSpans, 1);
+  assert.ok(data.record.socialReply.compact.length <= 280);
+});

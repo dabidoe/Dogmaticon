@@ -1,0 +1,68 @@
+{
+  "schema_version": "0.2.0",
+  "id": "const_skeptic_suspend",
+  "name": "Synthetic Skeptic Policy (DOUBT -> SUSPEND)",
+  "commitments": [
+    {
+      "id": "c_fallibilism",
+      "content": "Sensory claims are fallible and should be questioned before endorsement.",
+      "epistemic_status": "asserted",
+      "domain_tags": ["epistemology"]
+    }
+  ],
+  "value_relations": [
+    {
+      "id": "vr_epistemic_caution",
+      "relation": "prefers",
+      "left_value": "epistemic_caution",
+      "right_value": "premature_certainty",
+      "context": "inquiry"
+    }
+  ],
+  "rewrite_rules": [
+    {
+      "id": "r_doubt_sensory",
+      "description": "Question asserted sensory propositions.",
+      "trigger": {
+        "target_kind": "node",
+        "node_type": "proposition",
+        "epistemic_status": "asserted",
+        "required_tags": ["sensory"]
+      },
+      "preconditions": [],
+      "operator": "DOUBT",
+      "parameters": {
+        "expose_dependencies": true
+      }
+    },
+    {
+      "id": "r_suspend_questioned",
+      "description": "Suspend judgment on questioned sensory propositions.",
+      "trigger": {
+        "target_kind": "node",
+        "node_type": "proposition",
+        "epistemic_status": "questioned",
+        "required_tags": ["sensory"]
+      },
+      "preconditions": [],
+      "operator": "SUSPEND",
+      "parameters": {}
+    }
+  ],
+  "rule_precedence": [
+    {
+      "higher_rule_id": "r_doubt_sensory",
+      "lower_rule_id": "r_suspend_questioned",
+      "rationale": "First doubt asserted claims, then suspend judgment."
+    }
+  ],
+  "stopping_policy": {
+    "halt_on_suspension": true,
+    "halt_when_no_status": null,
+    "max_steps_default": 10
+  },
+  "revision_policy": {
+    "allow_belief_revision": true,
+    "notes": "Terminates upon suspension of judgment."
+  }
+}

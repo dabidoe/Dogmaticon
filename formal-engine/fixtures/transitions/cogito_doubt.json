@@ -1,0 +1,111 @@
+{
+  "schema_version": "0.2.0",
+  "id": "tr_cogito_doubt",
+  "sources": [
+    {
+      "id": "src_syn_02",
+      "text": "Sensory appearances can deceive, yet the act of doubting cannot be doubted.",
+      "author": null,
+      "work": "Synthetic Epistemic Probe",
+      "edition": null,
+      "translator": null,
+      "language": "en",
+      "date": null,
+      "location": "fixture:02",
+      "license": "CC0-1.0",
+      "witness_type": "synthetic",
+      "context": "Synthetic probe distinguishing sensory belief from self-reflexive doubt."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h1",
+      "annotator": "synthetic_baseline",
+      "rhetorical_frame": {
+        "speech_act": "thought_experiment",
+        "mode": "thought_experiment",
+        "endorsement": "endorsed",
+        "notes": "Methodological doubt applied to sensory claims."
+      },
+      "pre_graph": {
+        "id": "g_pre_sensory",
+        "provenance": "annotator_reconstruction",
+        "nodes": [
+          {
+            "id": "n_sensory",
+            "type": "proposition",
+            "content": "Sensory appearances establish external reality",
+            "epistemic_status": "asserted",
+            "provenance": "annotator_reconstruction",
+            "domain_tags": ["sensory", "epistemic_claim"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_02",
+                "start": 0,
+                "end": 31,
+                "excerpt": "Sensory appearances can deceive"
+              }
+            ]
+          },
+          {
+            "id": "n_doubting",
+            "type": "proposition",
+            "content": "The act of doubting occurs",
+            "epistemic_status": "asserted",
+            "provenance": "explicit_in_text",
+            "domain_tags": ["indubitable_candidate"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_02",
+                "start": 37,
+                "end": 74,
+                "excerpt": "the act of doubting cannot be doubted"
+              }
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "operator_trace": [],
+      "post_graph": {
+        "id": "g_post_sensory_questioned",
+        "provenance": "inferred_by_operator",
+        "nodes": [
+          {
+            "id": "n_sensory",
+            "type": "proposition",
+            "content": "Sensory appearances establish external reality",
+            "epistemic_status": "questioned",
+            "provenance": "annotator_reconstruction",
+            "domain_tags": ["sensory", "epistemic_claim"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_02",
+                "start": 0,
+                "end": 31,
+                "excerpt": "Sensory appearances can deceive"
+              }
+            ]
+          },
+          {
+            "id": "n_doubting",
+            "type": "proposition",
+            "content": "The act of doubting occurs",
+            "epistemic_status": "asserted",
+            "provenance": "explicit_in_text",
+            "domain_tags": ["indubitable_candidate"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_02",
+                "start": 37,
+                "end": 74,
+                "excerpt": "the act of doubting cannot be doubted"
+              }
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  ]
+}

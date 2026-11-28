@@ -1,0 +1,247 @@
+{
+  "schema_version": "0.2.0",
+  "id": "tr_pleasure_decouple_revalue",
+  "sources": [
+    {
+      "id": "src_syn_01",
+      "text": "Pleasure does not guarantee a meaningful life; chasing comfort can hollow out agency.",
+      "author": null,
+      "work": "Synthetic Fixture Corpus",
+      "edition": null,
+      "translator": null,
+      "language": "en",
+      "date": null,
+      "location": "fixture:01",
+      "license": "CC0-1.0",
+      "witness_type": "synthetic",
+      "context": "Synthetic unit-test passage contrasting sensation with existential value."
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h1",
+      "annotator": "synthetic_baseline",
+      "rhetorical_frame": {
+        "speech_act": "assertion",
+        "mode": "literal",
+        "endorsement": "endorsed",
+        "notes": "Direct evaluative challenge to hedonistic equivalence."
+      },
+      "uncertainty": {
+        "epistemic_notes": "Conventional hedonistic pre-graph is reconstructed by annotator.",
+        "contested_points": ["Whether comfort is rejected altogether or merely demoted below agency."],
+        "missing_context": ["Author's broader views on aesthetic pleasure."],
+        "calibrated_probability": null,
+        "calibration_method": null
+      },
+      "pre_graph": {
+        "id": "g_pre_hedonic",
+        "provenance": "annotator_reconstruction",
+        "notes": "Reconstructed conventional assumption equating pleasure with existential value.",
+        "nodes": [
+          {
+            "id": "n_pleasure",
+            "type": "experience",
+            "content": "Pleasure and comfort",
+            "epistemic_status": "asserted",
+            "provenance": "explicit_in_text",
+            "polarity": "positive",
+            "negated": false,
+            "perspective": "conventional",
+            "domain_tags": ["hedonic", "sensation"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_01",
+                "start": 0,
+                "end": 8,
+                "excerpt": "Pleasure"
+              }
+            ]
+          },
+          {
+            "id": "n_meaning",
+            "type": "value",
+            "content": "Meaningful life",
+            "epistemic_status": "asserted",
+            "provenance": "explicit_in_text",
+            "polarity": "positive",
+            "negated": false,
+            "perspective": "conventional",
+            "domain_tags": ["existential_value"],
+            "evidence_spans": []
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_pleasure_implies_meaning",
+            "source": "n_pleasure",
+            "target": "n_meaning",
+            "type": "implies",
+            "epistemic_status": "asserted",
+            "provenance": "annotator_reconstruction",
+            "defeasible": true,
+            "qualifier": null,
+            "domain_tags": ["hedonic_equivalence"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_01",
+                "start": 0,
+                "end": 45,
+                "excerpt": "Pleasure does not guarantee a meaningful life"
+              }
+            ]
+          }
+        ]
+      },
+      "operator_trace": [],
+      "post_graph": {
+        "id": "g_post_decoupled",
+        "provenance": "inferred_by_operator",
+        "notes": "Post-transformation graph after decoupling pleasure from meaning and revaluing comfort.",
+        "nodes": [
+          {
+            "id": "n_pleasure",
+            "type": "experience",
+            "content": "Pleasure and comfort",
+            "epistemic_status": "asserted",
+            "provenance": "explicit_in_text",
+            "polarity": "ambivalent",
+            "negated": false,
+            "perspective": "agent",
+            "domain_tags": ["hedonic", "sensation"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_01",
+                "start": 0,
+                "end": 8,
+                "excerpt": "Pleasure"
+              }
+            ]
+          },
+          {
+            "id": "n_meaning",
+            "type": "value",
+            "content": "Meaningful life",
+            "epistemic_status": "asserted",
+            "provenance": "explicit_in_text",
+            "polarity": "positive",
+            "negated": false,
+            "perspective": "agent",
+            "domain_tags": ["existential_value"],
+            "evidence_spans": []
+          }
+        ],
+        "edges": [
+          {
+            "id": "e_pleasure_implies_meaning",
+            "source": "n_pleasure",
+            "target": "n_meaning",
+            "type": "implies",
+            "epistemic_status": "contested",
+            "provenance": "annotator_reconstruction",
+            "defeasible": true,
+            "qualifier": null,
+            "domain_tags": ["hedonic_equivalence"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_01",
+                "start": 0,
+                "end": 45,
+                "excerpt": "Pleasure does not guarantee a meaningful life"
+              }
+            ]
+          },
+          {
+            "id": "e_pleasure_implies_meaning_decoupled",
+            "source": "n_pleasure",
+            "target": "n_meaning",
+            "type": "does_not_necessarily_imply",
+            "epistemic_status": "asserted",
+            "provenance": "inferred_by_operator",
+            "defeasible": true,
+            "qualifier": "comfort_can_erode_agency",
+            "domain_tags": ["hedonic_equivalence"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_01",
+                "start": 47,
+                "end": 85,
+                "excerpt": "chasing comfort can hollow out agency."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "h2_provocation",
+      "annotator": "synthetic_alt",
+      "rhetorical_frame": {
+        "speech_act": "provocation",
+        "mode": "provocation",
+        "endorsement": "exploratory",
+        "notes": "Alternative reading treating the passage as a rhetorical warning rather than a doctrinal anti-hedonism."
+      },
+      "uncertainty": {
+        "epistemic_notes": "Preserves alternative interpretation without collapsing rhetorical mode.",
+        "contested_points": ["Literal vs. provocative endorsement"],
+        "missing_context": [],
+        "calibrated_probability": null,
+        "calibration_method": null
+      },
+      "pre_graph": {
+        "id": "g_pre_alt",
+        "provenance": "explicit_in_text",
+        "nodes": [
+          {
+            "id": "n_comfort_risk",
+            "type": "proposition",
+            "content": "Chasing comfort can hollow out agency.",
+            "epistemic_status": "asserted",
+            "provenance": "explicit_in_text",
+            "polarity": null,
+            "negated": false,
+            "perspective": null,
+            "domain_tags": ["agency"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_01",
+                "start": 47,
+                "end": 85,
+                "excerpt": "chasing comfort can hollow out agency."
+              }
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "operator_trace": [],
+      "post_graph": {
+        "id": "g_post_alt",
+        "provenance": "explicit_in_text",
+        "nodes": [
+          {
+            "id": "n_comfort_risk",
+            "type": "proposition",
+            "content": "Chasing comfort can hollow out agency.",
+            "epistemic_status": "questioned",
+            "provenance": "explicit_in_text",
+            "polarity": null,
+            "negated": false,
+            "perspective": null,
+            "domain_tags": ["agency"],
+            "evidence_spans": [
+              {
+                "source_id": "src_syn_01",
+                "start": 47,
+                "end": 85,
+                "excerpt": "chasing comfort can hollow out agency."
+              }
+            ]
+          }
+        ],
+        "edges": []
+      }
+    }
+  ]
+}

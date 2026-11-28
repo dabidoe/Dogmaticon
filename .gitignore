@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+formal-engine/.venv/
+formal-engine/.pytest_cache/
+formal-engine/**/__pycache__/
+formal-engine/*.egg-info/

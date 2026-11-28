@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --paper: #f6f2e8;
+    --paper-card: #fcfaf4;
+    --ink: #141413;
+    --ink-muted: #57534e;
+    --rule: #d6cfc0;
+    --vermilion: #c8372d;
+    --cobalt: #1d4ed8;
+    --ochre: #a16207;
+  }
+
+  body {
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  .font-editorial {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  }
+}

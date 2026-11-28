@@ -1,0 +1,76 @@
+{
+  "schema_version": "0.2.0",
+  "id": "const_revaluator",
+  "name": "Synthetic Revaluator Policy (DECOUPLE -> REVALUE)",
+  "commitments": [
+    {
+      "id": "c_agency",
+      "content": "Agency is not reducible to hedonic comfort.",
+      "epistemic_status": "asserted",
+      "domain_tags": ["agency", "anti_hedonic_equivalence"]
+    }
+  ],
+  "value_relations": [
+    {
+      "id": "vr_agency_over_comfort",
+      "relation": "prefers",
+      "left_value": "agency",
+      "right_value": "comfort",
+      "context": "existential_choice"
+    }
+  ],
+  "rewrite_rules": [
+    {
+      "id": "r_decouple_hedonic",
+      "description": "Decouple asserted implications equating hedonic sensation with existential value.",
+      "trigger": {
+        "target_kind": "edge",
+        "edge_type": "implies",
+        "epistemic_status": "asserted",
+        "required_tags": ["hedonic_equivalence"]
+      },
+      "preconditions": [],
+      "operator": "DECOUPLE",
+      "parameters": {
+        "qualifier": "sensation_does_not_entail_existential_value"
+      }
+    },
+    {
+      "id": "r_revalue_hedonic",
+      "description": "Revalue positive hedonic experience to ambivalent when reflective mode is active.",
+      "trigger": {
+        "target_kind": "node",
+        "node_type": "experience",
+        "polarity": "positive",
+        "required_tags": ["hedonic"]
+      },
+      "preconditions": [
+        {
+          "key": "cognitive_load",
+          "operator": "neq",
+          "value": "overwhelmed"
+        }
+      ],
+      "operator": "REVALUE",
+      "parameters": {
+        "new_polarity": "ambivalent"
+      }
+    }
+  ],
+  "rule_precedence": [
+    {
+      "higher_rule_id": "r_decouple_hedonic",
+      "lower_rule_id": "r_revalue_hedonic",
+      "rationale": "Challenge the necessity of the implication before revaluing the experience."
+    }
+  ],
+  "stopping_policy": {
+    "halt_on_suspension": false,
+    "halt_when_no_status": null,
+    "max_steps_default": 10
+  },
+  "revision_policy": {
+    "allow_belief_revision": true,
+    "notes": "Synthetic policy for testing ordered DECOUPLE -> REVALUE convergence."
+  }
+}

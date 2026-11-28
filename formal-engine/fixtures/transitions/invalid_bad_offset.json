@@ -1,0 +1,41 @@
+{
+  "schema_version": "0.2.0",
+  "id": "tr_invalid_bad_offset",
+  "sources": [
+    {
+      "id": "src_bad_01",
+      "text": "Short text.",
+      "witness_type": "synthetic"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h1",
+      "pre_graph": {
+        "id": "g_bad",
+        "nodes": [
+          {
+            "id": "n1",
+            "type": "proposition",
+            "content": "Bad offset node",
+            "epistemic_status": "asserted",
+            "evidence_spans": [
+              {
+                "source_id": "src_bad_01",
+                "start": 0,
+                "end": 25,
+                "excerpt": "This excerpt is too long!"
+              }
+            ]
+          }
+        ],
+        "edges": []
+      },
+      "post_graph": {
+        "id": "g_bad_post",
+        "nodes": [],
+        "edges": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schema_version": "0.2.0",
+  "id": "const_conflicting",
+  "name": "Synthetic Conflicting Constitution (Static Conflict Fixture)",
+  "commitments": [],
+  "value_relations": [
+    {
+      "id": "vr_1",
+      "relation": "prefers",
+      "left_value": "autonomy",
+      "right_value": "harmony",
+      "context": "global"
+    },
+    {
+      "id": "vr_2",
+      "relation": "prefers",
+      "left_value": "harmony",
+      "right_value": "security",
+      "context": "global"
+    },
+    {
+      "id": "vr_3",
+      "relation": "prefers",
+      "left_value": "security",
+      "right_value": "autonomy",
+      "context": "global"
+    }
+  ],
+  "rewrite_rules": [
+    {
+      "id": "r_doubt_prop",
+      "description": "Doubt any asserted proposition.",
+      "trigger": {
+        "target_kind": "node",
+        "node_type": "proposition",
+        "epistemic_status": "asserted"
+      },
+      "operator": "DOUBT"
+    },
+    {
+      "id": "r_negate_prop",
+      "description": "Negate any asserted proposition.",
+      "trigger": {
+        "target_kind": "node",
+        "node_type": "proposition",
+        "epistemic_status": "asserted"
+      },
+      "operator": "NEGATE"
+    }
+  ],
+  "rule_precedence": [],
+  "stopping_policy": {
+    "halt_on_suspension": false,
+    "max_steps_default": 10
+  }
+}
