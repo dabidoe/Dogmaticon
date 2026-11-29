@@ -17,8 +17,6 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
 
   if (!open) return null;
 
-  const fmtDollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveByok({ apiKey: apiKey.trim(), baseUrl: baseUrl.trim(), model: model.trim() });
@@ -36,7 +34,7 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[1px]">
       <div className="w-full max-w-md rounded-sm border border-[#e7e2d8] bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-[#efeae0] px-5 py-4">
-          <h2 className="font-editorial text-lg text-[#1c1917]">Budget &amp; API key</h2>
+          <h2 className="font-editorial text-lg text-[#1c1917]">Free runs &amp; API key</h2>
           <button
             type="button"
             onClick={onClose}
@@ -51,27 +49,18 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
           {budget && (
             <div className="rounded-sm bg-[#faf8f4] p-4 text-xs">
               <div className="mb-2 flex items-center justify-between">
-                <span className="font-medium text-[#1c1917]">Hosted free budget</span>
+                <span className="font-medium text-[#1c1917]">Free runs</span>
                 <span className={budget.hostedInferenceAvailable ? 'text-emerald-800' : 'text-[#b91c1c]'}>
-                  {budget.hostedInferenceAvailable ? 'Available' : 'Cap reached'}
+                  {budget.hostedInferenceAvailable ? 'Available' : 'Used up'}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 font-mono text-[11px] text-[#57534e]">
-                <div>
-                  <div>Today</div>
-                  <div className="mt-0.5 text-sm font-medium text-[#1c1917]">
-                    {fmtDollars(budget.dailySpentCents)} / {fmtDollars(budget.dailyBudgetCents)}
-                  </div>
-                </div>
-                <div>
-                  <div>This month</div>
-                  <div className="mt-0.5 text-sm font-medium text-[#1c1917]">
-                    {fmtDollars(budget.monthlySpentCents)} / {fmtDollars(budget.monthlyBudgetCents)}
-                  </div>
-                </div>
-              </div>
+              <p className="text-sm font-medium text-[#1c1917]">
+                {budget.ipRemaining === null
+                  ? `Up to ${budget.ipDailyLimit} free runs a day.`
+                  : `${budget.ipRemaining} of ${budget.ipDailyLimit} free runs left today.`}
+              </p>
               <p className="mt-2.5 leading-relaxed text-[#78716c]">
-                Up to {budget.ipDailyLimit} free runs/day per visitor. Worked examples are always free.
+                Worked examples are always free. Need more? Add your own API key below.
               </p>
             </div>
           )}

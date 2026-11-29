@@ -1,4 +1,14 @@
-import type { BudgetStatus, ByokSettings, DogmaticonRecord } from './types';
+import type {
+  AdminOverview,
+  BeliefIr,
+  BudgetStatus,
+  ByokSettings,
+  ChatResponse,
+  DogmaticonRecord,
+  MeStatus,
+  WorldviewMix,
+} from './types';
+import { getFirebaseIdToken } from './firebase';
 
 const BYOK_STORAGE_KEY = 'dogmaticon.byok.v1';
 const TOKENS_STORAGE_KEY = 'dogmaticon.recordTokens.v1';
@@ -191,4 +201,65 @@ export async function patchVisibility(
     body: JSON.stringify({ visibility }),
   });
   return parseApiJson(res);
+}
+
+async function authHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { ...extra };
+  const idToken = await getFirebaseIdToken();
+  if (idToken) {
+    headers.Authorization = `Bearer ${idToken}`;
+  }
+  return headers;
+}
+
+export async function fetchMe(adminSecret = ''): Promise<MeStatus> {
+  const headers = await authHeaders(adminSecret ? { 'X-Dogmaticon-Admin-Secret': adminSecret } : {});
+  const res = await fetch('/api/me', { headers });
+  return parseApiJson<MeStatus>(res);
+}
+
+export class ApiError extends Error {
+  status: number;
+  code: string | null;
+  constructor(message: string, status: number, code: string | null = null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function postChat(
+  body: {
+    message?: string;
+    url?: string;
+    imageDataUrl?: string;
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+    currentIr?: BeliefIr | null;
+    currentMix?: WorldviewMix | null;
+    forceParse?: boolean;
+  },
+  byok: ByokSettings,
+): Promise<ChatResponse> {
+  const base = buildHeaders(byok) as Record<string, string>;
+  const headers = await authHeaders(base);
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiError(
+      String((data as { error?: string })?.error || `Request failed (HTTP ${res.status}).`),
+      res.status,
+      (data as { code?: string })?.code || null,
+    );
+  }
+  return data as ChatResponse;
+}
+
+export async function fetchAdminOverview(adminSecret = ''): Promise<AdminOverview> {
+  const headers = await authHeaders(adminSecret ? { 'X-Dogmaticon-Admin-Secret': adminSecret } : {});
+  const res = await fetch('/api/admin/overview', { headers });
+  return parseApiJson<AdminOverview>(res);
 }

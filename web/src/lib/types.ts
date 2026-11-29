@@ -213,6 +213,7 @@ export interface BudgetStatus {
   monthlyRemainingCents: number;
   monthlyRequests: number;
   ipDailyLimit: number;
+  ipRemaining: number | null;
   hostedInferenceAvailable: boolean;
 }
 
@@ -220,4 +221,172 @@ export interface ByokSettings {
   apiKey: string;
   baseUrl: string;
   model: string;
+}
+
+export interface BeliefAxiom {
+  id: string;
+  claim: string;
+  provenance: 'explicit_in_text' | 'reconstructed_assumption';
+  quote: string | null;
+  span: VerifiedSpan | null;
+}
+
+export interface BeliefValue {
+  key: string;
+  label: string;
+  weight: number;
+  polarity: 'promote' | 'subordinate';
+  quote: string | null;
+  span: VerifiedSpan | null;
+}
+
+export interface BeliefOperator {
+  order: number;
+  op: string;
+  label: string;
+  family: string;
+  target: string;
+  effect: string;
+  quote: string | null;
+  span: VerifiedSpan | null;
+}
+
+export interface BeliefIr {
+  schemaVersion: string;
+  title: string;
+  summary: string | null;
+  verdict: string | null;
+  source: {
+    text: string;
+    author: string | null;
+    url: string | null;
+    hadImage: boolean;
+  };
+  axioms: BeliefAxiom[];
+  values: BeliefValue[];
+  operators: BeliefOperator[];
+  constraints: string[];
+  verification: {
+    totalSpans: number;
+    verifiedSpans: number;
+    groundingRatio: number | null;
+  };
+}
+
+export interface WorldviewMatch {
+  id: string;
+  name: string;
+  shortName: string;
+  color: string;
+  tagline: string;
+  percent: number;
+  rawScore: number;
+  matchedValues: Array<{
+    key: string;
+    label: string;
+    polarity: 'promote' | 'subordinate';
+    contribution: number;
+  }>;
+  matchedOperators: string[];
+}
+
+export interface WorldviewMix {
+  method: string;
+  matches: WorldviewMatch[];
+  note: string;
+}
+
+export interface QuotaStatus {
+  mode: 'anonymous' | 'user';
+  limit: number;
+  used: number;
+  remaining: number;
+  anonFreeLimit?: number;
+  userDailyLimit?: number;
+  requiresLogin: boolean;
+}
+
+export interface MeStatus {
+  user: {
+    uid: string;
+    email: string | null;
+    name: string | null;
+    picture: string | null;
+  } | null;
+  isAdmin: boolean;
+  authEnabled: boolean;
+  quota: QuotaStatus;
+}
+
+export interface ChatResponse {
+  mode: 'parse' | 'followup';
+  reply: string;
+  ir: BeliefIr | null;
+  worldviewMix: WorldviewMix | null;
+  compactReply: string | null;
+  suggestedFollowups: string[];
+  model: string | null;
+  usage: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  } | null;
+  quota: QuotaStatus;
+}
+
+export interface UsageBucket {
+  requests: number;
+  errors: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  estimatedCents: number;
+  signedInRequests: number;
+  anonymousRequests: number;
+  byokRequests: number;
+}
+
+export interface AdminOverview {
+  totals: {
+    today: UsageBucket;
+    last7d: UsageBucket;
+    last30d: UsageBucket;
+    allTime: UsageBucket;
+  };
+  userCount: number;
+  models: Array<{
+    model: string;
+    requests: number;
+    totalTokens: number;
+    estimatedCents: number;
+  }>;
+  users: Array<{
+    uid: string;
+    email: string | null;
+    display_name: string | null;
+    role: string;
+    run_count: number;
+    prompt_tokens: number;
+    completion_tokens: number;
+    estimated_cents: number;
+    created_at: string;
+    last_seen_at: string;
+  }>;
+  recentEvents: Array<{
+    id: number;
+    uid: string | null;
+    email: string | null;
+    endpoint: string;
+    model: string | null;
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+    estimated_cents: number;
+    is_byok: number;
+    status: number;
+    error_message: string | null;
+    created_at: string;
+  }>;
+  budget: BudgetStatus;
+  authEnabled: boolean;
 }

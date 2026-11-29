@@ -4,7 +4,7 @@
  * Ensures Dogmaticon NEVER blows through hosted inference tokens:
  *  - Hard global daily spend limit (`GLOBAL_DAILY_BUDGET_CENTS`, default 200 = $2.00/day)
  *  - Hard global monthly spend limit (`GLOBAL_MONTHLY_BUDGET_CENTS`, default 1500 = $15.00/mo)
- *  - Per-IP daily request cap (`IP_DAILY_LIMIT`, default 8/day) using SHA-256 hashed IPs
+ *  - Per-IP daily request cap (`IP_DAILY_LIMIT`, default 5/day) using SHA-256 hashed IPs
  *  - Automatic bypass when the caller supplies their own BYOK key (`isByok: true`),
  *    keeping hosted spend at $0 while letting power users continue uninterrupted.
  */
@@ -26,7 +26,7 @@ function utcKeys(now = new Date()) {
 export function resolveBudgetLimits(env = {}) {
   const dailyBudgetCents = Math.max(0, Number(env.GLOBAL_DAILY_BUDGET_CENTS ?? 200) || 200);
   const monthlyBudgetCents = Math.max(0, Number(env.GLOBAL_MONTHLY_BUDGET_CENTS ?? 1500) || 1500);
-  const ipDailyLimit = Math.max(1, Number(env.IP_DAILY_LIMIT ?? 8) || 8);
+  const ipDailyLimit = Math.max(1, Number(env.IP_DAILY_LIMIT ?? 5) || 5);
   return { dailyBudgetCents, monthlyBudgetCents, ipDailyLimit };
 }
 
@@ -112,7 +112,7 @@ export function createD1BudgetStore(db) {
   };
 }
 
-export async function getBudgetStatus({ store, env = {}, now = new Date() }) {
+export async function getBudgetStatus({ store, env = {}, now = new Date(), clientIp = '' }) {
   const { dailyBudgetCents, monthlyBudgetCents, ipDailyLimit } = resolveBudgetLimits(env);
   const { dayKey, monthKey } = utcKeys(now);
   const [daily, monthly] = await Promise.all([
@@ -121,6 +121,11 @@ export async function getBudgetStatus({ store, env = {}, now = new Date() }) {
   ]);
   const dailyRemainingCents = Math.max(0, dailyBudgetCents - daily.estimatedCents);
   const monthlyRemainingCents = Math.max(0, monthlyBudgetCents - monthly.estimatedCents);
+  let ipRemaining = null;
+  if (clientIp) {
+    const ipHash = await sha256Hex(`${dayKey}:${clientIp}`);
+    ipRemaining = Math.max(0, ipDailyLimit - (await store.getIpCount(ipHash, dayKey)));
+  }
   return {
     dayKey,
     monthKey,
@@ -133,6 +138,7 @@ export async function getBudgetStatus({ store, env = {}, now = new Date() }) {
     monthlyRemainingCents,
     monthlyRequests: monthly.requestCount,
     ipDailyLimit,
+    ipRemaining,
     hostedInferenceAvailable: dailyRemainingCents > 0 && monthlyRemainingCents > 0,
   };
 }
@@ -167,7 +173,7 @@ export async function checkAndReserveBudget({
       allowed: false,
       status: 429,
       code: 'GLOBAL_DAILY_BUDGET_REACHED',
-      message: 'Dogmaticon has reached today’s global free inference budget. Browse the curated gallery for free or paste your own API key in Settings (BYOK).',
+      message: 'Today’s free runs are used up. Browse the worked examples, come back tomorrow, or add your own API key in Settings.',
     };
   }
 
@@ -176,7 +182,7 @@ export async function checkAndReserveBudget({
       allowed: false,
       status: 429,
       code: 'GLOBAL_MONTHLY_BUDGET_REACHED',
-      message: 'Dogmaticon has reached this month’s global free inference cap. Browse the curated gallery for free or use your own API key in Settings (BYOK).',
+      message: 'This month’s free runs are used up. Browse the worked examples or add your own API key in Settings.',
     };
   }
 
@@ -187,7 +193,7 @@ export async function checkAndReserveBudget({
       allowed: false,
       status: 429,
       code: 'IP_DAILY_QUOTA_REACHED',
-      message: `Daily free quota reached (${limits.ipDailyLimit} runs/day). Come back tomorrow or add your own API key in Settings (BYOK).`,
+      message: `You’ve used your ${limits.ipDailyLimit} free runs for today. Come back tomorrow or add your own API key in Settings.`,
     };
   }
 

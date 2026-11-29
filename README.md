@@ -1,34 +1,42 @@
 # DOGMATICON
 
-**Remix the architecture of belief.**
+**What if belief systems were programmable?**
 
-Dogmaticon is a free, open-source intellectual toy: part philosophical laboratory, part rhetorical analysis engine, part eccentric Byzantine dogma robot.
+Dogmaticon is an open-source experimental framework for representing, analyzing, and transforming human reasoning. Think of it as a **compiler playground for human belief**.
 
-> *"Your dogma has been examined. Three unexamined axioms detected. Calvinism with a standing desk. Go forth and reconsider."*
+The website is the interactive demonstration. The underlying **Belief Intermediate Representation (IR)**, editable worldview models, and formal graph engine are the project.
 
-## Core Modes
+## How It Works
 
-- **Perspective Swap (Now):** Paste a public link or quote, hold the speaker's cognitive operators and rhetorical cadence constant, and flip only the axioms (*LinkedIn Hustle → Epicureanism*, *AI Manifesto → Amish Traditionalism*, *HOA Regulations → Anarchism*, *Marcus Aurelius → Silicon Valley VC*, *Diogenes → LinkedIn*, *Napoleon → Marxist-Leninist*, *Chamath → DemSoc*, balanced *Red ⇄ Blue*).
-- **Take X-Ray + Rubric Spectrum (Now):** Deconstruct passages across 12 cognitive operators with **deterministic Unicode quote-span verification**, hard separation between **verified textual evidence** and **inferred assumptions**, and an explicit `1–5` scoring rubric (zero arbitrary LLM percentages).
-- **Decision Crucible (Now):** Collide 2–3 incompatible philosophical frameworks against a real-world — or absurdly trivial — dilemma without mushy chatbot averaging.
-- **The Canon (Next — v1.1):** *"Humanity has probably said this before."* Lightweight D1 + `FTS5` quotation engine (`Precedent`, `Heresy`, `Apocrypha`) with strict `authentic | paraphrase | disputed | apocrypha_parody` provenance badges. See [docs/canon.md](docs/canon.md).
-- **Social Commands, Mirror & Dogmaticon MCP (Later):** Manual-first `@dogmaticon` reply cards today; future bot commands, self-profiling Mirror, and MCP server. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/social-commands.md](docs/social-commands.md).
+```text
+Natural language (post, link, quote, screenshot)
+        │
+        ▼  Semantic parser + deterministic Unicode quote-span verifier
+Belief IR (JSON) — Axioms · Canonical Values · 12 Cognitive Operators · Constraints
+        │
+        ├──▶ Deterministic Worldview Scorer ("This post is: 55% Founder-VC · 30% Stoic · 15% Work Ethic")
+        ├──▶ Conversational transforms (Perspective Swap, Agape lens, Steelman, Worldview Collision)
+        └──▶ Offline formal engine (`formal-engine/` graph rewriting, MDL compression & recovery)
+```
 
-## Lean Architecture
+- **No LLM-invented percentages:** The `"This post is..."` breakdown is computed deterministically from canonical value alignment (80%) and cognitive operator overlap (20%) against editable worldview models.
+- **Verified receipts:** Explicit axioms must pass deterministic character-offset verification against the source text; unverified quotes are downgraded to `reconstructed_assumption`.
+- **Conversational playground + built-in Guide:** Drop in text, a public URL, or a screenshot, inspect the raw Belief IR JSON, ask follow-up questions, and click any operator, value, or worldview badge to jump straight into the built-in Guide (`/docs`).
+- **Firebase login gate + `/admin` telemetry:** Visitors get 3 free anonymous runs before signing in with Google (Firebase Auth), with real token usage, estimated cost, and user activity tracked in D1 and surfaced at `/admin`.
+
+## Repository Layout
 
 ```text
 dogmaticon/
 ├── web/
-│   ├── shared/         # 12-operator schema, verifyQuoteSpan, explicit Spectrum rubric, Crucible lenses, $0 curated gallery
-│   ├── worker/         # Hono Cloudflare Worker (Swap, X-Ray, Crucible, global budget guard, D1, OG meta, JSONL export)
-│   ├── src/            # React + Vite + Tailwind editorial UI, Byzantine automaton emblem, 1200x675 Canvas PNG cards
-│   ├── migrations/     # D1 SQLite migrations (0001_init.sql + 0002_canon_quotes.sql FTS5)
+│   ├── shared/         # Belief IR v1, 18 canonical values, 11 editable worldviews, 12 operators, span verifier
+│   ├── worker/         # Hono Cloudflare Worker (/api/chat, Firebase JWKS auth, usage telemetry, /api/admin/overview)
+│   ├── src/            # React + Vite + Tailwind UI (Chat playground, built-in Guide, Admin panel)
+│   ├── migrations/     # D1 SQLite migrations (records, spend_ledger, users, usage_events)
 │   └── tests/          # Node unit & integration tests
 ├── formal-engine/      # Offline Python graph-rewriting, MDL compression & recovery engine (35 pytest tests)
-└── docs/               # GitBook-ready documentation (SUMMARY.md + 9 guides)
+└── docs/               # Specification, theory, roadmap, and self-hosting guides
 ```
-
-`formal-engine/` consumes public verified exports from `GET /api/export.jsonl` offline via `philomath import-workbench` — keeping the Cloudflare Worker production runtime lean and Python-free.
 
 ## Quickstart
 
@@ -40,7 +48,7 @@ npm run typecheck
 npm run build
 ```
 
-See [docs/self-hosting.md](docs/self-hosting.md) for local `wrangler dev` setup, Cloudflare D1 provisioning, and GitBook sync.
+Copy `web/.env.example` to `web/.dev.vars` to configure your LLM key, Firebase project (`FIREBASE_PROJECT_ID` + `VITE_FIREBASE_*`), and `ADMIN_EMAILS`. See [docs/self-hosting.md](docs/self-hosting.md) for D1 migrations and Cloudflare Workers deploy.
 
 ## License
 

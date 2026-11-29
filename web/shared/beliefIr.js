@@ -1,0 +1,298 @@
+/**
+ * Dogmaticon Belief IR (v1) & Deterministic Worldview Scorer.
+ *
+ * Pipeline:
+ *   Natural Language -> Semantic Parser (LLM) -> Belief IR (verified JSON)
+ *     -> Deterministic Worldview Mix ("This post is: 55% X · 30% Y · 15% Z")
+ *     -> Follow-up Transformations (Swap, Agape, Steelman, Collide, Explain)
+ *
+ * Key invariant:
+ *   Percentages are NEVER invented by the LLM. They are computed deterministically
+ *   by comparing the verified Belief IR's canonical values and cognitive operators
+ *   against the editable worldview models in `worldviews.js`.
+ */
+import { OPERATOR_MAP, VALID_OPERATOR_IDS, verifyQuoteSpan } from './schema.js';
+import { CANONICAL_VALUE_MAP, VALID_VALUE_KEYS, WORLDVIEWS } from './worldviews.js';
+
+export const BELIEF_IR_VERSION = '1.0.0';
+
+function cleanStr(v, max = 320) {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  return s ? s.slice(0, max) : null;
+}
+
+function clamp(n, min, max) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return min;
+  return Math.max(min, Math.min(max, num));
+}
+
+/**
+ * Normalize and deterministically verify a raw LLM Belief IR payload against `sourceText`.
+ */
+export function normalizeBeliefIr(raw = {}, sourceText = '') {
+  const src = String(sourceText || raw?.source?.text || '').trim();
+  let totalSpans = 0;
+  let verifiedSpans = 0;
+
+  const checkSpan = (quote) => {
+    const q = cleanStr(quote, 260);
+    if (!q || !src) return null;
+    totalSpans += 1;
+    const span = verifyQuoteSpan(src, q);
+    if (span.verified) verifiedSpans += 1;
+    return span;
+  };
+
+  // 1. Axioms (explicit vs reconstructed)
+  const rawAxioms = Array.isArray(raw.axioms) ? raw.axioms : [];
+  const axioms = rawAxioms
+    .map((item, idx) => {
+      const claim = cleanStr(item?.claim || item, 260);
+      if (!claim) return null;
+      const span = checkSpan(item?.quote);
+      const requestedProv = item?.provenance === 'explicit_in_text'
+        ? 'explicit_in_text'
+        : 'reconstructed_assumption';
+      // Downgrade unverified quotes to reconstructed_assumption
+      const provenance = requestedProv === 'explicit_in_text' && (!src || span?.verified)
+        ? 'explicit_in_text'
+        : 'reconstructed_assumption';
+      return {
+        id: cleanStr(item?.id, 24) || `a${idx + 1}`,
+        claim,
+        provenance,
+        quote: span ? span.quote : null,
+        span,
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 8);
+
+  // 2. Canonical values (deduped by key, highest weight wins)
+  const rawValues = Array.isArray(raw.values) ? raw.values : [];
+  const valueByKey = new Map();
+  for (const item of rawValues) {
+    const key = String(item?.key || '').trim().toLowerCase();
+    if (!VALID_VALUE_KEYS.has(key)) continue;
+    const polarity = item?.polarity === 'subordinate' ? 'subordinate' : 'promote';
+    const weight = Number(clamp(item?.weight ?? 0.7, 0.1, 1.0).toFixed(2));
+    const span = checkSpan(item?.quote);
+    const prev = valueByKey.get(key);
+    if (!prev || weight > prev.weight) {
+      valueByKey.set(key, {
+        key,
+        label: CANONICAL_VALUE_MAP[key].label,
+        weight,
+        polarity,
+        quote: span ? span.quote : null,
+        span,
+      });
+    }
+  }
+  const values = [...valueByKey.values()]
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 8);
+
+  // 3. Cognitive operators
+  const rawOps = Array.isArray(raw.operators) ? raw.operators : [];
+  const operators = rawOps
+    .map((item, idx) => {
+      const op = String(item?.op || item?.operator || '').trim().toUpperCase();
+      if (!VALID_OPERATOR_IDS.has(op)) return null;
+      const span = checkSpan(item?.quote);
+      return {
+        order: idx + 1,
+        op,
+        label: OPERATOR_MAP[op].label,
+        family: OPERATOR_MAP[op].family,
+        target: cleanStr(item?.target, 160) || 'core premise',
+        effect: cleanStr(item?.effect || item?.transformation, 220) || OPERATOR_MAP[op].effect,
+        quote: span ? span.quote : null,
+        span,
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 6);
+
+  // 4. Constraints
+  const rawConstraints = Array.isArray(raw.constraints) ? raw.constraints : [];
+  const constraints = rawConstraints
+    .map((c) => cleanStr(c, 120))
+    .filter(Boolean)
+    .slice(0, 6);
+
+  return {
+    schemaVersion: BELIEF_IR_VERSION,
+    title: cleanStr(raw.title, 100) || 'Examined Passage',
+    summary: cleanStr(raw.summary, 320) || null,
+    verdict: cleanStr(raw.verdict, 220) || null,
+    source: {
+      text: src,
+      author: cleanStr(raw?.source?.author, 100),
+      url: cleanStr(raw?.source?.url, 400),
+      hadImage: Boolean(raw?.source?.hadImage),
+    },
+    axioms,
+    values,
+    operators,
+    constraints,
+    verification: {
+      totalSpans,
+      verifiedSpans,
+      groundingRatio: totalSpans > 0 ? Number((verifiedSpans / totalSpans).toFixed(3)) : null,
+    },
+  };
+}
+
+/**
+ * Deterministically score how a Belief IR aligns with the editable worldview models.
+ *
+ * Math:
+ *  - Build signed value vector from `ir.values`:
+ *      promote     -> +weight
+ *      subordinate -> -weight
+ *  - Compute weighted dot-product cosine similarity against each worldview's value vector
+ *    (weight 0.80) + operator overlap ratio (weight 0.20).
+ *  - Keep top 3 worldviews with strictly positive similarity and normalize their
+ *    positive scores to integer percentages summing to 100%.
+ *  - Return the exact matching values & operators for full inspectability.
+ */
+export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
+  const irValues = Array.isArray(ir?.values) ? ir.values : [];
+  const irOps = new Set((Array.isArray(ir?.operators) ? ir.operators : []).map((o) => o.op));
+
+  if (!irValues.length && !irOps.size) {
+    return {
+      method: 'deterministic_value_operator_cosine_v1',
+      matches: [],
+      note: 'Not enough canonical values or operators extracted to compute a worldview mix.',
+    };
+  }
+
+  // Build signed IR value map
+  const irVec = {};
+  let irNormSq = 0;
+  for (const v of irValues) {
+    const signed = v.polarity === 'subordinate' ? -v.weight : v.weight;
+    irVec[v.key] = signed;
+    irNormSq += signed * signed;
+  }
+  const irNorm = Math.sqrt(irNormSq) || 1;
+
+  const scored = [];
+  for (const wv of worldviews) {
+    const wvVals = wv.values || {};
+    let dot = 0;
+    let wvNormSq = 0;
+    const matchedValues = [];
+
+    for (const [k, wvWeight] of Object.entries(wvVals)) {
+      wvNormSq += wvWeight * wvWeight;
+      if (k in irVec) {
+        const contrib = irVec[k] * wvWeight;
+        dot += contrib;
+        if (contrib > 0) {
+          matchedValues.push({
+            key: k,
+            label: CANONICAL_VALUE_MAP[k]?.label || k,
+            polarity: irVec[k] >= 0 ? 'promote' : 'subordinate',
+            contribution: Number(contrib.toFixed(3)),
+          });
+        }
+      }
+    }
+    const wvNorm = Math.sqrt(wvNormSq) || 1;
+    const valueCosine = irNormSq > 0 ? dot / (irNorm * wvNorm) : 0;
+
+    const wvOps = Array.isArray(wv.operators) ? wv.operators : [];
+    const matchedOperators = wvOps.filter((op) => irOps.has(op));
+    const opScore = irOps.size > 0 && wvOps.length > 0
+      ? matchedOperators.length / Math.max(irOps.size, 2)
+      : 0;
+
+    // Only count operator bonus when value alignment isn't strongly negative
+    const rawScore = valueCosine > -0.05
+      ? Math.max(0, valueCosine) * 0.8 + Math.min(1, opScore) * 0.2
+      : 0;
+
+    if (rawScore > 0.05) {
+      matchedValues.sort((a, b) => b.contribution - a.contribution);
+      scored.push({
+        id: wv.id,
+        name: wv.name,
+        shortName: wv.shortName,
+        color: wv.color,
+        tagline: wv.tagline,
+        rawScore: Number(rawScore.toFixed(4)),
+        matchedValues: matchedValues.slice(0, 4),
+        matchedOperators,
+      });
+    }
+  }
+
+  scored.sort((a, b) => b.rawScore - a.rawScore);
+  const top = scored.slice(0, 3);
+  if (!top.length) {
+    return {
+      method: 'deterministic_value_operator_cosine_v1',
+      matches: [],
+      note: 'No strong positive alignment with current worldview models.',
+    };
+  }
+
+  // Normalize top 3 raw scores to integer percentages summing to 100
+  const totalRaw = top.reduce((acc, m) => acc + m.rawScore, 0);
+  let remaining = 100;
+  const matches = top.map((m, idx) => {
+    const pct = idx === top.length - 1
+      ? Math.max(1, remaining)
+      : Math.max(1, Math.round((m.rawScore / totalRaw) * 100));
+    remaining -= pct;
+    return { ...m, percent: pct };
+  });
+
+  // Guard against rounding pushing the last item slightly off
+  const sum = matches.reduce((s, m) => s + m.percent, 0);
+  if (sum !== 100 && matches.length > 0) {
+    matches[0].percent += (100 - sum);
+  }
+
+  return {
+    method: 'deterministic_value_operator_cosine_v1',
+    matches,
+    note: 'Computed deterministically from canonical value alignment (80%) and cognitive operator overlap (20%).',
+  };
+}
+
+/**
+ * Format a compact `@dogmaticon` social-ready summary from a Belief IR + worldview mix.
+ */
+export function formatCompactBreakdown(ir, mix) {
+  const lines = ['This post is:'];
+  if (mix?.matches?.length) {
+    const mixStr = mix.matches.map((m) => `${m.percent}% ${m.name}`).join(' · ');
+    lines.push(`• ${mixStr}`);
+  }
+  const promoted = (ir?.values || []).filter((v) => v.polarity === 'promote').slice(0, 3);
+  const sub = (ir?.values || []).filter((v) => v.polarity === 'subordinate').slice(0, 2);
+  if (promoted.length || sub.length) {
+    const parts = [
+      ...promoted.map((v) => `↑ ${v.label}`),
+      ...sub.map((v) => `↓ ${v.label}`),
+    ];
+    lines.push(`• Values: ${parts.join(', ')}`);
+  }
+  const hidden = (ir?.axioms || []).find((a) => a.provenance === 'reconstructed_assumption') || ir?.axioms?.[0];
+  if (hidden) {
+    lines.push(`• Hidden axiom: "${hidden.claim}"`);
+  }
+  if (ir?.operators?.length) {
+    lines.push(`• Moves: ${ir.operators.map((o) => o.op).join(' → ')}`);
+  }
+  if (ir?.verdict) {
+    lines.push(`— ${ir.verdict}`);
+  }
+  return lines.join('\n');
+}

@@ -8,7 +8,7 @@
  *  - GET   /api/budget                   (read-only global daily/monthly inference spend cap status)
  *  - GET   /api/records/:slug            (public record OR private record with creator token)
  *  - PATCH /api/records/:slug/visibility (private ↔ public toggle with creator token)
- *  - POST  /api/swap                     (Perspective Swap + optional Muse art + private-by-default save)
+ *  - POST  /api/swap                     (Perspective Swap + private-by-default save)
  *  - POST  /api/xray                     (Take X-Ray + deterministic span verify + rubric Spectrum)
  *  - GET   /api/export.jsonl             (verified public X-Ray JSONL for `formal-engine/` offline CLI)
  *  - GET   /s/:slug                      (SPA HTML with dynamic OG tags for public records; 404/noindex if private)
@@ -29,15 +29,25 @@ import {
   findCuratedBySlug,
 } from '../shared/gallery.js';
 import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js';
+import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
 import { createLlmCompleter, extractByokConfig } from './llm.js';
 import { runPerspectiveSwap } from './swap.js';
 import { runTakeXray } from './xray.js';
 import { runDecisionCrucible } from './crucible.js';
+import { runDogmaticonChat } from './chat.js';
+import { resolveCallerAuth, verifyFirebaseIdToken } from './auth.js';
+import {
+  createD1UsageStore,
+  createMemoryUsageStore,
+  estimateUsageCents,
+  resolveAuthQuotaLimits,
+} from './usage.js';
 import {
   checkAndReserveBudget,
   createD1BudgetStore,
   createMemoryBudgetStore,
   getBudgetStatus,
+  sha256Hex,
   verifyTurnstileToken,
 } from './budget.js';
 import {
@@ -61,7 +71,9 @@ function getClientIp(c) {
 export function createApp({
   memoryBudgetStore = createMemoryBudgetStore(),
   memoryRecordStore = createMemoryRecordStore(),
+  memoryUsageStore = createMemoryUsageStore(),
   llmCompleterFactory = createLlmCompleter,
+  verifyToken = verifyFirebaseIdToken,
   fetchImpl = null,
 } = {}) {
   const app = new Hono();
@@ -69,6 +81,7 @@ export function createApp({
   const getStores = (env) => ({
     budgetStore: env?.DB ? createD1BudgetStore(env.DB) : memoryBudgetStore,
     recordStore: env?.DB ? createD1RecordStore(env.DB) : memoryRecordStore,
+    usageStore: env?.DB ? createD1UsageStore(env.DB) : memoryUsageStore,
   });
 
   const getBaseUrl = (c) => {
@@ -97,11 +110,215 @@ export function createApp({
     starterPassages: STARTER_PASSAGES,
     crucibleLenses: CRUCIBLE_LENSES,
     crucibleDilemmas: CRUCIBLE_DILEMMAS,
+    values: CANONICAL_VALUES,
+    worldviews: WORLDVIEWS,
   }));
+
+  app.get('/api/me', async (c) => {
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    const { budgetStore, usageStore } = getStores(c.env);
+    const { anonFreeLimit, userDailyLimit } = resolveAuthQuotaLimits(c.env);
+    const dayKey = new Date().toISOString().slice(0, 10);
+
+    if (auth.user) {
+      await usageStore.upsertUser(auth.user, { isAdmin: auth.isAdmin }).catch(() => {});
+      const used = await usageStore.getUserDailyCount(auth.user.uid, dayKey);
+      return c.json({
+        user: auth.user,
+        isAdmin: auth.isAdmin,
+        authEnabled: auth.authEnabled,
+        quota: {
+          mode: 'user',
+          limit: userDailyLimit,
+          used,
+          remaining: Math.max(0, userDailyLimit - used),
+          anonFreeLimit,
+          userDailyLimit,
+          requiresLogin: false,
+        },
+      });
+    }
+
+    const ipHash = await sha256Hex(`${dayKey}:${getClientIp(c)}`);
+    const used = await budgetStore.getIpCount(ipHash, dayKey);
+    const remaining = Math.max(0, anonFreeLimit - used);
+    return c.json({
+      user: null,
+      isAdmin: auth.isAdmin,
+      authEnabled: auth.authEnabled,
+      quota: {
+        mode: 'anonymous',
+        limit: anonFreeLimit,
+        used,
+        remaining,
+        anonFreeLimit,
+        userDailyLimit,
+        requiresLogin: auth.authEnabled && remaining <= 0,
+      },
+    });
+  });
+
+  app.post('/api/chat', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const byok = extractByokConfig(c.req.raw.headers);
+    const clientIp = getClientIp(c);
+    const { budgetStore, usageStore } = getStores(c.env);
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    const { anonFreeLimit, userDailyLimit } = resolveAuthQuotaLimits(c.env);
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const ipHash = await sha256Hex(`${dayKey}:${clientIp}`);
+
+    if (auth.user) {
+      await usageStore.upsertUser(auth.user, { isAdmin: auth.isAdmin }).catch(() => {});
+    }
+
+    if (!byok) {
+      // 1. Anonymous users get ANON_FREE_LIMIT free runs, then must sign in if Firebase auth is configured
+      if (!auth.user) {
+        const anonUsed = await budgetStore.getIpCount(ipHash, dayKey);
+        if (anonUsed >= anonFreeLimit) {
+          if (auth.authEnabled) {
+            return c.json({
+              error: `You’ve used your ${anonFreeLimit} free runs. Sign in with Google to continue (or add your own API key in Settings).`,
+              code: 'LOGIN_REQUIRED',
+            }, 401);
+          }
+          return c.json({
+            error: `You’ve used your ${anonFreeLimit} free runs for today. Come back tomorrow or add your own API key in Settings.`,
+            code: 'IP_DAILY_QUOTA_REACHED',
+          }, 429);
+        }
+      } else {
+        // 2. Signed-in users get USER_DAILY_LIMIT runs/day
+        const userUsed = await usageStore.getUserDailyCount(auth.user.uid, dayKey);
+        if (userUsed >= userDailyLimit) {
+          return c.json({
+            error: `You’ve reached today’s ${userDailyLimit}-run limit. Come back tomorrow or add your own API key in Settings.`,
+            code: 'USER_DAILY_QUOTA_REACHED',
+          }, 429);
+        }
+      }
+
+      // 3. Global spend cap check (reuse budgetStore for global daily/monthly guardrails)
+      const globalCheck = await checkAndReserveBudget({
+        store: budgetStore,
+        env: { ...c.env, IP_DAILY_LIMIT: auth.user ? Math.max(userDailyLimit, 50) : anonFreeLimit },
+        clientIp: auth.user ? `uid:${auth.user.uid}` : clientIp,
+        action: 'xray',
+        isByok: false,
+      });
+      if (!globalCheck.allowed) {
+        return c.json({ error: globalCheck.message, code: globalCheck.code }, globalCheck.status || 429);
+      }
+
+      if (auth.user) {
+        await usageStore.incrementUserDailyCount(auth.user.uid, dayKey);
+      }
+    }
+
+    try {
+      const llmComplete = llmCompleterFactory({
+        fetch: fetchImpl || globalThis.fetch,
+        env: c.env,
+        byok,
+      });
+      const result = await runDogmaticonChat(
+        {
+          message: body?.message || '',
+          url: body?.url || '',
+          imageDataUrl: body?.imageDataUrl || '',
+          history: body?.history || [],
+          currentIr: body?.currentIr || null,
+          currentMix: body?.currentMix || null,
+          forceParse: Boolean(body?.forceParse),
+        },
+        {
+          llmComplete,
+          fetch: fetchImpl || globalThis.fetch,
+        },
+      );
+
+      const promptTokens = Number(result.usage?.prompt_tokens || 0);
+      const completionTokens = Number(result.usage?.completion_tokens || 0);
+      const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
+      const estCents = byok ? 0 : estimateUsageCents(result.usage);
+
+      await usageStore.recordEvent({
+        uid: auth.user?.uid || null,
+        email: auth.user?.email || null,
+        ipHash,
+        endpoint: result.mode === 'parse' ? 'chat:parse' : 'chat:followup',
+        model: result.model || null,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        estimatedCents: estCents,
+        isByok: Boolean(byok),
+        status: 200,
+      }).catch(() => {});
+
+      const nextUsed = auth.user
+        ? await usageStore.getUserDailyCount(auth.user.uid, dayKey)
+        : await budgetStore.getIpCount(ipHash, dayKey);
+      const limit = auth.user ? userDailyLimit : anonFreeLimit;
+
+      return c.json({
+        mode: result.mode,
+        reply: result.reply,
+        ir: result.ir,
+        worldviewMix: result.worldviewMix,
+        compactReply: result.compactReply,
+        suggestedFollowups: result.suggestedFollowups,
+        model: result.model,
+        usage: result.usage,
+        quota: {
+          mode: auth.user ? 'user' : 'anonymous',
+          limit,
+          used: nextUsed,
+          remaining: Math.max(0, limit - nextUsed),
+          requiresLogin: !auth.user && auth.authEnabled && nextUsed >= anonFreeLimit,
+        },
+      });
+    } catch (err) {
+      const status = Number(err?.status) || 500;
+      await usageStore.recordEvent({
+        uid: auth.user?.uid || null,
+        email: auth.user?.email || null,
+        ipHash,
+        endpoint: 'chat',
+        model: null,
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        estimatedCents: 0,
+        isByok: Boolean(byok),
+        status,
+        errorMessage: String(err?.message || 'Chat failed').slice(0, 240),
+      }).catch(() => {});
+      return c.json({ error: err?.message || 'Could not analyze that right now.' }, status);
+    }
+  });
+
+  app.get('/api/admin/overview', async (c) => {
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    if (!auth.isAdmin) {
+      return c.json({ error: 'Admin access required.' }, 403);
+    }
+    const { budgetStore, usageStore } = getStores(c.env);
+    const [overview, budget] = await Promise.all([
+      usageStore.getAdminOverview(),
+      getBudgetStatus({ store: budgetStore, env: c.env }),
+    ]);
+    return c.json({
+      ...overview,
+      budget,
+      authEnabled: auth.authEnabled,
+    });
+  });
 
   app.get('/api/budget', async (c) => {
     const { budgetStore } = getStores(c.env);
-    const status = await getBudgetStatus({ store: budgetStore, env: c.env });
+    const status = await getBudgetStatus({ store: budgetStore, env: c.env, clientIp: getClientIp(c) });
     return c.json(status);
   });
 

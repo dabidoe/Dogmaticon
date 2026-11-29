@@ -12,7 +12,9 @@
   "vars": {
     "GLOBAL_DAILY_BUDGET_CENTS": "200",
     "GLOBAL_MONTHLY_BUDGET_CENTS": "1500",
-    "IP_DAILY_LIMIT": "8",
+    "IP_DAILY_LIMIT": "5",
+    "ANON_FREE_LIMIT": "3",
+    "USER_DAILY_LIMIT": "20",
     "PUBLIC_BASE_URL": "https://dogmaticon.app"
   }
   // Uncomment after creating the D1 database on Cloudflare:
