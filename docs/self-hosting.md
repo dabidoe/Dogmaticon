@@ -1,6 +1,6 @@
 # Self-Hosting & Cloudflare Deploy
 
-Dogmaticon runs on **Cloudflare Workers + Workers Static Assets + D1 + R2** (free tier) with any OpenAI-compatible model endpoint (defaulting to Meta Muse).
+Dogmaticon runs on **Cloudflare Workers + Workers Static Assets + D1** (free tier) with any OpenAI-compatible model endpoint (defaulting to Meta Muse).
 
 ## 1. Local Development
 
@@ -24,11 +24,10 @@ npx wrangler dev
 ```bash
 cd web
 
-# 1. Create D1 database and R2 bucket
+# 1. Create the D1 database
 npx wrangler d1 create dogmaticon
-npx wrangler r2 bucket create dogmaticon-art
 
-# 2. Paste the returned database_id into web/wrangler.jsonc and uncomment the d1_databases & r2_buckets blocks
+# 2. Paste the returned database_id into web/wrangler.jsonc and uncomment the d1_databases block
 
 # 3. Apply D1 migrations
 npm run db:migrate:remote

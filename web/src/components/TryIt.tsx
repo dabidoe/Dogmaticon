@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowUp, Check, Globe, ImagePlus, Link2, Lock, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Check, Globe, ImagePlus, Link2, Lock, X } from 'lucide-react';
 import { CRUCIBLE_LENSES } from '../../shared/cruciblePresets.js';
 import type { ByokSettings, DogmaticonRecord } from '../lib/types';
 import { postCrucible, postSwap, postXray } from '../lib/api';
@@ -81,7 +81,7 @@ export function TryIt({
   const [tempo, setTempo] = useState(10);
   const [ethos, setEthos] = useState(20);
   const [activePresetId, setActivePresetId] = useState<string | null>('demsoc');
-  const [generateArt, setGenerateArt] = useState(false);
+
 
   // X-Ray focus
   const [xrayFocus, setXrayFocus] = useState('balanced');
@@ -164,7 +164,6 @@ export function TryIt({
                 url: urlToUse,
                 text: textToUse,
                 targetFramework: computedLens,
-                generateArt,
                 imageDataUrl: attachedImage || '',
                 visibility,
               },
@@ -364,18 +363,7 @@ export function TryIt({
               </>
             )}
 
-            {mode === 'swap' && (
-              <button
-                type="button"
-                onClick={() => setGenerateArt((v) => !v)}
-                className={`inline-flex items-center gap-1.5 ${
-                  generateArt ? 'font-medium text-[#b91c1c]' : 'hover:text-[#1c1917]'
-                }`}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{generateArt ? 'Caricature on' : 'Caricature'}</span>
-              </button>
-            )}
+
           </div>
 
           <button

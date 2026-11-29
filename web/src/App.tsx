@@ -49,7 +49,6 @@ export default function App() {
   const [swapText, setSwapText] = useState(STARTER_PASSAGES[0].text);
   const [swapAuthor, setSwapAuthor] = useState(STARTER_PASSAGES[0].author);
   const [swapTarget, setSwapTarget] = useState(TARGET_FRAMEWORKS[4].label);
-  const [swapGenerateArt, setSwapGenerateArt] = useState(false);
   const [swapVisibility, setSwapVisibility] = useState<'private' | 'public'>('private');
   const [swapLoading, setSwapLoading] = useState(false);
   const [swapError, setSwapError] = useState<string | null>(null);
@@ -120,7 +119,6 @@ export default function App() {
           text: swapText.trim(),
           author: swapAuthor.trim(),
           targetFramework: swapTarget.trim(),
-          generateArt: swapGenerateArt,
           visibility: swapVisibility,
         },
         byok,
@@ -344,11 +342,15 @@ export default function App() {
           <div className="space-y-12">
             <section className="max-w-2xl space-y-3">
               <h1 className="font-editorial text-4xl font-normal leading-tight tracking-tight text-[#1c1917]">
-                Strong opinions, examined.
+                Dogma, defined.
               </h1>
               <p className="text-[15px] leading-relaxed text-[#57534e]">
-                Paste a tweet, quote, or dilemma to flip its worldview, expose its hidden axioms, or
-                collide incompatible philosophies.
+                Three tools for pulling confident writing apart. You paste text in; you get the
+                rewrite, the scorecard, or the argument back.
+              </p>
+              <p className="text-sm leading-relaxed text-[#78716c]">
+                Examples below are free and static. Live runs draw on a shared daily budget or your
+                own key, and stay private unless you publish them.
               </p>
             </section>
 
@@ -396,7 +398,9 @@ export default function App() {
             <div className="space-y-1">
               <h1 className="font-editorial text-3xl font-normal text-[#1c1917]">Remix a take</h1>
               <p className="text-sm text-[#78716c]">
-                Keep the speaker’s reasoning moves and cadence; flip only the underlying worldview.
+                Paste a passage, pick the worldview it should have been written from. The rewrite keeps
+                the author’s style and argumentative moves and changes the beliefs. Reused quotes are
+                checked against your text; anything unverified is marked.
               </p>
             </div>
 
@@ -476,16 +480,6 @@ export default function App() {
 
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#efeae0] pt-4 text-xs">
                 <div className="flex flex-wrap items-center gap-5 text-[#57534e]">
-                  <label className="inline-flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={swapGenerateArt}
-                      onChange={(e) => setSwapGenerateArt(e.target.checked)}
-                      className="accent-[#1c1917]"
-                    />
-                    <span>Stylized caricature</span>
-                  </label>
-
                   <button
                     type="button"
                     onClick={() => setSwapVisibility((v) => (v === 'private' ? 'public' : 'private'))}
@@ -520,7 +514,9 @@ export default function App() {
             <div className="space-y-1">
               <h1 className="font-editorial text-3xl font-normal text-[#1c1917]">Take it apart</h1>
               <p className="text-sm text-[#78716c]">
-                Separate verified textual evidence from hidden assumptions and score on an explicit 1–5 rubric.
+                Paste a passage. Every claim goes in one of two piles: stated in the text, or inferred
+                by the model. Quotes are verified against your text, and three dimensions are scored
+                1–5 against a fixed rubric.
               </p>
             </div>
 
@@ -605,7 +601,8 @@ export default function App() {
             <div className="space-y-1">
               <h1 className="font-editorial text-3xl font-normal text-[#1c1917]">Stress-test a decision</h1>
               <p className="text-sm text-[#78716c]">
-                Collide two or three incompatible philosophies on a real — or absurdly trivial — dilemma.
+                Describe a dilemma. Each chosen philosophy returns a diagnosis, a judgment, and one
+                concrete action. You get the disagreement, not a compromise.
               </p>
             </div>
 

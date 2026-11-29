@@ -170,26 +170,4 @@ export async function verifyRecordAccess(row, accessToken) {
   return hash === row.access_token_hash;
 }
 
-/** Persist a base64 `data:image/...` payload into R2 when `ART_BUCKET` is bound. */
-export async function maybeStoreArtInR2({ bucket, slug, imageDataUrl }) {
-  if (!bucket || !imageDataUrl || !String(imageDataUrl).startsWith('data:image/')) {
-    return { artKey: null, publicArtUrl: imageDataUrl || null };
-  }
-  const match = String(imageDataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-  if (!match) return { artKey: null, publicArtUrl: imageDataUrl };
 
-  const contentType = match[1];
-  const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
-  const rawBin = atob(match[2]);
-  const bytes = new Uint8Array(rawBin.length);
-  for (let i = 0; i < rawBin.length; i += 1) bytes[i] = rawBin.charCodeAt(i);
-
-  const artKey = `${slug}.${ext}`;
-  await bucket.put(artKey, bytes, {
-    httpMetadata: {
-      contentType,
-      cacheControl: 'public, max-age=31536000, immutable',
-    },
-  });
-  return { artKey, publicArtUrl: `/art/${artKey}` };
-}

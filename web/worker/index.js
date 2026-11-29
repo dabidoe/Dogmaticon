@@ -11,7 +11,6 @@
  *  - POST  /api/swap                     (Perspective Swap + optional Muse art + private-by-default save)
  *  - POST  /api/xray                     (Take X-Ray + deterministic span verify + rubric Spectrum)
  *  - GET   /api/export.jsonl             (verified public X-Ray JSONL for `formal-engine/` offline CLI)
- *  - GET   /art/:key                     (R2 editorial art with immutable cache)
  *  - GET   /s/:slug                      (SPA HTML with dynamic OG tags for public records; 404/noindex if private)
  *
  * Never invokes Python in production — `formal-engine/` consumes `/api/export.jsonl` offline.
@@ -45,7 +44,6 @@ import {
   createD1RecordStore,
   createMemoryRecordStore,
   hydrateRecordRow,
-  maybeStoreArtInR2,
   normalizeVisibility,
   slugifyTitle,
   verifyRecordAccess,
@@ -64,7 +62,6 @@ export function createApp({
   memoryBudgetStore = createMemoryBudgetStore(),
   memoryRecordStore = createMemoryRecordStore(),
   llmCompleterFactory = createLlmCompleter,
-  artGenerator = null,
   fetchImpl = null,
 } = {}) {
   const app = new Hono();
@@ -190,12 +187,11 @@ export function createApp({
       }
     }
 
-    const generateArt = Boolean(body?.generateArt);
     const budget = await checkAndReserveBudget({
       store: budgetStore,
       env: c.env,
       clientIp,
-      action: generateArt ? 'swap_with_art' : 'swap',
+      action: 'swap',
       isByok: Boolean(byok),
     });
     if (!budget.allowed) {
@@ -214,7 +210,6 @@ export function createApp({
           text: body?.text || '',
           author: body?.author || '',
           targetFramework: body?.targetFramework || '',
-          generateArt,
           imageDataUrl: body?.imageDataUrl || '',
         },
         {
@@ -222,20 +217,11 @@ export function createApp({
           fetch: fetchImpl || globalThis.fetch,
           env: c.env,
           byok,
-          generateArt: artGenerator || undefined,
         },
       );
 
       const title = `${result.swap.source.author || 'Speaker'} → ${result.swap.targetFramework}`.slice(0, 110);
       const slug = slugifyTitle(result.swap.parodyIdentity?.archetypeTitle || title);
-      const storedArt = await maybeStoreArtInR2({
-        bucket: c.env?.ART_BUCKET,
-        slug,
-        imageDataUrl: result.swap.art?.imageDataUrl,
-      });
-      if (storedArt.artKey) {
-        result.swap.art = { ...result.swap.art, imageDataUrl: storedArt.publicArtUrl };
-      }
 
       const visibility = normalizeVisibility(body?.visibility); // defaults to 'private'
       const socialReply = formatDogmaticonReply({
@@ -251,7 +237,6 @@ export function createApp({
         visibility,
         title,
         category: 'community',
-        artKey: storedArt.artKey,
         payload: { swap: result.swap, socialReply },
       });
 
@@ -485,21 +470,6 @@ export function createApp({
         'Content-Disposition': 'attachment; filename="dogmaticon-verified-export.jsonl"',
       },
     });
-  });
-
-  app.get('/art/:key', async (c) => {
-    const key = String(c.req.param('key') || '').replace(/[^a-zA-Z0-9._-]/g, '');
-    if (!key || !c.env?.ART_BUCKET) {
-      return c.json({ error: 'Art asset not found.' }, 404);
-    }
-    const obj = await c.env.ART_BUCKET.get(key);
-    if (!obj) {
-      return c.json({ error: 'Art asset not found.' }, 404);
-    }
-    const headers = new Headers();
-    obj.writeHttpMetadata(headers);
-    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-    return new Response(obj.body, { status: 200, headers });
   });
 
   app.get('/s/:slug', async (c) => {

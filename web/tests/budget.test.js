@@ -15,17 +15,21 @@ test('enforces global daily & monthly spend caps, per-IP quota, and BYOK bypass'
   };
   const now = new Date('2026-11-28T12:00:00Z');
 
-  // 1st run (swap_with_art = 3c) succeeds
-  const r1 = await checkAndReserveBudget({ store, env, clientIp: '1.1.1.1', action: 'swap_with_art', now });
+  // Every action costs a flat 1c (no image-generation tier)
+  const r1 = await checkAndReserveBudget({ store, env, clientIp: '1.1.1.1', action: 'swap', now });
   assert.equal(r1.allowed, true);
-  assert.equal(r1.estimatedCents, 3);
+  assert.equal(r1.estimatedCents, 1);
 
-  // 2nd run (xray = 1c -> total 4c) succeeds
+  // 2nd run (xray = 1c -> total 2c) succeeds
   const r2 = await checkAndReserveBudget({ store, env, clientIp: '1.1.1.1', action: 'xray', now });
   assert.equal(r2.allowed, true);
 
-  // 3rd run from DIFFERENT IP hits global daily cap (4c + 1c > 4c)
-  const r3 = await checkAndReserveBudget({ store, env, clientIp: '2.2.2.2', action: 'xray', now });
+  // Fill the 4c daily cap from other IPs (3c, then 4c)
+  assert.equal((await checkAndReserveBudget({ store, env, clientIp: '2.2.2.2', action: 'xray', now })).allowed, true);
+  assert.equal((await checkAndReserveBudget({ store, env, clientIp: '3.3.3.3', action: 'crucible', now })).allowed, true);
+
+  // 5th cent exceeds the cap
+  const r3 = await checkAndReserveBudget({ store, env, clientIp: '4.4.4.4', action: 'xray', now });
   assert.equal(r3.allowed, false);
   assert.equal(r3.code, 'GLOBAL_DAILY_BUDGET_REACHED');
 
@@ -33,8 +37,8 @@ test('enforces global daily & monthly spend caps, per-IP quota, and BYOK bypass'
   const byokRun = await checkAndReserveBudget({
     store,
     env,
-    clientIp: '2.2.2.2',
-    action: 'swap_with_art',
+    clientIp: '4.4.4.4',
+    action: 'swap',
     isByok: true,
     now,
   });

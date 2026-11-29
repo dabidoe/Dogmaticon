@@ -8,7 +8,7 @@ Cloudflare Worker (web/worker/)              Offline Formal Engine (formal-engin
 • Fast HTTP inference (Hono)                 • Deterministic belief-graph rewriting
 • Unicode quote-span verification            • MDL operator-chain compression
 • Rubric-backed Spectrum & @dogmaticon       • Common-support JS divergence
-• D1 (private-by-default) + R2 art           • Operator recovery benchmarks
+• D1 (private-by-default) records           • Operator recovery benchmarks
 • Global spend cap + BYOK bypass             • 35 offline pytest tests
               │                                            ▲
               └────────── GET /api/export.jsonl ───────────┘

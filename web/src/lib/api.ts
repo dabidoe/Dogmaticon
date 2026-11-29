@@ -96,7 +96,6 @@ export async function postSwap(
     text?: string;
     author?: string;
     targetFramework: string;
-    generateArt?: boolean;
     imageDataUrl?: string;
     visibility: 'private' | 'public';
   },

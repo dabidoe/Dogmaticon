@@ -20,7 +20,7 @@ Dogmaticon is a free, open-source intellectual toy: part philosophical laborator
 dogmaticon/
 ├── web/
 │   ├── shared/         # 12-operator schema, verifyQuoteSpan, explicit Spectrum rubric, Crucible lenses, $0 curated gallery
-│   ├── worker/         # Hono Cloudflare Worker (Swap, X-Ray, Crucible, global budget guard, D1/R2, OG meta, JSONL export)
+│   ├── worker/         # Hono Cloudflare Worker (Swap, X-Ray, Crucible, global budget guard, D1, OG meta, JSONL export)
 │   ├── src/            # React + Vite + Tailwind editorial UI, Byzantine automaton emblem, 1200x675 Canvas PNG cards
 │   ├── migrations/     # D1 SQLite migrations (0001_init.sql + 0002_canon_quotes.sql FTS5)
 │   └── tests/          # Node unit & integration tests
@@ -40,7 +40,7 @@ npm run typecheck
 npm run build
 ```
 
-See [docs/self-hosting.md](docs/self-hosting.md) for local `wrangler dev` setup, Cloudflare D1/R2 provisioning, and GitBook sync.
+See [docs/self-hosting.md](docs/self-hosting.md) for local `wrangler dev` setup, Cloudflare D1 provisioning, and GitBook sync.
 
 ## License
 

@@ -165,67 +165,12 @@ export async function extractUrlText(rawUrl, { fetch: fetchImpl = globalThis.fet
   };
 }
 
-export async function generateMuseSwapArt(
-  { visualConcept, targetFramework, archetypeTitle },
-  { fetch: fetchImpl = globalThis.fetch, env = {}, byok = null } = {},
-) {
-  const apiKey = String(byok?.apiKey || env.PHILOMATH_IMAGE_API_KEY || env.META_API_KEY || '').trim();
-  if (!apiKey) {
-    return { imageDataUrl: null, model: null, note: 'META_API_KEY not configured for Muse Image.' };
-  }
-
-  const baseUrl = String(env.PHILOMATH_IMAGE_BASE_URL || 'https://api.meta.ai/v1').trim().replace(/\/+$/, '');
-  const model = String(env.PHILOMATH_IMAGE_MODEL || 'muse-image-1.0').trim();
-
-  const prompt = [
-    'Stylized editorial magazine caricature portrait in bold risograph print aesthetic (The New Yorker / graphic novel illustration style, flat ink outlines, halftone texture, vibrant limited palette).',
-    'Clearly stylized satirical illustration, NOT a real photograph.',
-    `Archetype: ${String(archetypeTitle || 'Alternate-Universe Thinker').slice(0, 100)}.`,
-    `Ideological aesthetic: ${String(targetFramework || '').slice(0, 120)}.`,
-    `Visual details: ${String(visualConcept || 'Expressive stylized portrait wearing playful ideological pins and bold color hair accent').slice(0, 280)}.`,
-    'Square portrait bust framing, clean graphic background, no tiny unreadable text.',
-  ].join(' ');
-
-  try {
-    const res = await fetchImpl(`${baseUrl}/images/generations`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        prompt,
-        size: '1024x1024',
-        response_format: 'b64_json',
-      }),
-      signal: AbortSignal.timeout(45000),
-    });
-
-    if (!res.ok) {
-      return { imageDataUrl: null, model, note: `Muse Image returned HTTP ${res.status}.` };
-    }
-    const data = await res.json();
-    const item = data?.data?.[0];
-    if (item?.b64_json) {
-      return { imageDataUrl: `data:image/png;base64,${item.b64_json}`, model, note: null };
-    }
-    if (item?.url) {
-      return { imageDataUrl: String(item.url), model, note: null };
-    }
-    return { imageDataUrl: null, model, note: 'Muse Image returned no image payload.' };
-  } catch (e) {
-    return { imageDataUrl: null, model, note: `Muse Image unavailable: ${e?.message || 'timeout'}` };
-  }
-}
-
 export async function runPerspectiveSwap(
   {
     url = '',
     text = '',
     author = '',
     targetFramework = '',
-    generateArt = false,
     imageDataUrl = '',
   } = {},
   deps = {},
@@ -366,18 +311,8 @@ Return ONLY valid JSON matching this schema:
     visualConcept: String(parody.visualConcept || '').trim().slice(0, 320),
   };
 
-  let art = { imageDataUrl: null, model: null, note: null };
-  if (generateArt) {
-    const artFn = deps.generateArt || generateMuseSwapArt;
-    art = await artFn(
-      {
-        visualConcept: parodyIdentity.visualConcept,
-        targetFramework: target,
-        archetypeTitle: parodyIdentity.archetypeTitle,
-      },
-      { fetch: deps.fetch, env: deps.env, byok: deps.byok },
-    );
-  }
+  // No generated imagery: every swap renders the deterministic monogram badge.
+  const art = { imageDataUrl: null, model: null, note: null };
 
   return {
     swap: {

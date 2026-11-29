@@ -7,7 +7,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/s/*", "/art/*"]
+    "run_worker_first": ["/api/*", "/s/*"]
   },
   "vars": {
     "GLOBAL_DAILY_BUDGET_CENTS": "200",
@@ -15,19 +15,13 @@
     "IP_DAILY_LIMIT": "8",
     "PUBLIC_BASE_URL": "https://dogmaticon.app"
   }
-  // Uncomment after creating D1 & R2 resources on Cloudflare:
+  // Uncomment after creating the D1 database on Cloudflare:
   // "d1_databases": [
   //   {
   //     "binding": "DB",
   //     "database_name": "dogmaticon",
   //     "database_id": "REPLACE_WITH_D1_DATABASE_ID",
   //     "migrations_dir": "migrations"
-  //   }
-  // ],
-  // "r2_buckets": [
-  //   {
-  //     "binding": "ART_BUCKET",
-  //     "bucket_name": "dogmaticon-art"
   //   }
   // ]
 }

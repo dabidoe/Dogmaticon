@@ -12,7 +12,6 @@
 export const ESTIMATED_COST_CENTS = {
   xray: 1,
   swap: 1,
-  swap_with_art: 3,
   crucible: 1,
 };
 
