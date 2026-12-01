@@ -73,6 +73,7 @@ export default function App() {
   const [homeTransform, setHomeTransform] = useState('');
   const [homeImage, setHomeImage] = useState<string | null>(null);
   const [homeError, setHomeError] = useState<string | null>(null);
+  const [specTab, setSpecTab] = useState<'worldviews' | 'values' | 'operators'>('worldviews');
   const [pendingPrompt, setPendingPrompt] = useState<{
     text: string;
     imageDataUrl?: string | null;
@@ -546,7 +547,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* EXPLICIT QUANTIFICATION BAR: 12 OPERATORS · 18 VALUES · 13 WORLDVIEWS */}
+            {/* EXPLICIT QUANTIFICATION BAR: 12 OPERATORS · 18 VALUES · 13 WORLDVIEWS (switches & scrolls to live matrix) */}
             <section className="border-b border-[#e4e4e7] py-8">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-mono text-[11px] font-medium uppercase text-[#0a0a0a]">
@@ -557,61 +558,76 @@ export default function App() {
                   onClick={navLinkClick('/method')}
                   className="font-mono text-xs text-[#0044cc] hover:underline"
                 >
-                  Inspect full specification →
+                  Full method &amp; benchmark (/method) →
                 </a>
               </div>
               <div className="grid gap-px border border-[#0a0a0a] bg-[#e4e4e7] sm:grid-cols-3">
-                <a
-                  href="/method#operators"
-                  onClick={navLinkClick('/method#operators')}
-                  className="group bg-white p-4 hover:bg-[#f4f4f5]"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpecTab('operators');
+                    document.getElementById('home-quant-matrix')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className={`group p-4 text-left transition ${
+                    specTab === 'operators' ? 'bg-[#f4f4f5]' : 'bg-white hover:bg-[#f4f4f5]'
+                  }`}
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="font-mono text-2xl font-semibold text-[#0a0a0a]">
                       {OPERATOR_TAXONOMY.length}
                     </span>
                     <span className="text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
-                      Cognitive Operators →
+                      Cognitive Operators ↓
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
                     Typed reasoning primitives (<span className="font-mono">DOUBT, DECOUPLE, REVALUE, ABSTRACT…</span>) independent of ideological content.
                   </p>
-                </a>
-                <a
-                  href="/method#values"
-                  onClick={navLinkClick('/method#values')}
-                  className="group bg-white p-4 hover:bg-[#f4f4f5]"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpecTab('values');
+                    document.getElementById('home-quant-matrix')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className={`group p-4 text-left transition ${
+                    specTab === 'values' ? 'bg-[#f4f4f5]' : 'bg-white hover:bg-[#f4f4f5]'
+                  }`}
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="font-mono text-2xl font-semibold text-[#0a0a0a]">
                       {CANONICAL_VALUES.length}
                     </span>
                     <span className="text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
-                      Canonical Values →
+                      Canonical Values ↓
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
                     Signed coordinate system (<span className="font-mono">+promote / −subordinate</span>) shared across parsed arguments and worldview vectors.
                   </p>
-                </a>
-                <a
-                  href="/method#worldviews"
-                  onClick={navLinkClick('/method#worldviews')}
-                  className="group bg-white p-4 hover:bg-[#f4f4f5]"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSpecTab('worldviews');
+                    document.getElementById('home-quant-matrix')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className={`group p-4 text-left transition ${
+                    specTab === 'worldviews' ? 'bg-[#f4f4f5]' : 'bg-white hover:bg-[#f4f4f5]'
+                  }`}
                 >
                   <div className="flex items-baseline gap-2">
                     <span className="font-mono text-2xl font-semibold text-[#0a0a0a]">
                       {WORLDVIEWS.length}
                     </span>
                     <span className="text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
-                      Worldview Models →
+                      Worldview Models ↓
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
                     Explicit, contested JSON vectors in <span className="font-mono">web/shared/worldviews.js</span>—calibrated on 44 passages and editable via PR.
                   </p>
-                </a>
+                </button>
               </div>
             </section>
 
@@ -799,11 +815,130 @@ export default function App() {
               </div>
             </section>
 
-            {/* 03 / ARCHITECTURE & AUDITED BENCHMARK (COMPACT CREDIBILITY STRIP) */}
+            {/* 03 / COMPLETE QUANTIFICATION REFERENCE (LIVE ON HOMEPAGE: 13 WORLDVIEWS · 18 VALUES · 12 OPERATORS) */}
+            <section id="home-quant-matrix" className="scroll-mt-20 border-b border-[#e4e4e7] py-12">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className="font-mono text-[11px] text-[#71717a]">
+                    03 / QUANTIFICATION COORDINATES (LIVE SPEC)
+                  </div>
+                  <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                    Every operator, value coordinate, and worldview vector
+                  </h2>
+                </div>
+
+                <div className="flex items-center border border-[#0a0a0a] bg-white">
+                  <button
+                    type="button"
+                    onClick={() => setSpecTab('worldviews')}
+                    className={`px-3 py-1.5 font-mono text-xs transition ${
+                      specTab === 'worldviews'
+                        ? 'bg-[#0a0a0a] text-white'
+                        : 'text-[#3f3f46] hover:bg-[#f4f4f5]'
+                    }`}
+                  >
+                    13 Worldviews
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSpecTab('values')}
+                    className={`px-3 py-1.5 font-mono text-xs transition ${
+                      specTab === 'values'
+                        ? 'bg-[#0a0a0a] text-white'
+                        : 'text-[#3f3f46] hover:bg-[#f4f4f5]'
+                    }`}
+                  >
+                    18 Values
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSpecTab('operators')}
+                    className={`px-3 py-1.5 font-mono text-xs transition ${
+                      specTab === 'operators'
+                        ? 'bg-[#0a0a0a] text-white'
+                        : 'text-[#3f3f46] hover:bg-[#f4f4f5]'
+                    }`}
+                  >
+                    12 Operators
+                  </button>
+                </div>
+              </div>
+
+              {specTab === 'worldviews' && (
+                <div className="mt-6 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] md:grid-cols-2">
+                  {WORLDVIEWS.map((wv) => (
+                    <div key={wv.id} className="bg-white p-4">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-2">
+                          <h3 className="text-sm font-semibold text-[#0a0a0a]">{wv.name}</h3>
+                          <span className="font-mono text-[10px] text-[#71717a]">{wv.id}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {wv.operators.map((op) => (
+                            <span key={op} className="bg-[#f4f4f5] px-1 py-0.5 font-mono text-[10px] text-[#3f3f46]">
+                              {op}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="mt-1 text-xs text-[#3f3f46]">{wv.tagline}</p>
+                      <div className="mt-2.5 flex flex-wrap gap-1">
+                        {Object.entries(wv.values)
+                          .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+                          .map(([k, val]) => (
+                            <span
+                              key={k}
+                              className={`px-1.5 py-0.5 font-mono text-[10px] ${
+                                val >= 0 ? 'bg-emerald-50 text-emerald-900' : 'bg-red-50 text-red-900'
+                              }`}
+                            >
+                              {val >= 0 ? `+${val.toFixed(2)}` : val.toFixed(2)} {k}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {specTab === 'values' && (
+                <div className="mt-6 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-3">
+                  {CANONICAL_VALUES.map((v) => (
+                    <div key={v.key} className="bg-white p-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[#0a0a0a]">{v.label}</span>
+                        <span className="font-mono text-[10px] text-[#71717a]">{v.key}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#3f3f46]">{v.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {specTab === 'operators' && (
+                <div className="mt-6 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-3">
+                  {OPERATOR_TAXONOMY.map((op) => (
+                    <div key={op.id} className="bg-white p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[10px] text-white">
+                          {op.id}
+                        </span>
+                        <span className="font-mono text-[10px] uppercase text-[#71717a]">{op.family}</span>
+                      </div>
+                      <div className="mt-1.5 text-xs font-semibold text-[#0a0a0a]">{op.label}</div>
+                      <p className="mt-0.5 text-xs text-[#3f3f46]">{op.shortDesc}</p>
+                      <div className="mt-1.5 font-mono text-[10px] text-[#71717a]">{op.effect}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* 04 / ARCHITECTURE & AUDITED BENCHMARK (COMPACT CREDIBILITY STRIP) */}
             <section className="py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <div className="font-mono text-[11px] text-[#71717a]">03 / METHOD &amp; BENCHMARK</div>
+                  <div className="font-mono text-[11px] text-[#71717a]">04 / METHOD &amp; BENCHMARK</div>
                   <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
                     Deterministic math, audited on 44 passages
                   </h2>
