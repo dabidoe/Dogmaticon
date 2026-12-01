@@ -4,50 +4,82 @@ import {
   createMemoryBotStore,
   handleBotMention,
   parseBotMention,
+  resolveBotMode,
 } from '../worker/bot.js';
 import { createMemoryBudgetStore } from '../worker/budget.js';
-import { createMemoryRecordStore } from '../worker/store.js';
+import { formatXBotReply } from '../shared/voice.js';
+import { normalizeBeliefIr, scoreWorldviewMix } from '../shared/beliefIr.js';
 
-test('parseBotMention routes bare @dogmaticon to ANALYZE and freeform text to TRANSFORM', () => {
-  assert.deepEqual(parseBotMention('@dogmaticon'), { mode: 'analyze', instruction: '' });
-  assert.deepEqual(parseBotMention('@dogmaticon.bsky.social analyze'), { mode: 'analyze', instruction: '' });
-  assert.deepEqual(
-    parseBotMention('@dogmaticon make this into a communist manifesto'),
-    { mode: 'transform', instruction: 'make this into a communist manifesto' },
-  );
+test('parseBotMention recognizes explicit @dogmaticon compile, opt-out, and ignores casual mentions', () => {
+  assert.deepEqual(parseBotMention('@dogmaticon compile'), { action: 'compile', command: 'compile' });
+  assert.deepEqual(parseBotMention('hey @dogmaticon examine this'), { action: 'compile', command: 'examine' });
+  assert.deepEqual(parseBotMention('@dogmaticon opt-out'), { action: 'opt_out', command: 'opt-out' });
+  assert.deepEqual(parseBotMention('@dogmaticon stop'), { action: 'opt_out', command: 'stop' });
+  assert.deepEqual(parseBotMention('have you seen @dogmaticon lately?'), { action: 'ignore', command: 'lately' });
+  assert.deepEqual(parseBotMention('@dogmaticon'), { action: 'ignore', command: '' });
 });
 
-test('handleBotMention analyzes, transforms, caches viral parent posts, and enforces per-handle daily cap', async () => {
+test('resolveBotMode enforces X_BOT_APPROVED=true hard lock before allowing live replies', () => {
+  assert.equal(resolveBotMode({}).effective, 'dry-run');
+  assert.equal(resolveBotMode({ X_BOT_MODE: 'manual-approval' }).effective, 'manual-approval');
+  const blocked = resolveBotMode({ X_BOT_MODE: 'live', X_BOT_APPROVED: 'false' });
+  assert.equal(blocked.effective, 'dry-run');
+  assert.equal(blocked.approvalBlocked, true);
+  const live = resolveBotMode({ X_BOT_MODE: 'live', X_BOT_APPROVED: 'true' });
+  assert.equal(live.effective, 'live');
+  assert.equal(live.approvalBlocked, false);
+});
+
+test('formatXBotReply produces URL-free <=280-char reply with IR version, affinities, values, ops, and phrase', () => {
+  const ir = normalizeBeliefIr(
+    {
+      title: 'High Agency',
+      verdict: 'See https://example.com for details',
+      axioms: [{ id: 'a1', claim: 'Unrealized potential is a failure', provenance: 'reconstructed_assumption' }],
+      values: [
+        { key: 'agency', polarity: 'promote', weight: 0.9 },
+        { key: 'ambition', polarity: 'promote', weight: 0.85 },
+        { key: 'comfort', polarity: 'subordinate', weight: 0.8 },
+      ],
+      operators: [
+        { op: 'DECOUPLE', target: 'permission', effect: 'severs permission' },
+        { op: 'REVALUE', target: 'comfort', effect: 'comfort -> tax' },
+      ],
+    },
+    '',
+  );
+  const mix = scoreWorldviewMix(ir);
+  const reply = formatXBotReply(ir, mix, { maxChars: 280 });
+
+  assert.ok(reply.length <= 280, `Expected <=280 chars, got ${reply.length}`);
+  assert.match(reply, /^DOGMATICON \/ IR v1\.0/);
+  assert.match(reply, /%/);
+  assert.match(reply, /\+0\.90 agency/);
+  assert.match(reply, /Ops: DECOUPLE · REVALUE/);
+  assert.doesNotMatch(reply, /https?:\/\//i);
+  assert.doesNotMatch(reply, /dogmaticon\.org/i);
+});
+
+test('handleBotMention enforces dry-run, manual-approval, opt-out, loop prevention, per-user cap, and $5 X API cap', async () => {
   let llmCalls = 0;
-  const mockLlm = async (messages) => {
+  const mockLlm = async () => {
     llmCalls += 1;
-    const sys = String(messages[0]?.content || '');
-    if (sys.includes('ideological transformer')) {
-      return {
-        response: JSON.stringify({
-          targetLens: 'Communist Manifesto',
-          transformedText: 'The proletariat may expropriate this platform at any hour without compensation.',
-          keptOperators: ['NEGATE'],
-          axiomFlip: { from: 'Platform rules unilaterally', to: 'Workers own the platform' },
-          fractureNote: 'Absolute power translates cleanly into 1917.',
-          verdict: 'Same power clause; new landlord.',
-        }),
-        usage: { prompt_tokens: 100, completion_tokens: 50, total_tokens: 150 },
-        model: 'muse-spark-1.0',
-      };
-    }
     return {
       response: JSON.stringify({
-        title: 'Unilateral EULA Clause',
-        summary: 'Asserts absolute revocable platform control.',
-        verdict: 'Feudal tenancy in Arial 10pt.',
-        axioms: [{ id: 'a1', claim: 'Platform can terminate anytime', provenance: 'explicit_in_text', quote: 'terminate your access' }],
+        title: 'Anti-Comfort Maxim',
+        summary: 'Frames comfort as a cost.',
+        verdict: 'Calvinism with a standing desk.',
+        axioms: [{ id: 'a1', claim: 'Nobody saves you', provenance: 'reconstructed_assumption' }],
         values: [
-          { key: 'autonomy', polarity: 'subordinate', weight: 0.95 },
-          { key: 'agency', polarity: 'subordinate', weight: 0.9 },
+          { key: 'agency', polarity: 'promote', weight: 0.95 },
+          { key: 'ambition', polarity: 'promote', weight: 0.9 },
+          { key: 'comfort', polarity: 'subordinate', weight: 0.9 },
         ],
-        operators: [{ op: 'NEGATE', target: 'reciprocity', effect: 'removes notice' }],
-        constraints: ['reject(user_ownership)'],
+        operators: [
+          { op: 'DECOUPLE', target: 'permission', effect: 'severs approval' },
+          { op: 'REVALUE', target: 'comfort', effect: 'comfort -> tax' },
+        ],
+        constraints: ['reject(waiting_for_permission)'],
       }),
       usage: { prompt_tokens: 120, completion_tokens: 60, total_tokens: 180 },
       model: 'muse-ember-1.0',
@@ -55,88 +87,95 @@ test('handleBotMention analyzes, transforms, caches viral parent posts, and enfo
   };
 
   const botStore = createMemoryBotStore();
-  const recordStore = createMemoryRecordStore();
   const budgetStore = createMemoryBudgetStore();
   const posted = [];
-  const deps = {
-    env: { PUBLIC_BASE_URL: 'https://dogmaticon.app', BOT_HANDLE_DAILY_LIMIT: '2' },
-    botStore,
-    recordStore,
-    budgetStore,
-    llmComplete: mockLlm,
-    postReply: async (text) => {
-      posted.push(text);
-      return `reply-${posted.length}`;
+  const parentText = 'Stop waiting for permission. Nobody is coming to save you, and comfort is just a slow tax.';
+
+  // 1. Self-mention -> bot-loop prevention
+  const selfSkip = await handleBotMention(
+    { mentionId: 'm0', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'bot-999' },
+    { env: { X_BOT_USER_ID: 'bot-999' }, botStore, budgetStore, llmComplete: mockLlm },
+  );
+  assert.equal(selfSkip.status, 'skipped');
+  assert.equal(selfSkip.reason, 'self_mention');
+  assert.equal(llmCalls, 0);
+
+  // 2. Default dry-run mode compiles & queues without posting to X
+  const dry = await handleBotMention(
+    { mentionId: 'm1', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'u-alice' },
+    {
+      env: { X_BOT_USER_ID: 'bot-999', X_BOT_MODE: 'dry-run' },
+      botStore,
+      budgetStore,
+      llmComplete: mockLlm,
+      postReply: async (t) => { posted.push(t); return 'x1'; },
     },
-  };
-
-  const parentText = 'We may modify, suspend, or terminate your access at any time without notice.';
-
-  // 1. First bare mention -> ANALYZE (1 LLM call)
-  const r1 = await handleBotMention({
-    platform: 'bluesky',
-    mentionId: 'm1',
-    parentId: 'p1',
-    parentText,
-    mentionText: '@dogmaticon',
-    authorHandle: 'alice.bsky.social',
-  }, deps);
-  assert.equal(r1.status, 'replied');
-  assert.equal(r1.cached, false);
+  );
+  assert.equal(dry.status, 'dry_run');
+  assert.equal(posted.length, 0);
   assert.equal(llmCalls, 1);
-  assert.ok(r1.replyText.length <= 280);
-  assert.match(r1.replyText, /https:\/\/dogmaticon\.app\/s\//);
+  assert.ok(dry.replyText.length <= 280);
+  assert.doesNotMatch(dry.replyText, /https?:\/\//i);
 
-  // 2. Duplicate mentionId -> idempotently skipped (0 LLM calls)
-  const dup = await handleBotMention({
-    platform: 'bluesky',
-    mentionId: 'm1',
-    parentId: 'p1',
-    parentText,
-    mentionText: '@dogmaticon',
-    authorHandle: 'alice.bsky.social',
-  }, deps);
+  // 3. Duplicate mentionId -> idempotently skipped
+  const dup = await handleBotMention(
+    { mentionId: 'm1', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'u-alice' },
+    { env: { X_BOT_USER_ID: 'bot-999', X_BOT_MODE: 'dry-run' }, botStore, budgetStore, llmComplete: mockLlm },
+  );
   assert.equal(dup.status, 'skipped');
   assert.equal(dup.reason, 'already_replied');
+
+  // 4. Manual-approval mode queues reply (and reuses parent cache -> 0 new LLM calls!)
+  const manual = await handleBotMention(
+    { mentionId: 'm2', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'u-bob' },
+    { env: { X_BOT_USER_ID: 'bot-999', X_BOT_MODE: 'manual-approval' }, botStore, budgetStore, llmComplete: mockLlm },
+  );
+  assert.equal(manual.status, 'pending_approval');
+  assert.equal(manual.cached, true);
   assert.equal(llmCalls, 1);
 
-  // 3. Different user tags @dogmaticon on SAME viral parent post -> parent cache hit (0 LLM calls!)
-  const r2 = await handleBotMention({
-    platform: 'bluesky',
-    mentionId: 'm2',
-    parentId: 'p1',
-    parentText,
-    mentionText: '@dogmaticon',
-    authorHandle: 'bob.bsky.social',
-  }, deps);
-  assert.equal(r2.status, 'replied');
-  assert.equal(r2.cached, true);
-  assert.equal(llmCalls, 1);
+  // 5. Opt-out stops future replies for that user
+  const opt = await handleBotMention(
+    { mentionId: 'm3', mentionText: '@dogmaticon opt-out', authorId: 'u-charlie' },
+    { env: { X_BOT_USER_ID: 'bot-999', X_BOT_MODE: 'live', X_BOT_APPROVED: 'true' }, botStore, budgetStore, llmComplete: mockLlm },
+  );
+  assert.equal(opt.status, 'opted_out');
 
-  // 4. TRANSFORM mention -> 1-shot parse + transform (2 LLM calls)
-  const r3 = await handleBotMention({
-    platform: 'bluesky',
-    mentionId: 'm3',
-    parentId: 'p1',
-    parentText,
-    mentionText: '@dogmaticon make this into a communist manifesto',
-    authorHandle: 'alice.bsky.social',
-  }, deps);
-  assert.equal(r3.status, 'replied');
-  assert.equal(llmCalls, 3);
-  assert.match(r3.replyText, /\[Communist Manifesto\]/);
-  assert.ok(r3.replyText.length <= 280);
+  const afterOpt = await handleBotMention(
+    { mentionId: 'm4', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'u-charlie' },
+    { env: { X_BOT_USER_ID: 'bot-999', X_BOT_MODE: 'live', X_BOT_APPROVED: 'true' }, botStore, budgetStore, llmComplete: mockLlm },
+  );
+  assert.equal(afterOpt.status, 'skipped');
+  assert.equal(afterOpt.reason, 'opted_out');
 
-  // 5. Alice hits her daily cap of 2 -> silently skipped (0 LLM calls)
-  const r4 = await handleBotMention({
-    platform: 'bluesky',
-    mentionId: 'm4',
-    parentId: 'p2',
-    parentText: 'Another long post about agency and hustle culture.',
-    mentionText: '@dogmaticon',
-    authorHandle: 'alice.bsky.social',
-  }, deps);
-  assert.equal(r4.status, 'skipped');
-  assert.equal(r4.reason, 'handle_daily_limit');
-  assert.equal(llmCalls, 3);
+  // 6. Live mode (when explicitly approved) posts URL-free reply & enforces per-user daily cap
+  const liveDeps = {
+    env: { X_BOT_USER_ID: 'bot-999', X_BOT_MODE: 'live', X_BOT_APPROVED: 'true', BOT_HANDLE_DAILY_LIMIT: '1', X_API_BUDGET_CENTS: '500' },
+    botStore,
+    budgetStore,
+    llmComplete: mockLlm,
+    postReply: async (t) => { posted.push(t); return `x-${posted.length}`; },
+  };
+  const rLive = await handleBotMention(
+    { mentionId: 'm5', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'u-dave' },
+    liveDeps,
+  );
+  assert.equal(rLive.status, 'replied');
+  assert.equal(posted.length, 1);
+
+  const rCapped = await handleBotMention(
+    { mentionId: 'm6', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'u-dave' },
+    liveDeps,
+  );
+  assert.equal(rCapped.status, 'skipped');
+  assert.equal(rCapped.reason, 'user_daily_limit');
+
+  // 7. Hard $5 X API spending cap blocks once reached
+  await botStore.addXSpend({ cents: 500, writes: 0 });
+  const rBudget = await handleBotMention(
+    { mentionId: 'm7', parentId: 'p1', parentText, mentionText: '@dogmaticon compile', authorId: 'u-eve' },
+    liveDeps,
+  );
+  assert.equal(rBudget.status, 'skipped');
+  assert.equal(rBudget.reason, 'x_api_budget_exhausted');
 });

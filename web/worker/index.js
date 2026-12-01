@@ -33,7 +33,15 @@ import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
 import { formatCompactBreakdown, formatTransformReply } from '../shared/beliefIr.js';
 import { createLlmCompleter, extractByokConfig } from './llm.js';
 import { createJevClient } from './jev.js';
-import { createD1BotStore, createMemoryBotStore, runScheduledBotPoll } from './bot.js';
+import {
+  DEFAULT_X_API_BUDGET_CENTS,
+  X_API_COST_CENTS,
+  createD1BotStore,
+  createMemoryBotStore,
+  postXReply,
+  resolveBotMode,
+  runScheduledBotPoll,
+} from './bot.js';
 import { runPerspectiveSwap } from './swap.js';
 import { runTakeXray } from './xray.js';
 import { runDecisionCrucible } from './crucible.js';
@@ -75,6 +83,7 @@ export function createApp({
   memoryBudgetStore = createMemoryBudgetStore(),
   memoryRecordStore = createMemoryRecordStore(),
   memoryUsageStore = createMemoryUsageStore(),
+  memoryBotStore = createMemoryBotStore(),
   llmCompleterFactory = createLlmCompleter,
   verifyToken = verifyFirebaseIdToken,
   fetchImpl = null,
@@ -85,6 +94,7 @@ export function createApp({
     budgetStore: env?.DB ? createD1BudgetStore(env.DB) : memoryBudgetStore,
     recordStore: env?.DB ? createD1RecordStore(env.DB) : memoryRecordStore,
     usageStore: env?.DB ? createD1UsageStore(env.DB) : memoryUsageStore,
+    botStore: env?.DB ? createD1BotStore(env.DB) : memoryBotStore,
   });
 
   const getBaseUrl = (c) => {
@@ -373,6 +383,79 @@ export function createApp({
       budget,
       authEnabled: auth.authEnabled,
     });
+  });
+
+  app.get('/api/admin/bot', async (c) => {
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    if (!auth.isAdmin) {
+      return c.json({ error: 'Admin access required.' }, 403);
+    }
+    const { botStore } = getStores(c.env);
+    const [spend, optOutCount, queue] = await Promise.all([
+      botStore.getXSpend(),
+      botStore.getOptOutCount(),
+      botStore.listQueue(40),
+    ]);
+    const budgetCents = Math.max(
+      1,
+      Number(c.env?.X_API_BUDGET_CENTS ?? DEFAULT_X_API_BUDGET_CENTS) || DEFAULT_X_API_BUDGET_CENTS,
+    );
+    return c.json({
+      mode: resolveBotMode(c.env),
+      budgetCents,
+      spend,
+      optOutCount,
+      queue,
+    });
+  });
+
+  app.post('/api/admin/bot/queue/:mentionId/:decision', async (c) => {
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    if (!auth.isAdmin) {
+      return c.json({ error: 'Admin access required.' }, 403);
+    }
+    const mentionId = String(c.req.param('mentionId') || '').trim();
+    const decision = String(c.req.param('decision') || '').trim().toLowerCase();
+    if (!mentionId || (decision !== 'approve' && decision !== 'reject')) {
+      return c.json({ error: 'Decision must be approve or reject.' }, 400);
+    }
+
+    const { botStore } = getStores(c.env);
+    const item = await botStore.getQueueItem(mentionId);
+    if (!item) {
+      return c.json({ error: 'Queued mention not found.' }, 404);
+    }
+    if (decision === 'reject') {
+      const updated = await botStore.updateQueueStatus(mentionId, 'rejected');
+      return c.json({ ok: true, item: updated });
+    }
+
+    const modeInfo = resolveBotMode(c.env);
+    if (!modeInfo.approved) {
+      return c.json({
+        error: 'Live posting is locked until X_BOT_APPROVED=true is set after X written approval.',
+        code: 'APPROVAL_REQUIRED',
+      }, 403);
+    }
+
+    const budgetCents = Math.max(
+      1,
+      Number(c.env?.X_API_BUDGET_CENTS ?? DEFAULT_X_API_BUDGET_CENTS) || DEFAULT_X_API_BUDGET_CENTS,
+    );
+    const spend = await botStore.getXSpend();
+    if (spend.spentCents + X_API_COST_CENTS.replyWrite > budgetCents) {
+      return c.json({ error: 'Hard X API spending budget exhausted.', code: 'X_API_BUDGET_EXHAUSTED' }, 429);
+    }
+
+    const replyId = await postXReply({
+      replyText: item.reply_text,
+      inReplyToTweetId: mentionId,
+      env: c.env,
+      fetchImpl: fetchImpl || globalThis.fetch,
+    });
+    await botStore.addXSpend({ cents: X_API_COST_CENTS.replyWrite, writes: 1 });
+    const updated = await botStore.updateQueueStatus(mentionId, 'posted', replyId);
+    return c.json({ ok: true, item: updated, replyId });
   });
 
   app.get('/api/budget', async (c) => {

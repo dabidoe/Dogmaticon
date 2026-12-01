@@ -118,3 +118,88 @@ export function formatStructuredAnalysisCard(
 
   return lines.join('\n');
 }
+
+function stripUrls(text) {
+  return String(text || '')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\b(?:www\.)?[a-z0-9-]+\.(?:com|org|net|io|dev|app|ai|co)\b(?:\/\S*)?/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+function trimBudget(text, max) {
+  const s = String(text || '').trim();
+  if (s.length <= max) return s;
+  if (max <= 1) return s.slice(0, max);
+  return `${s.slice(0, max - 1).trimEnd()}…`;
+}
+
+/**
+ * Format a single URL-free X bot reply strictly under `maxChars` (default 280).
+ *
+ * Cost constraint: X charges $0.20 for posts containing URLs vs $0.01 for
+ * summoned replies without URLs. This formatter guarantees ZERO URLs.
+ *
+ * Priority order:
+ *  1. Belief IR version (`DOGMATICON / IR v1.0`)
+ *  2. Top 3 worldview affinities
+ *  3. Highest-magnitude value coordinates
+ *  4. Cognitive operators
+ *  5. Optional contextually appropriate compiler phrase
+ *
+ * @param {any} ir
+ * @param {any} mix
+ * @param {{ maxChars?: number }} [opts]
+ * @returns {string}
+ */
+export function formatXBotReply(ir, mix, opts = {}) {
+  const maxChars = Number(opts.maxChars) > 0 ? Number(opts.maxChars) : 280;
+  const version = ir?.schemaVersion ? `v${ir.schemaVersion.split('.').slice(0, 2).join('.')}` : 'v1.0';
+  const lines = [`DOGMATICON / IR ${version}`];
+
+  const matches = Array.isArray(mix?.matches) ? mix.matches.slice(0, 3) : [];
+  if (!matches.length) {
+    lines.push('Insufficient signal. Compilation abstained.');
+    return trimBudget(stripUrls(lines.join('\n')), maxChars);
+  }
+
+  // 2. Top 3 worldview affinities
+  const mixLine = matches.map((m) => `${m.percent}% ${m.shortName || m.name}`).join(' · ');
+  lines.push(mixLine);
+
+  // 3. Highest-magnitude value coordinates (top 3)
+  const values = (Array.isArray(ir?.values) ? ir.values : [])
+    .slice()
+    .sort((a, b) => Math.abs(Number(b.weight || 0)) - Math.abs(Number(a.weight || 0)))
+    .slice(0, 3);
+  if (values.length) {
+    const valLine = values
+      .map((v) => `${v.polarity === 'subordinate' ? '−' : '+'}${Number(v.weight || 0).toFixed(2)} ${v.key}`)
+      .join(' · ');
+    const candidate = [...lines, valLine].join('\n');
+    if (candidate.length <= maxChars) {
+      lines.push(valLine);
+    }
+  }
+
+  // 4. Cognitive operators
+  const ops = (Array.isArray(ir?.operators) ? ir.operators : []).slice(0, 3);
+  if (ops.length) {
+    const opLine = `Ops: ${ops.map((o) => o.op).join(' · ')}`;
+    const candidate = [...lines, opLine].join('\n');
+    if (candidate.length <= maxChars) {
+      lines.push(opLine);
+    }
+  }
+
+  // 5. Optional context-sensitive compiler phrase (only if it fits cleanly)
+  const phrase = selectDiagnosticPhrase(ir, mix);
+  if (phrase) {
+    const candidate = [...lines, phrase].join('\n');
+    if (candidate.length <= maxChars) {
+      lines.push(phrase);
+    }
+  }
+
+  return trimBudget(stripUrls(lines.join('\n')), maxChars);
+}

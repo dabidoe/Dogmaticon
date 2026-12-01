@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Copy } from 'lucide-react';
 import { EDITORIAL_CASES } from '../content/cases';
-import { BOT_PHRASE_LIBRARY, formatStructuredAnalysisCard } from '../../shared/voice.js';
+import { BOT_PHRASE_LIBRARY, formatXBotReply } from '../../shared/voice.js';
 
 export function BotView({
   onNavigate,
@@ -9,15 +9,13 @@ export function BotView({
   onNavigate: (path: string) => void;
 }) {
   const hustleCase = EDITORIAL_CASES.find((c) => c.slug === 'slow-tax') || EDITORIAL_CASES[0];
-  const sampleCard = formatStructuredAnalysisCard(hustleCase.ir, hustleCase.worldviewMix, {
-    shareUrl: `https://dogmaticon.davebaereastridge.workers.dev/s/${hustleCase.slug}`,
-  });
+  const sampleXReply = formatXBotReply(hustleCase.ir, hustleCase.worldviewMix, { maxChars: 280 });
 
   const [copied, setCopied] = useState(false);
 
   const handleCopySample = async () => {
     try {
-      await navigator.clipboard.writeText(sampleCard);
+      await navigator.clipboard.writeText(sampleXReply);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -29,33 +27,33 @@ export function BotView({
     <div className="mx-auto w-full max-w-5xl py-10">
       <header className="border-b border-[#0a0a0a] pb-6">
         <div className="font-mono text-[11px] text-[#71717a]">
-          @DOGMATICON · PLANNED SOCIAL INTERFACE
+          @DOGMATICON · MINIMAL X POC (APPROVAL-GATED)
         </div>
         <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.025em] text-[#0a0a0a] sm:text-4xl">
           Examines arguments, not souls.
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#3f3f46]">
-          Dogmaticon’s social output format works for manual sharing today via <strong className="font-semibold text-[#0a0a0a]">Copy IR card</strong> and permanent <code className="bg-[#f4f4f5] px-1 py-0.5 font-mono text-xs text-[#0a0a0a]">/s/:slug</code> URLs. Automated <code className="bg-[#f4f4f5] px-1 py-0.5 font-mono text-xs text-[#0a0a0a]">@dogmaticon</code> bot invocation on X is staged and intentionally paused until API access, pricing, and automation policies are finalized.
+          A minimal-cost X proof of concept running on the existing Belief IR compiler. Live automated replies remain <strong className="font-semibold text-[#0a0a0a]">disabled by default</strong> (<code className="bg-[#f4f4f5] px-1 py-0.5 font-mono text-xs text-[#0a0a0a]">dry-run</code>) until X grants prior written approval for AI-powered automated reply bots.
         </p>
       </header>
 
-      {/* Primary Operation + Structured Social Card */}
+      {/* Primary Operation + URL-Free ≤280-char Reply */}
       <section className="grid gap-8 border-b border-[#e4e4e7] py-8 md:grid-cols-12">
         <div className="md:col-span-5">
-          <div className="font-mono text-[11px] text-[#0044cc]">PRIMARY OPERATION · EXAMINE</div>
-          <h2 className="mt-1 font-mono text-xl font-semibold text-[#0a0a0a]">@dogmaticon</h2>
+          <div className="font-mono text-[11px] text-[#0044cc]">EXPLICIT SUMMON · ZERO URLS</div>
+          <h2 className="mt-1 font-mono text-xl font-semibold text-[#0a0a0a]">@dogmaticon compile</h2>
           <p className="mt-2 text-sm leading-relaxed text-[#3f3f46]">
-            The initial invocation workflow focuses on one operation: compile a source argument into Belief IR, compute deterministic worldview affinity, and return a permanent link to the full interactive analysis.
+            Polls mentions incrementally (<code className="font-mono text-xs">since_id</code>), ignores casual mentions, fetches only the parent argument when referenced, compiles it with the existing Belief IR pipeline, and returns a single plain-text reply under 280 characters.
           </p>
           <ul className="mt-4 space-y-2 text-xs text-[#3f3f46]">
             <li>
-              <strong className="text-[#0a0a0a]">Computed vs. Commentary:</strong> Worldview affinity, value coordinates, and operators come strictly from the Belief IR pipeline. Commentary is optional and visually separated.
+              <strong className="text-[#0a0a0a]">Zero URLs in replies:</strong> X charges $0.20 for posts containing URLs vs. $0.01 for summoned replies. The canonical site (<span className="font-mono text-[#0a0a0a]">dogmaticon.org</span>) lives only in the account profile.
             </li>
             <li>
-              <strong className="text-[#0a0a0a]">Manual-first sharing:</strong> Every public receipt supports one-click <span className="font-mono text-[#0a0a0a]">Copy IR card</span> independently of any automated bot.
+              <strong className="text-[#0a0a0a]">Opt-out &amp; loop safety:</strong> <span className="font-mono text-[#0a0a0a]">@dogmaticon opt-out</span> permanently blocks replies; self-mentions and duplicate mention IDs are ignored in D1.
             </li>
             <li>
-              <strong className="text-[#0a0a0a]">Future commands:</strong> Premise-substitution commands (e.g. substituting one load-bearing axiom or target worldview) will follow once single-operation examine is validated.
+              <strong className="text-[#0a0a0a]">Hard budget &amp; modes:</strong> Supports <span className="font-mono">dry-run</span>, <span className="font-mono">manual-approval</span>, and <span className="font-mono">live</span> (locked behind <span className="font-mono">X_BOT_APPROVED=true</span>) with a hard $5.00 initial X API cap (~$0.016/invocation).
             </li>
           </ul>
           <div className="mt-5">
@@ -68,7 +66,7 @@ export function BotView({
               }}
               className="inline-flex items-center gap-1.5 bg-[#0a0a0a] px-3.5 py-2 font-mono text-xs text-white hover:bg-[#0044cc]"
             >
-              Generate a card in Examine
+              Test the compiler in Examine
               <ArrowRight className="h-3.5 w-3.5" />
             </a>
           </div>
@@ -77,7 +75,7 @@ export function BotView({
         <div className="md:col-span-7">
           <div className="flex items-center justify-between border border-b-0 border-[#0a0a0a] bg-[#f4f4f5] px-3.5 py-2">
             <span className="font-mono text-[11px] font-medium text-[#0a0a0a]">
-              STRUCTURED ANALYSIS FORMAT (GENERATED FROM LIVE IR)
+              URL-FREE X REPLY ({sampleXReply.length}/280 CHARS)
             </span>
             <button
               type="button"
@@ -85,12 +83,15 @@ export function BotView({
               className="inline-flex items-center gap-1 border border-[#0a0a0a] bg-white px-2 py-0.5 font-mono text-[10px] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white"
             >
               {copied ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
-              {copied ? 'Copied' : 'Copy as text'}
+              {copied ? 'Copied' : 'Copy reply'}
             </button>
           </div>
           <pre className="overflow-x-auto border border-[#0a0a0a] bg-white p-4 font-mono text-xs leading-relaxed text-[#0a0a0a]">
-            {sampleCard}
+            {sampleXReply}
           </pre>
+          <p className="mt-2 font-mono text-[11px] text-[#71717a]">
+            Priority order: Belief IR version → Top 3 worldview affinities → Highest-magnitude values → Cognitive operators → Optional diagnostic phrase. Zero URLs, zero images, zero threads.
+          </p>
         </div>
       </section>
 
@@ -132,21 +133,21 @@ export function BotView({
       {/* Operational & Policy Safeguards */}
       <section className="grid gap-6 py-8 text-sm md:grid-cols-3">
         <div>
-          <div className="font-mono text-[10px] uppercase text-[#71717a]">Visibility &amp; URLs</div>
+          <div className="font-mono text-[10px] uppercase text-[#71717a]">X Approval &amp; Policy</div>
           <p className="mt-1 text-xs leading-relaxed text-[#3f3f46]">
-            Web analyses in Examine default to <strong className="text-[#0a0a0a]">private</strong>. Published receipts receive permanent, versioned <code className="font-mono">/s/:slug</code> URLs.
+            Ready-to-submit developer use-case description is documented in <code className="font-mono">docs/x-bot-application.md</code>. Live posting stays locked until written approval is obtained.
           </p>
         </div>
         <div>
-          <div className="font-mono text-[10px] uppercase text-[#71717a]">Cost &amp; Abuse Controls</div>
+          <div className="font-mono text-[10px] uppercase text-[#71717a]">Cost &amp; Rate Controls</div>
           <p className="mt-1 text-xs leading-relaxed text-[#3f3f46]">
-            Parent-post deduplication in D1 prevents redundant compilation on viral threads; per-handle daily caps and global spend limits remain enforced before any external posting is enabled.
+            Hard $5.00 X API spend cap (<code className="font-mono">X_API_BUDGET_CENTS=500</code>), 3 replies/user/day limit, parent-post deduplication in D1, and zero profile or thread lookups.
           </p>
         </div>
         <div>
-          <div className="font-mono text-[10px] uppercase text-[#71717a]">Specification</div>
+          <div className="font-mono text-[10px] uppercase text-[#71717a]">Profile Link</div>
           <p className="mt-1 text-xs leading-relaxed text-[#3f3f46]">
-            Full brand voice guidelines and the pre-bot artifact roadmap live in <code className="font-mono">docs/brand-and-voice.md</code>.
+            Canonical domain: <code className="font-mono text-[#0a0a0a]">dogmaticon.org</code> (placed in account bio, never in automated reply text).
           </p>
         </div>
       </section>

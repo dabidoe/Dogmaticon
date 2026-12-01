@@ -1,35 +1,47 @@
 /**
- * Dogmaticon Automated Social Bot Engine (Bluesky ATProto + X API v2).
+ * Dogmaticon Minimal X Bot POC Adapter (X API v2 only — Bluesky dropped).
  *
- * Design:
- *  - Bare `@dogmaticon` mention -> `ANALYZE` (worldview mix + hidden axiom + dry verdict + /s/:slug)
- *  - `@dogmaticon <instruction>` (e.g. "make this into a communist manifesto") -> `TRANSFORM`
+ * Cost-minimized design:
+ *  - ZERO URLs in automated X replies ($0.01 summoned reply vs $0.20 with URL).
+ *    Canonical domain (`dogmaticon.org`) belongs in the account profile only.
+ *  - Incremental mention polling (`since_id`) with minimal fields (`referenced_tweets,author_id`);
+ *    no user profile lookups, no thread walks, no images/attachments.
+ *  - Reuses existing `runDogmaticonChat` Belief IR compiler (zero duplicated logic).
+ *  - Hard $5.00 initial X API spending budget (`X_API_BUDGET_CENTS`, default 500).
+ *    Estimated X API cost per successful invocation: ~$0.016 (1.6 cents).
  *
- * Cost & abuse protections:
- *  1. Idempotent mention tracking (`hasReplied` in D1) — never double-replies.
- *  2. Parent-post deduplication cache (`getParentCache` in D1) — if 50 users tag @dogmaticon on
- *     the same viral post, Jev + Muse are only called ONCE.
- *  3. Per-handle daily cap (`BOT_HANDLE_DAILY_LIMIT`, default 3/day) — prevents budget drain.
- *  4. Global daily/monthly spend cap (`checkAndReserveBudget`) + Jev safety/injection guard.
- *  5. Safe no-op when neither Bluesky nor X bot credentials are configured.
+ * Operating modes (`X_BOT_MODE`, default `dry-run`):
+ *  - `dry-run`         : compiles & logs URL-free reply to `bot_queue` (status=`dry_run`); never posts.
+ *  - `manual-approval` : compiles & queues reply in `bot_queue` (status=`pending_approval`); never auto-posts.
+ *  - `live`            : ONLY active when BOTH `X_BOT_MODE=live` AND `X_BOT_APPROVED=true`
+ *                        (hard safety lock until X grants written approval for AI automated replies).
  */
-import { formatCompactBreakdown, formatTransformReply } from '../shared/beliefIr.js';
-import { slugifyTitle } from './store.js';
+import { formatXBotReply } from '../shared/voice.js';
 import { checkAndReserveBudget } from './budget.js';
 import { runDogmaticonChat } from './chat.js';
 import { createLlmCompleter } from './llm.js';
 import { createJevClient } from './jev.js';
 
-const BSKY_PUBLIC_API = 'https://bsky.social/xrpc';
 const X_API_BASE = 'https://api.x.com/2';
 
+// Conservative X API cost estimates (US cents) for budget tracking (~$0.016 per successful invocation)
+export const X_API_COST_CENTS = {
+  mentionPollRead: 0.3,
+  parentTweetRead: 0.3,
+  replyWrite: 1.0,
+};
+
+export const DEFAULT_X_API_BUDGET_CENTS = 500; // Hard $5.00 initial cap
+
 function percentEncode(str) {
-  return encodeURIComponent(String(str)).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return encodeURIComponent(String(str)).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
 }
 
 /**
  * Pure WebCrypto OAuth 1.0a Authorization header builder for X API v2 (`POST /2/tweets`).
- * Never expires (unlike OAuth 2.0 user tokens) and works natively on Cloudflare Workers.
  */
 export async function buildOAuth1Header({
   method,
@@ -91,121 +103,203 @@ function utcDayKey(now = new Date()) {
 }
 
 /**
- * Strip `@dogmaticon` (or custom handle) from a mention to decide ANALYZE vs TRANSFORM.
+ * Resolve effective operating mode with hard approval lock.
+ * Live automated replies stay disabled unless BOTH `X_BOT_MODE=live` AND `X_BOT_APPROVED=true`.
+ */
+export function resolveBotMode(env = {}) {
+  const requested = String(env.X_BOT_MODE || 'dry-run').trim().toLowerCase();
+  const approved = String(env.X_BOT_APPROVED || '').trim().toLowerCase() === 'true';
+  if (requested === 'live') {
+    return {
+      requested,
+      effective: approved ? 'live' : 'dry-run',
+      approved,
+      approvalBlocked: !approved,
+    };
+  }
+  if (requested === 'manual-approval') {
+    return { requested, effective: 'manual-approval', approved, approvalBlocked: false };
+  }
+  return { requested: 'dry-run', effective: 'dry-run', approved, approvalBlocked: false };
+}
+
+/**
+ * Parse an X mention for explicit invocation or opt-out.
+ *
+ * Recognizes:
+ *  - `@dogmaticon compile` (and `examine` / `analyze`) -> `{ action: 'compile' }`
+ *  - `@dogmaticon opt-out` / `optout` / `stop` / `unsubscribe` -> `{ action: 'opt_out' }`
+ *  - Any other casual mention without an explicit summon verb -> `{ action: 'ignore' }`
  */
 export function parseBotMention(mentionText, botHandle = 'dogmaticon') {
   const escaped = String(botHandle || 'dogmaticon').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const stripped = String(mentionText || '')
-    .replace(new RegExp(`@${escaped}(?:\\.[a-z0-9.-]+)?\\b[:,]?`, 'gi'), ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const raw = String(mentionText || '');
+  const mentionRe = new RegExp(`@${escaped}\\b[:,]?\\s*([a-z-]+)?`, 'i');
+  const match = raw.match(mentionRe);
+  if (!match) return { action: 'ignore', command: '' };
 
-  if (!stripped || /^(analyze|xray|examine|check|read|this)$/i.test(stripped)) {
-    return { mode: 'analyze', instruction: '' };
+  const cmd = String(match[1] || '').trim().toLowerCase();
+  if (/^(opt-out|optout|stop|unsubscribe)$/.test(cmd)) {
+    return { action: 'opt_out', command: cmd };
   }
-  return { mode: 'transform', instruction: stripped };
+  if (/^(compile|examine|analyze)$/.test(cmd)) {
+    return { action: 'compile', command: cmd };
+  }
+  return { action: 'ignore', command: cmd };
 }
 
-/** In-memory bot state store for unit tests & local dev without D1. */
+/** In-memory bot store for tests and local dev without D1. */
 export function createMemoryBotStore() {
   const cursors = new Map();
   const replies = new Set();
   const parentCache = new Map();
   const handleQuotas = new Map();
+  const optOuts = new Set();
+  const queue = new Map();
+  const xSpend = { spentCents: 0, readCount: 0, writeCount: 0 };
 
   return {
-    async getCursor(platform) {
+    async getCursor(platform = 'x') {
       return cursors.get(platform) || null;
     },
-    async setCursor(platform, cursor) {
+    async setCursor(platform = 'x', cursor) {
       cursors.set(platform, cursor);
     },
-    async hasReplied(platform, mentionId) {
+    async hasReplied(platform = 'x', mentionId) {
       return replies.has(`${platform}:${mentionId}`);
     },
-    async recordReply({ platform, mentionId }) {
+    async recordReply({ platform = 'x', mentionId }) {
       replies.add(`${platform}:${mentionId}`);
     },
-    async getParentCache(platform, parentId, modeKey) {
+    async getParentCache(platform = 'x', parentId, modeKey = 'compile') {
       return parentCache.get(`${platform}:${parentId}:${modeKey}`) || null;
     },
-    async setParentCache({ platform, parentId, modeKey, slug, compactReply }) {
-      parentCache.set(`${platform}:${parentId}:${modeKey}`, { slug, compactReply });
+    async setParentCache({ platform = 'x', parentId, modeKey = 'compile', compactReply }) {
+      parentCache.set(`${platform}:${parentId}:${modeKey}`, { compactReply });
     },
-    async getHandleDailyCount(platform, handle, dayKey = utcDayKey()) {
-      return handleQuotas.get(`${platform}:${handle}:${dayKey}`) || 0;
+    async getHandleCount(platform = 'x', userId, dayKey = utcDayKey()) {
+      return handleQuotas.get(`${platform}:${userId}:${dayKey}`) || 0;
     },
-    async incrementHandleDailyCount(platform, handle, dayKey = utcDayKey()) {
-      const k = `${platform}:${handle}:${dayKey}`;
+    async incrementHandleCount(platform = 'x', userId, dayKey = utcDayKey()) {
+      const k = `${platform}:${userId}:${dayKey}`;
       const next = (handleQuotas.get(k) || 0) + 1;
       handleQuotas.set(k, next);
       return next;
     },
+    async isOptedOut(userId) {
+      return optOuts.has(String(userId));
+    },
+    async recordOptOut(userId) {
+      optOuts.add(String(userId));
+    },
+    async getOptOutCount() {
+      return optOuts.size;
+    },
+    async getXSpend() {
+      return { ...xSpend };
+    },
+    async addXSpend({ cents = 0, reads = 0, writes = 0 }) {
+      xSpend.spentCents = Number((xSpend.spentCents + cents).toFixed(4));
+      xSpend.readCount += reads;
+      xSpend.writeCount += writes;
+      return { ...xSpend };
+    },
+    async enqueueReply(entry) {
+      const now = new Date().toISOString();
+      const row = {
+        mention_id: entry.mentionId,
+        author_id: entry.authorId,
+        parent_tweet_id: entry.parentTweetId || null,
+        status: entry.status,
+        reply_text: entry.replyText,
+        est_x_cents: Number(entry.estXCents || 0),
+        posted_reply_id: entry.postedReplyId || null,
+        created_at: now,
+        updated_at: now,
+      };
+      queue.set(entry.mentionId, row);
+      return row;
+    },
+    async getQueueItem(mentionId) {
+      return queue.get(mentionId) || null;
+    },
+    async updateQueueStatus(mentionId, status, postedReplyId = null) {
+      const prev = queue.get(mentionId);
+      if (!prev) return null;
+      const next = {
+        ...prev,
+        status,
+        posted_reply_id: postedReplyId ?? prev.posted_reply_id,
+        updated_at: new Date().toISOString(),
+      };
+      queue.set(mentionId, next);
+      return next;
+    },
+    async listQueue(limit = 30) {
+      return [...queue.values()]
+        .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+        .slice(0, limit);
+    },
   };
 }
 
-/** D1-backed bot state store (table schema in `migrations/0004_bot_state.sql`). */
+/** D1-backed bot store. */
 export function createD1BotStore(db) {
   return {
-    async getCursor(platform) {
-      const row = await db
-        .prepare('SELECT cursor FROM bot_cursors WHERE platform = ?')
-        .bind(platform)
-        .first();
+    async getCursor(platform = 'x') {
+      const row = await db.prepare('SELECT cursor FROM bot_cursors WHERE platform = ?').bind(platform).first();
       return row?.cursor || null;
     },
-    async setCursor(platform, cursor) {
+    async setCursor(platform = 'x', cursor) {
       await db
         .prepare(`
           INSERT INTO bot_cursors (platform, cursor, updated_at)
           VALUES (?, ?, datetime('now'))
           ON CONFLICT(platform) DO UPDATE SET cursor = excluded.cursor, updated_at = datetime('now')
         `)
-        .bind(platform, String(cursor || ''))
+        .bind(platform, cursor)
         .run();
     },
-    async hasReplied(platform, mentionId) {
+    async hasReplied(platform = 'x', mentionId) {
       const row = await db
         .prepare('SELECT 1 AS ok FROM bot_replies WHERE platform = ? AND mention_id = ?')
         .bind(platform, mentionId)
         .first();
       return Boolean(row?.ok);
     },
-    async recordReply({ platform, mentionId, parentId, authorHandle, mode, slug, replyId }) {
+    async recordReply({ platform = 'x', mentionId, parentId = '', authorId = '', mode = 'compile', replyId = null }) {
       await db
         .prepare(`
-          INSERT OR IGNORE INTO bot_replies
-            (platform, mention_id, parent_id, author_handle, mode, slug, reply_id, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+          INSERT OR IGNORE INTO bot_replies (platform, mention_id, parent_id, author_handle, mode, slug, reply_id, created_at)
+          VALUES (?, ?, ?, ?, ?, NULL, ?, datetime('now'))
         `)
-        .bind(platform, mentionId, parentId, authorHandle, mode, slug || null, replyId || null)
+        .bind(platform, mentionId, parentId, authorId, mode, replyId)
         .run();
     },
-    async getParentCache(platform, parentId, modeKey) {
+    async getParentCache(platform = 'x', parentId, modeKey = 'compile') {
       const row = await db
-        .prepare('SELECT slug, compact_reply FROM bot_parent_cache WHERE platform = ? AND parent_id = ? AND mode_key = ?')
+        .prepare('SELECT compact_reply FROM bot_parent_cache WHERE platform = ? AND parent_id = ? AND mode_key = ?')
         .bind(platform, parentId, modeKey)
         .first();
-      return row ? { slug: row.slug, compactReply: row.compact_reply } : null;
+      return row ? { compactReply: row.compact_reply } : null;
     },
-    async setParentCache({ platform, parentId, modeKey, slug, compactReply }) {
+    async setParentCache({ platform = 'x', parentId, modeKey = 'compile', compactReply }) {
       await db
         .prepare(`
-          INSERT OR REPLACE INTO bot_parent_cache
-            (platform, parent_id, mode_key, slug, compact_reply, created_at)
-          VALUES (?, ?, ?, ?, ?, datetime('now'))
+          INSERT OR REPLACE INTO bot_parent_cache (platform, parent_id, mode_key, slug, compact_reply, created_at)
+          VALUES (?, ?, ?, 'x-poc', ?, datetime('now'))
         `)
-        .bind(platform, parentId, modeKey, slug, compactReply)
+        .bind(platform, parentId, modeKey, compactReply)
         .run();
     },
-    async getHandleDailyCount(platform, handle, dayKey = utcDayKey()) {
+    async getHandleCount(platform = 'x', userId, dayKey = utcDayKey()) {
       const row = await db
         .prepare('SELECT reply_count FROM bot_handle_quotas WHERE platform = ? AND author_handle = ? AND day_key = ?')
-        .bind(platform, handle, dayKey)
+        .bind(platform, userId, dayKey)
         .first();
       return Number(row?.reply_count || 0);
     },
-    async incrementHandleDailyCount(platform, handle, dayKey = utcDayKey()) {
+    async incrementHandleCount(platform = 'x', userId, dayKey = utcDayKey()) {
       await db
         .prepare(`
           INSERT INTO bot_handle_quotas (platform, author_handle, day_key, reply_count, updated_at)
@@ -214,361 +308,400 @@ export function createD1BotStore(db) {
             reply_count = reply_count + 1,
             updated_at = datetime('now')
         `)
-        .bind(platform, handle, dayKey)
+        .bind(platform, userId, dayKey)
         .run();
-      return this.getHandleDailyCount(platform, handle, dayKey);
+      return this.getHandleCount(platform, userId, dayKey);
+    },
+    async isOptedOut(userId) {
+      const row = await db.prepare('SELECT 1 AS ok FROM bot_opt_outs WHERE user_id = ?').bind(String(userId)).first();
+      return Boolean(row?.ok);
+    },
+    async recordOptOut(userId) {
+      await db
+        .prepare("INSERT OR IGNORE INTO bot_opt_outs (user_id, created_at) VALUES (?, datetime('now'))")
+        .bind(String(userId))
+        .run();
+    },
+    async getOptOutCount() {
+      const row = await db.prepare('SELECT COUNT(*) AS cnt FROM bot_opt_outs').first();
+      return Number(row?.cnt || 0);
+    },
+    async getXSpend() {
+      const row = await db.prepare('SELECT spent_cents, read_count, write_count FROM bot_x_spend WHERE id = 1').first();
+      return {
+        spentCents: Number(row?.spent_cents || 0),
+        readCount: Number(row?.read_count || 0),
+        writeCount: Number(row?.write_count || 0),
+      };
+    },
+    async addXSpend({ cents = 0, reads = 0, writes = 0 }) {
+      await db
+        .prepare(`
+          INSERT INTO bot_x_spend (id, spent_cents, read_count, write_count, updated_at)
+          VALUES (1, ?, ?, ?, datetime('now'))
+          ON CONFLICT(id) DO UPDATE SET
+            spent_cents = ROUND(spent_cents + excluded.spent_cents, 4),
+            read_count = read_count + excluded.read_count,
+            write_count = write_count + excluded.write_count,
+            updated_at = datetime('now')
+        `)
+        .bind(cents, reads, writes)
+        .run();
+      return this.getXSpend();
+    },
+    async enqueueReply(entry) {
+      await db
+        .prepare(`
+          INSERT OR REPLACE INTO bot_queue (
+            mention_id, author_id, parent_tweet_id, status, reply_text,
+            est_x_cents, posted_reply_id, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+        `)
+        .bind(
+          entry.mentionId,
+          entry.authorId,
+          entry.parentTweetId || null,
+          entry.status,
+          entry.replyText,
+          Number(entry.estXCents || 0),
+          entry.postedReplyId || null,
+        )
+        .run();
+      return this.getQueueItem(entry.mentionId);
+    },
+    async getQueueItem(mentionId) {
+      return db.prepare('SELECT * FROM bot_queue WHERE mention_id = ?').bind(mentionId).first();
+    },
+    async updateQueueStatus(mentionId, status, postedReplyId = null) {
+      await db
+        .prepare(`
+          UPDATE bot_queue
+          SET status = ?, posted_reply_id = COALESCE(?, posted_reply_id), updated_at = datetime('now')
+          WHERE mention_id = ?
+        `)
+        .bind(status, postedReplyId, mentionId)
+        .run();
+      return this.getQueueItem(mentionId);
+    },
+    async listQueue(limit = 30) {
+      const res = await db
+        .prepare('SELECT * FROM bot_queue ORDER BY created_at DESC LIMIT ?')
+        .bind(limit)
+        .all();
+      return res?.results || [];
     },
   };
 }
 
 /**
- * Core platform-agnostic handler for a single social mention.
- * Reuses the exact same Belief Compiler + Jev + Meta Muse + `/s/:slug` persistence as the web app.
+ * Post a single URL-free reply tweet via X API v2 (`POST /2/tweets`).
+ */
+export async function postXReply({ replyText, inReplyToTweetId, env = {}, fetchImpl = globalThis.fetch }) {
+  const url = `${X_API_BASE}/tweets`;
+  const headers = { 'Content-Type': 'application/json' };
+
+  if (env.X_API_KEY && env.X_API_SECRET && env.X_ACCESS_TOKEN && env.X_ACCESS_SECRET) {
+    headers.Authorization = await buildOAuth1Header({
+      method: 'POST',
+      url,
+      consumerKey: env.X_API_KEY,
+      consumerSecret: env.X_API_SECRET,
+      accessToken: env.X_ACCESS_TOKEN,
+      accessSecret: env.X_ACCESS_SECRET,
+    });
+  } else if (env.X_BOT_ACCESS_TOKEN) {
+    headers.Authorization = `Bearer ${env.X_BOT_ACCESS_TOKEN}`;
+  } else {
+    throw new Error('X write credentials not configured.');
+  }
+
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      text: replyText,
+      reply: { in_reply_to_tweet_id: inReplyToTweetId },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`X POST /2/tweets failed (HTTP ${res.status}).`);
+  }
+  const data = await res.json();
+  return data?.data?.id || null;
+}
+
+/**
+ * Process a single X mention through all safety guards, existing Belief IR compiler,
+ * URL-free ≤280-char formatter, and mode-aware dispatch (dry-run / manual-approval / live).
  */
 export async function handleBotMention(
   {
-    platform,
     mentionId,
-    parentId,
-    parentText,
-    mentionText,
-    authorHandle,
-    botHandle = 'dogmaticon',
+    parentId = '',
+    parentText = '',
+    mentionText = '',
+    authorId = '',
   },
-  {
-    env = {},
-    botStore,
-    recordStore,
-    budgetStore,
-    llmComplete,
-    jev = null,
-    postReply,
-    fetchImpl = globalThis.fetch,
-  },
+  deps,
 ) {
-  if (!mentionId || !parentId || !parentText || String(parentText).trim().length < 10) {
-    return { status: 'skipped', reason: 'missing_parent_text' };
+  const { env = {}, botStore, budgetStore, llmComplete, jevClient = null, postReply } = deps;
+  const botUserId = String(env.X_BOT_USER_ID || '').trim();
+  const botHandle = String(env.X_BOT_HANDLE || 'dogmaticon').trim();
+  const handleDailyLimit = Math.max(1, Number(env.BOT_HANDLE_DAILY_LIMIT ?? 3) || 3);
+  const xBudgetCents = Math.max(1, Number(env.X_API_BUDGET_CENTS ?? DEFAULT_X_API_BUDGET_CENTS) || DEFAULT_X_API_BUDGET_CENTS);
+  const modeInfo = resolveBotMode(env);
+
+  // 1. Bot-loop prevention: never reply to self
+  if (botUserId && String(authorId) === botUserId) {
+    return { status: 'skipped', reason: 'self_mention' };
   }
 
-  // 1. Idempotency check
-  if (await botStore.hasReplied(platform, mentionId)) {
+  // 2. Idempotency: never process a mention twice
+  if (await botStore.hasReplied('x', mentionId)) {
     return { status: 'skipped', reason: 'already_replied' };
   }
 
-  // 2. Per-handle daily cooldown
-  const handleLimit = Math.max(1, Number(env.BOT_HANDLE_DAILY_LIMIT ?? 3) || 3);
-  const normHandle = String(authorHandle || 'unknown').toLowerCase();
+  // 3. Parse explicit invocation or opt-out
+  const parsed = parseBotMention(mentionText, botHandle);
+  if (parsed.action === 'opt_out') {
+    if (authorId) await botStore.recordOptOut(authorId);
+    await botStore.recordReply({ platform: 'x', mentionId, parentId, authorId, mode: 'opt_out' });
+    return { status: 'opted_out', reason: 'user_opted_out' };
+  }
+  if (parsed.action !== 'compile') {
+    return { status: 'skipped', reason: 'not_explicit_invocation' };
+  }
+
+  // 4. Opt-out enforcement
+  if (authorId && (await botStore.isOptedOut(authorId))) {
+    return { status: 'skipped', reason: 'opted_out' };
+  }
+
+  // 5. Hard $5.00 X API spend cap check
+  const spend = await botStore.getXSpend();
+  if (spend.spentCents + X_API_COST_CENTS.replyWrite > xBudgetCents) {
+    return { status: 'skipped', reason: 'x_api_budget_exhausted', spentCents: spend.spentCents };
+  }
+
+  // 6. Per-user daily rate limit
   const dayKey = utcDayKey();
-  const handleUsed = await botStore.getHandleDailyCount(platform, normHandle, dayKey);
-  if (handleUsed >= handleLimit) {
-    return { status: 'skipped', reason: 'handle_daily_limit' };
+  if (authorId) {
+    const used = await botStore.getHandleCount('x', authorId, dayKey);
+    if (used >= handleDailyLimit) {
+      return { status: 'skipped', reason: 'user_daily_limit' };
+    }
   }
 
-  const parsedCmd = parseBotMention(mentionText, botHandle);
-  const modeKey = parsedCmd.mode === 'analyze'
-    ? 'analyze'
-    : `transform:${parsedCmd.instruction.toLowerCase().slice(0, 80)}`;
-  const baseUrl = String(env.PUBLIC_BASE_URL || 'https://dogmaticon.app').replace(/\/+$/, '');
-
-  // 3. Parent-post deduplication cache ($0 on repeat tags on viral threads!)
-  const cached = await botStore.getParentCache(platform, parentId, modeKey);
-  if (cached?.compactReply) {
-    const replyId = await postReply(cached.compactReply);
-    await botStore.recordReply({
-      platform,
-      mentionId,
-      parentId,
-      authorHandle: normHandle,
-      mode: parsedCmd.mode,
-      slug: cached.slug,
-      replyId,
-    });
-    await botStore.incrementHandleDailyCount(platform, normHandle, dayKey);
-    return { status: 'replied', cached: true, slug: cached.slug, replyText: cached.compactReply, replyId };
+  // 7. Determine source argument (prefer parent tweet; fall back to mention text minus command)
+  const fallbackText = String(mentionText || '')
+    .replace(new RegExp(`@${botHandle}\\b[:,]?\\s*(compile|examine|analyze)?`, 'gi'), '')
+    .trim();
+  const sourceText = String(parentText || '').trim() || fallbackText;
+  if (sourceText.length < 15) {
+    return { status: 'skipped', reason: 'source_too_short' };
   }
 
-  // 4. Global spend cap check
-  const budget = await checkAndReserveBudget({
-    store: budgetStore,
-    env: { ...env, IP_DAILY_LIMIT: 500 },
-    clientIp: `bot:${platform}:${normHandle}`,
-    action: parsedCmd.mode === 'transform' ? 'swap' : 'xray',
-    isByok: false,
-  });
-  if (!budget.allowed) {
-    return { status: 'skipped', reason: budget.code || 'budget_exceeded' };
-  }
+  // 8. Check parent-post deduplication cache before calling inference
+  const cacheKeyId = parentId || mentionId;
+  let replyText = null;
+  let cached = false;
 
-  // 5. Run Belief Compiler (ANALYZE or 1-shot TRANSFORM)
-  const result = await runDogmaticonChat(
-    {
-      message: String(parentText).trim(),
-      transformInstruction: parsedCmd.mode === 'transform' ? parsedCmd.instruction : '',
-      forceParse: true,
-    },
-    { llmComplete, jev, fetch: fetchImpl },
-  );
-
-  // 6. Persist public `/s/:slug` receipt
-  let slug = null;
-  let compactReply = '';
-  if (result.mode === 'transform' && result.transform) {
-    const title = `${result.ir?.title || 'Post'} → ${result.transform.targetLens}`.slice(0, 110);
-    slug = slugifyTitle(title);
-    const shareUrl = `${baseUrl}/s/${slug}`;
-    compactReply = formatTransformReply(result.transform, { shareUrl });
-    await recordStore.create({
-      slug,
-      kind: 'transform',
-      visibility: 'public',
-      title,
-      category: 'community',
-      payload: {
-        ir: result.ir,
-        worldviewMix: result.worldviewMix,
-        transform: result.transform,
-        compactReply,
-        modelUsed: result.model,
-      },
-    });
-  } else if (result.ir) {
-    const title = result.ir.title || 'Belief Analysis';
-    slug = slugifyTitle(title);
-    const shareUrl = `${baseUrl}/s/${slug}`;
-    compactReply = formatCompactBreakdown(result.ir, result.worldviewMix, { shareUrl });
-    await recordStore.create({
-      slug,
-      kind: 'belief',
-      visibility: 'public',
-      title,
-      category: 'community',
-      payload: {
-        ir: result.ir,
-        worldviewMix: result.worldviewMix,
-        compactReply,
-        modelUsed: result.model,
-      },
-    });
+  const hit = parentId ? await botStore.getParentCache('x', parentId, 'compile') : null;
+  if (hit?.compactReply) {
+    replyText = hit.compactReply;
+    cached = true;
   } else {
-    return { status: 'skipped', reason: 'empty_result' };
-  }
+    // Check global inference budget before calling LLM/Jev
+    if (budgetStore) {
+      const budget = await checkAndReserveBudget({
+        store: budgetStore,
+        env,
+        clientIp: `xbot:${authorId || mentionId}`,
+        action: 'xray',
+        isByok: false,
+      });
+      if (!budget.allowed) {
+        return { status: 'skipped', reason: 'inference_budget_reached' };
+      }
+    }
 
-  // 7. Cache + post reply + record idempotency
-  await botStore.setParentCache({ platform, parentId, modeKey, slug, compactReply });
-  const replyId = await postReply(compactReply);
-  await botStore.recordReply({
-    platform,
-    mentionId,
-    parentId,
-    authorHandle: normHandle,
-    mode: parsedCmd.mode,
-    slug,
-    replyId,
-  });
-  await botStore.incrementHandleDailyCount(platform, normHandle, dayKey);
-
-  return { status: 'replied', cached: false, slug, replyText: compactReply, replyId };
-}
-
-/**
- * Poll Bluesky (`ATProto`, $0 free API) notifications and reply to new `@dogmaticon` mentions.
- */
-export async function pollBlueskyMentions(deps) {
-  const { env = {}, fetchImpl = globalThis.fetch } = deps;
-  const identifier = String(env.BSKY_HANDLE || '').trim();
-  const password = String(env.BSKY_APP_PASSWORD || '').trim();
-  if (!identifier || !password) return { platform: 'bluesky', active: false, processed: 0 };
-
-  const pds = String(env.BSKY_PDS_URL || BSKY_PUBLIC_API).replace(/\/+$/, '');
-  const sessionRes = await fetchImpl(`${pds}/com.atproto.server.createSession`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier, password }),
-  });
-  if (!sessionRes.ok) return { platform: 'bluesky', active: true, error: `auth_http_${sessionRes.status}` };
-  const session = await sessionRes.json();
-  const authHeaders = {
-    Authorization: `Bearer ${session.accessJwt}`,
-    'Content-Type': 'application/json',
-  };
-
-  const notifRes = await fetchImpl(`${pds}/app.bsky.notification.listNotifications?limit=15`, {
-    headers: authHeaders,
-  });
-  if (!notifRes.ok) return { platform: 'bluesky', active: true, error: `notif_http_${notifRes.status}` };
-  const { notifications = [] } = await notifRes.json();
-
-  const mentions = notifications.filter(
-    (n) => (n.reason === 'mention' || n.reason === 'reply') && !n.isRead && n.record?.reply?.parent?.uri,
-  );
-
-  let processed = 0;
-  for (const n of mentions.slice(0, 5)) {
-    const parentUri = n.record.reply.parent.uri;
-    const rootRef = n.record.reply.root || n.record.reply.parent;
-    const parentRes = await fetchImpl(
-      `${pds}/app.bsky.feed.getPosts?uris=${encodeURIComponent(parentUri)}`,
-      { headers: authHeaders },
+    // Reuse existing Dogmaticon Belief IR compiler directly
+    const compiled = await runDogmaticonChat(
+      { message: sourceText, forceParse: true },
+      { llmComplete, jevClient },
     );
-    if (!parentRes.ok) continue;
-    const parentData = await parentRes.json();
-    const parentPost = parentData?.posts?.[0];
-    const parentText = parentPost?.record?.text || '';
-    if (!parentText) continue;
 
-    await handleBotMention(
-      {
-        platform: 'bluesky',
-        mentionId: n.uri,
-        parentId: parentUri,
-        parentText,
-        mentionText: n.record?.text || '',
-        authorHandle: n.author?.handle || n.author?.did || 'unknown',
-        botHandle: identifier.split('.')[0],
-      },
-      {
-        ...deps,
-        postReply: async (text) => {
-          const postRes = await fetchImpl(`${pds}/com.atproto.repo.createRecord`, {
-            method: 'POST',
-            headers: authHeaders,
-            body: JSON.stringify({
-              repo: session.did,
-              collection: 'app.bsky.feed.post',
-              record: {
-                $type: 'app.bsky.feed.post',
-                text: text.slice(0, 300),
-                createdAt: new Date().toISOString(),
-                reply: {
-                  root: { uri: rootRef.uri, cid: rootRef.cid },
-                  parent: { uri: n.uri, cid: n.cid },
-                },
-              },
-            }),
-          });
-          if (!postRes.ok) throw new Error(`Bluesky post failed (${postRes.status})`);
-          const posted = await postRes.json();
-          return posted.uri || null;
-        },
-      },
-    ).catch(() => null);
-    processed += 1;
+    replyText = formatXBotReply(compiled.ir, compiled.worldviewMix, { maxChars: 280 });
+    if (parentId) {
+      await botStore.setParentCache({
+        platform: 'x',
+        parentId: cacheKeyId,
+        modeKey: 'compile',
+        compactReply: replyText,
+      });
+    }
   }
 
-  return { platform: 'bluesky', active: true, processed };
+  // 9. Mode-aware dispatch (dry-run / manual-approval / approval-locked live)
+  if (modeInfo.effective === 'dry-run') {
+    await botStore.enqueueReply({
+      mentionId,
+      authorId,
+      parentTweetId: parentId || null,
+      status: 'dry_run',
+      replyText,
+      estXCents: X_API_COST_CENTS.replyWrite,
+    });
+    await botStore.recordReply({ platform: 'x', mentionId, parentId, authorId, mode: 'dry_run' });
+    return {
+      status: 'dry_run',
+      approvalBlocked: modeInfo.approvalBlocked,
+      cached,
+      replyText,
+    };
+  }
+
+  if (modeInfo.effective === 'manual-approval') {
+    await botStore.enqueueReply({
+      mentionId,
+      authorId,
+      parentTweetId: parentId || null,
+      status: 'pending_approval',
+      replyText,
+      estXCents: X_API_COST_CENTS.replyWrite,
+    });
+    await botStore.recordReply({ platform: 'x', mentionId, parentId, authorId, mode: 'pending_approval' });
+    return {
+      status: 'pending_approval',
+      cached,
+      replyText,
+    };
+  }
+
+  // Live mode (only reachable when X_BOT_MODE=live AND X_BOT_APPROVED=true)
+  const replyId = typeof postReply === 'function'
+    ? await postReply(replyText, mentionId)
+    : await postXReply({ replyText, inReplyToTweetId: mentionId, env });
+
+  await botStore.addXSpend({ cents: X_API_COST_CENTS.replyWrite, writes: 1 });
+  if (authorId) await botStore.incrementHandleCount('x', authorId, dayKey);
+  await botStore.enqueueReply({
+    mentionId,
+    authorId,
+    parentTweetId: parentId || null,
+    status: 'posted',
+    replyText,
+    estXCents: X_API_COST_CENTS.replyWrite,
+    postedReplyId: replyId,
+  });
+  await botStore.recordReply({ platform: 'x', mentionId, parentId, authorId, mode: 'live', replyId });
+
+  return {
+    status: 'replied',
+    cached,
+    replyId,
+    replyText,
+  };
 }
 
 /**
- * Poll X/Twitter API v2 mentions (`X_BOT_BEARER_TOKEN` + `X_BOT_USER_ID` + `X_BOT_ACCESS_TOKEN`).
+ * Incremental X mentions poller (minimal fields, no user profile or thread lookups).
+ * Safe no-op unless `X_BOT_USER_ID` and `X_BOT_BEARER_TOKEN` are configured.
  */
-export async function pollXMentions(deps) {
-  const { env = {}, botStore, fetchImpl = globalThis.fetch } = deps;
+export async function runScheduledBotPoll(env = {}, deps = {}) {
   const userId = String(env.X_BOT_USER_ID || '').trim();
   const bearer = String(env.X_BOT_BEARER_TOKEN || '').trim();
-  const writeToken = String(env.X_BOT_ACCESS_TOKEN || bearer).trim();
-  if (!userId || !bearer) return { platform: 'x', active: false, processed: 0 };
+  if (!userId || !bearer) {
+    return { ok: true, skipped: true, reason: 'x_bot_not_configured' };
+  }
+
+  const fetchImpl = deps.fetch || globalThis.fetch;
+  const botStore = deps.botStore || createMemoryBotStore();
+  const xBudgetCents = Math.max(1, Number(env.X_API_BUDGET_CENTS ?? DEFAULT_X_API_BUDGET_CENTS) || DEFAULT_X_API_BUDGET_CENTS);
+
+  // Stop polling immediately if hard $5 X API cap is reached
+  const spendBefore = await botStore.getXSpend();
+  if (spendBefore.spentCents >= xBudgetCents) {
+    return { ok: true, skipped: true, reason: 'x_api_budget_exhausted', spentCents: spendBefore.spentCents };
+  }
 
   const sinceId = await botStore.getCursor('x');
   const params = new URLSearchParams({
     max_results: '10',
-    'tweet.fields': 'author_id,referenced_tweets',
-    expansions: 'author_id,referenced_tweets.id',
+    'tweet.fields': 'referenced_tweets,author_id',
   });
   if (sinceId) params.set('since_id', sinceId);
 
-  const res = await fetchImpl(`${X_API_BASE}/users/${encodeURIComponent(userId)}/mentions?${params}`, {
+  const pollRes = await fetchImpl(`${X_API_BASE}/users/${encodeURIComponent(userId)}/mentions?${params.toString()}`, {
     headers: { Authorization: `Bearer ${bearer}` },
   });
-  if (!res.ok) return { platform: 'x', active: true, error: `mentions_http_${res.status}` };
-  const payload = await res.json();
-  const tweets = payload?.data || [];
-  if (!tweets.length) return { platform: 'x', active: true, processed: 0 };
+  await botStore.addXSpend({ cents: X_API_COST_CENTS.mentionPollRead, reads: 1 });
+  if (!pollRes.ok) {
+    return { ok: false, error: `X mentions poll failed (HTTP ${pollRes.status}).` };
+  }
 
-  const includedTweets = new Map((payload?.includes?.tweets || []).map((t) => [t.id, t]));
-  const includedUsers = new Map((payload?.includes?.users || []).map((u) => [u.id, u]));
+  const payload = await pollRes.json();
+  const mentions = Array.isArray(payload?.data) ? payload.data : [];
+  if (payload?.meta?.newest_id) {
+    await botStore.setCursor('x', String(payload.meta.newest_id));
+  }
+  if (!mentions.length) {
+    return { ok: true, processed: 0, results: [] };
+  }
 
-  let newestId = sinceId;
-  let processed = 0;
-  for (const t of tweets.slice(0, 5)) {
-    if (!newestId || BigInt(t.id) > BigInt(newestId)) newestId = t.id;
-    const parentRef = (t.referenced_tweets || []).find((r) => r.type === 'replied_to');
-    if (!parentRef) continue;
-    const parentTweet = includedTweets.get(parentRef.id);
-    if (!parentTweet?.text) continue;
-    const author = includedUsers.get(t.author_id);
+  const llmComplete = deps.llmComplete || createLlmCompleter({ fetch: fetchImpl, env });
+  const jevClient = deps.jevClient || (env.JEV_API_KEY ? createJevClient({ fetch: fetchImpl, env }) : null);
+  const botHandle = String(env.X_BOT_HANDLE || 'dogmaticon').trim();
 
-    await handleBotMention(
-      {
-        platform: 'x',
-        mentionId: t.id,
-        parentId: parentRef.id,
-        parentText: parentTweet.text,
-        mentionText: t.text,
-        authorHandle: author?.username || t.author_id || 'unknown',
-        botHandle: String(env.X_BOT_HANDLE || 'dogmaticon'),
-      },
-      {
-        ...deps,
-        postReply: async (text) => {
-          const postUrl = `${X_API_BASE}/tweets`;
-          const hasOAuth1 = Boolean(
-            env.X_API_KEY && env.X_API_SECRET && env.X_ACCESS_TOKEN && env.X_ACCESS_SECRET,
+  const results = [];
+  for (const m of mentions.reverse()) {
+    // Pre-filter before spending a parent-tweet read!
+    const parsed = parseBotMention(m.text || '', botHandle);
+    if (parsed.action === 'ignore') {
+      results.push({ mentionId: m.id, status: 'skipped', reason: 'not_explicit_invocation' });
+      continue;
+    }
+
+    let parentId = '';
+    let parentText = '';
+    if (parsed.action === 'compile') {
+      const ref = (m.referenced_tweets || []).find((r) => r.type === 'replied_to' || r.type === 'quoted');
+      if (ref?.id) {
+        parentId = String(ref.id);
+        const cachedParent = await botStore.getParentCache('x', parentId, 'compile');
+        if (!cachedParent) {
+          const pRes = await fetchImpl(
+            `${X_API_BASE}/tweets/${encodeURIComponent(parentId)}?tweet.fields=text,author_id`,
+            { headers: { Authorization: `Bearer ${bearer}` } },
           );
-          const authHeader = hasOAuth1
-            ? await buildOAuth1Header({
-                method: 'POST',
-                url: postUrl,
-                consumerKey: env.X_API_KEY,
-                consumerSecret: env.X_API_SECRET,
-                accessToken: env.X_ACCESS_TOKEN,
-                accessSecret: env.X_ACCESS_SECRET,
-              })
-            : `Bearer ${writeToken}`;
+          await botStore.addXSpend({ cents: X_API_COST_CENTS.parentTweetRead, reads: 1 });
+          if (pRes.ok) {
+            const pData = await pRes.json();
+            parentText = String(pData?.data?.text || '');
+          }
+        }
+      }
+    }
 
-          const postRes = await fetchImpl(postUrl, {
-            method: 'POST',
-            headers: {
-              Authorization: authHeader,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              text: text.slice(0, 280),
-              reply: { in_reply_to_tweet_id: t.id },
-            }),
-          });
-          if (!postRes.ok) throw new Error(`X reply failed (${postRes.status})`);
-          const posted = await postRes.json();
-          return posted?.data?.id || null;
-        },
+    const r = await handleBotMention(
+      {
+        mentionId: String(m.id),
+        parentId,
+        parentText,
+        mentionText: String(m.text || ''),
+        authorId: String(m.author_id || ''),
       },
-    ).catch(() => null);
-    processed += 1;
+      {
+        env,
+        botStore,
+        budgetStore: deps.budgetStore,
+        llmComplete,
+        jevClient,
+        postReply: deps.postReply,
+      },
+    );
+    results.push({ mentionId: m.id, ...r });
   }
 
-  if (newestId && newestId !== sinceId) {
-    await botStore.setCursor('x', newestId);
-  }
-  return { platform: 'x', active: true, processed };
-}
-
-/**
- * Cloudflare Worker `scheduled()` entrypoint (runs every 2 minutes via `wrangler.jsonc` cron).
- */
-export async function runScheduledBotPoll(env, { budgetStore, recordStore, botStore, fetchImpl = globalThis.fetch } = {}) {
-  const hasBsky = Boolean(env?.BSKY_HANDLE && env?.BSKY_APP_PASSWORD);
-  const hasX = Boolean(env?.X_BOT_USER_ID && env?.X_BOT_BEARER_TOKEN);
-  if (!hasBsky && !hasX) {
-    return { active: false, results: [] };
-  }
-
-  const llmComplete = createLlmCompleter({ env, fetch: fetchImpl });
-  const jev = createJevClient({ env, fetch: fetchImpl });
-  const deps = { env, budgetStore, recordStore, botStore, llmComplete, jev, fetchImpl };
-
-  const results = await Promise.all([
-    hasBsky ? pollBlueskyMentions(deps) : Promise.resolve({ platform: 'bluesky', active: false, processed: 0 }),
-    hasX ? pollXMentions(deps) : Promise.resolve({ platform: 'x', active: false, processed: 0 }),
-  ]);
-
-  return { active: true, results };
+  return { ok: true, processed: results.length, results };
 }
