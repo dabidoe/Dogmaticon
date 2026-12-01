@@ -631,13 +631,13 @@ export default function App() {
               </div>
             </section>
 
-            {/* 02 / CORE EXAMPLES: "SEE THE HIDDEN PREMISE" */}
+            {/* 02A / CORE EXAMPLES: TEXT -> VALUES + OPERATORS -> WORLDVIEW FIT */}
             <section className="border-b border-[#e4e4e7] py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <div className="font-mono text-[11px] text-[#71717a]">02A / CORE EXAMPLES</div>
                   <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    See the hidden premise
+                    Text → Value vector + Operators → Worldview fit
                   </h2>
                 </div>
                 <a
@@ -645,92 +645,135 @@ export default function App() {
                   onClick={navLinkClick('/cases?filter=core')}
                   className="font-mono text-xs text-[#0044cc] hover:underline"
                 >
-                  View core archive →
+                  All core cases →
                 </a>
               </div>
 
               <div className="mt-6 grid gap-6 lg:grid-cols-3">
-                {CORE_CASES.map((c) => {
-                  const hiddenAxiom =
-                    c.ir.axioms.find((a) => a.provenance === 'reconstructed_assumption') || c.ir.axioms[0];
-                  return (
-                    <article key={c.slug} className="flex flex-col border border-[#e4e4e7] bg-white">
-                      <a
-                        href={`/s/${c.slug}`}
-                        onClick={navLinkClick(`/s/${c.slug}`)}
-                        className="block border-b border-[#e4e4e7] bg-white p-3"
-                      >
-                        <img
-                          src={c.plateImage}
-                          alt={c.plateCaption}
-                          className="aspect-[3/2] w-full bg-white object-contain"
-                        />
-                        <div className="mt-2 font-mono text-[10px] text-[#71717a]">{c.plateCaption}</div>
-                      </a>
+                {CORE_CASES.map((c) => (
+                  <article key={c.slug} className="flex flex-col border border-[#e4e4e7] bg-white">
+                    <a
+                      href={`/s/${c.slug}`}
+                      onClick={navLinkClick(`/s/${c.slug}`)}
+                      className="block border-b border-[#e4e4e7] bg-white p-3"
+                    >
+                      <img
+                        src={c.plateImage}
+                        alt={c.plateCaption}
+                        className="aspect-[3/2] w-full bg-white object-contain"
+                      />
+                      <div className="mt-2 font-mono text-[10px] text-[#71717a]">{c.plateCaption}</div>
+                    </a>
 
-                      <div className="flex flex-1 flex-col justify-between p-4">
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div className="space-y-4">
+                        {/* 1. INPUT QUOTE */}
                         <div>
-                          <a
-                            href={`/s/${c.slug}`}
-                            onClick={navLinkClick(`/s/${c.slug}`)}
-                            className="group block"
-                          >
-                            <h3 className="text-base font-semibold leading-snug text-[#0a0a0a] group-hover:text-[#0044cc]">
-                              {c.headline}
-                            </h3>
-                          </a>
-                          <blockquote className="mt-2 border-l-2 border-[#0a0a0a] pl-3 text-xs leading-relaxed text-[#0a0a0a]">
+                          <div className="font-mono text-[10px] uppercase text-[#71717a]">Input text</div>
+                          <blockquote className="mt-1 border-l-2 border-[#0a0a0a] pl-3 text-xs leading-relaxed text-[#0a0a0a]">
                             “{c.sourceText}”
                           </blockquote>
+                        </div>
 
-                          {/* Quantified Worldview Fit */}
-                          <div className="mt-3 flex flex-wrap gap-1 font-mono text-[10px]">
-                            {c.worldviewMix.matches.map((m) => (
+                        {/* 2. EXTRACTED VALUES (from 18 canonical values) */}
+                        <div>
+                          <div className="font-mono text-[10px] uppercase text-[#71717a]">
+                            Extracted values (18-coord vector)
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap gap-1 font-mono text-[10px]">
+                            {c.ir.values.map((v) => (
                               <a
-                                key={m.id}
-                                href={`/method#wv-${m.id}`}
-                                onClick={navLinkClick(`/method#wv-${m.id}`)}
-                                className="border border-[#e4e4e7] bg-[#f4f4f5] px-1.5 py-0.5 text-[#0a0a0a] hover:border-[#0044cc] hover:text-[#0044cc]"
+                                key={v.key}
+                                href={`/method#val-${v.key}`}
+                                onClick={navLinkClick(`/method#val-${v.key}`)}
+                                className={`px-1.5 py-0.5 ${
+                                  v.polarity === 'promote'
+                                    ? 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                                    : 'bg-red-50 text-red-900 hover:bg-red-100'
+                                }`}
                               >
-                                {m.percent}% {m.name}
+                                {v.polarity === 'promote' ? '+' : '−'}
+                                {v.weight.toFixed(2)} {v.key}
                               </a>
                             ))}
                           </div>
-
-                          {hiddenAxiom && (
-                            <div className="mt-3 bg-[#f4f4f5] p-2.5 text-xs">
-                              <span className="font-mono text-[10px] uppercase text-[#71717a]">
-                                Hidden premise:
-                              </span>
-                              <p className="mt-0.5 text-[#0a0a0a]">{hiddenAxiom.claim}</p>
-                            </div>
-                          )}
                         </div>
 
-                        <div className="mt-4 flex items-center justify-between border-t border-[#e4e4e7] pt-3">
-                          <span className="text-[11px] italic text-[#3f3f46]">“{c.ir.verdict}”</span>
-                          <a
-                            href={`/s/${c.slug}`}
-                            onClick={navLinkClick(`/s/${c.slug}`)}
-                            className="shrink-0 font-mono text-xs text-[#0044cc] hover:underline"
-                          >
-                            Inspect →
-                          </a>
+                        {/* 3. COGNITIVE OPERATORS (from 12 operators) */}
+                        <div>
+                          <div className="font-mono text-[10px] uppercase text-[#71717a]">
+                            Cognitive operators (12-op taxonomy)
+                          </div>
+                          <div className="mt-1.5 space-y-1">
+                            {c.ir.operators.map((op) => (
+                              <div key={`${c.slug}-${op.op}`} className="flex items-baseline gap-1.5 text-[11px]">
+                                <a
+                                  href={`/method#op-${op.op}`}
+                                  onClick={navLinkClick(`/method#op-${op.op}`)}
+                                  className="shrink-0 bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[10px] text-white hover:bg-[#0044cc]"
+                                >
+                                  {op.op}
+                                </a>
+                                <span className="truncate text-[#3f3f46]">{op.target}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 4. COMPUTED WORLDVIEW FIT (from 13 worldview models) */}
+                        <div className="border-t border-[#e4e4e7] pt-3">
+                          <div className="font-mono text-[10px] uppercase text-[#71717a]">
+                            Computed worldview fit
+                          </div>
+                          <div className="mt-1.5 space-y-1.5">
+                            {c.worldviewMix.matches.map((m) => (
+                              <div key={m.id} className="text-xs">
+                                <div className="flex items-baseline justify-between">
+                                  <a
+                                    href={`/method#wv-${m.id}`}
+                                    onClick={navLinkClick(`/method#wv-${m.id}`)}
+                                    className="font-medium text-[#0a0a0a] hover:text-[#0044cc]"
+                                  >
+                                    {m.name}
+                                  </a>
+                                  <span className="font-mono text-[11px] font-semibold text-[#0a0a0a]">
+                                    {m.percent}%
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 h-1 w-full bg-[#e4e4e7]">
+                                  <div
+                                    className="h-full bg-[#0a0a0a]"
+                                    style={{ width: `${Math.min(100, Math.round(m.rawScore * 100))}%` }}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    </article>
-                  );
-                })}
+
+                      <div className="mt-4 flex items-center justify-end border-t border-[#e4e4e7] pt-3">
+                        <a
+                          href={`/s/${c.slug}`}
+                          onClick={navLinkClick(`/s/${c.slug}`)}
+                          className="font-mono text-xs text-[#0044cc] hover:underline"
+                        >
+                          Inspect full IR →
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </div>
             </section>
 
-            {/* 02B / CROSS-POLLINATION EXAMPLES: "SAME MACHINERY. STRANGE DESTINATION." */}
+            {/* 02B / CROSS-POLLINATION: HOLD OPERATORS CONSTANT, SWAP THE VALUE VECTOR */}
             <section className="border-b border-[#e4e4e7] py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <div className="font-mono text-[11px] text-[#0044cc]">02B / CROSS-POLLINATION</div>
                   <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    Same machinery. Strange destination.
+                    Keep the operators. Swap the worldview vector.
                   </h2>
                 </div>
                 <a
@@ -738,7 +781,7 @@ export default function App() {
                   onClick={navLinkClick('/cases?filter=cross-pollination')}
                   className="font-mono text-xs text-[#0044cc] hover:underline"
                 >
-                  View cross-pollinations →
+                  All cross-pollinations →
                 </a>
               </div>
 
@@ -755,26 +798,13 @@ export default function App() {
                         alt={c.plateCaption}
                         className="aspect-[3/2] w-full bg-white object-contain"
                       />
-                      <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#71717a]">
-                        <span>{c.plateCaption}</span>
-                        <span className="text-[#0044cc]">{c.premiseFrom} → {c.premiseTo}</span>
-                      </div>
+                      <div className="mt-2 font-mono text-[10px] text-[#71717a]">{c.plateCaption}</div>
                     </a>
 
                     <div className="flex flex-1 flex-col justify-between p-4">
-                      <div>
-                        <a
-                          href={`/s/${c.slug}`}
-                          onClick={navLinkClick(`/s/${c.slug}`)}
-                          className="group block"
-                        >
-                          <h3 className="text-base font-semibold leading-snug text-[#0a0a0a] group-hover:text-[#0044cc]">
-                            {c.headline}
-                          </h3>
-                        </a>
-
-                        {/* Quantified Worldview Fit (including e.g. 27% Libertarian) */}
-                        <div className="mt-2.5 flex flex-wrap gap-1 font-mono text-[10px]">
+                      <div className="space-y-3.5">
+                        {/* Original Fit + Kept Operators */}
+                        <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
                           {c.worldviewMix.matches.map((m) => (
                             <a
                               key={m.id}
@@ -787,20 +817,37 @@ export default function App() {
                           ))}
                         </div>
 
-                        <div className="mt-3 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+                          <span className="text-[#71717a]">Kept ops:</span>
+                          {c.ir.operators.map((op) => (
+                            <a
+                              key={`${c.slug}-${op.op}`}
+                              href={`/method#op-${op.op}`}
+                              onClick={navLinkClick(`/method#op-${op.op}`)}
+                              className="bg-[#0a0a0a] px-1.5 py-0.5 text-white hover:bg-[#0044cc]"
+                            >
+                              {op.op}
+                            </a>
+                          ))}
+                        </div>
+
+                        {/* Original -> Swapped */}
+                        <div className="space-y-2 text-xs">
                           <div className="border-l-2 border-[#e4e4e7] pl-2.5 text-[#3f3f46]">
-                            <span className="font-mono text-[10px] uppercase text-[#71717a]">Original: </span>
-                            “{c.sourceText}”
+                            <div className="font-mono text-[10px] uppercase text-[#71717a]">Original</div>
+                            <p className="mt-0.5 leading-relaxed">“{c.sourceText}”</p>
                           </div>
                           <div className="border-l-2 border-[#0044cc] bg-[#f4f4f5] py-2 pl-2.5 pr-2 text-[#0a0a0a]">
-                            <span className="font-mono text-[10px] uppercase text-[#0044cc]">Swapped: </span>
-                            “{c.transform.transformedText}”
+                            <div className="font-mono text-[10px] uppercase text-[#0044cc]">
+                              Swapped → {c.transform.targetLens}
+                            </div>
+                            <p className="mt-0.5 leading-relaxed">“{c.transform.transformedText}”</p>
                           </div>
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-[#e4e4e7] pt-3">
-                        <span className="text-[11px] font-medium italic text-[#0a0a0a]">“{c.ir.verdict}”</span>
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#e4e4e7] pt-3">
+                        <span className="text-[11px] italic text-[#3f3f46]">“{c.ir.verdict}”</span>
                         <a
                           href={`/s/${c.slug}`}
                           onClick={navLinkClick(`/s/${c.slug}`)}
