@@ -652,6 +652,17 @@ export default function App() {
               <div className="mt-6 grid gap-6 lg:grid-cols-3">
                 {CORE_CASES.map((c) => (
                   <article key={c.slug} className="flex flex-col border border-[#e4e4e7] bg-white">
+                    {/* 1. QUOTE ABOVE IMAGE IN BOLD */}
+                    <a
+                      href={`/s/${c.slug}`}
+                      onClick={navLinkClick(`/s/${c.slug}`)}
+                      className="block border-b border-[#e4e4e7] bg-[#f4f4f5] p-4 hover:bg-[#ececef]"
+                    >
+                      <blockquote className="text-sm font-bold leading-snug text-[#0a0a0a]">
+                        “{c.sourceText}”
+                      </blockquote>
+                    </a>
+
                     <a
                       href={`/s/${c.slug}`}
                       onClick={navLinkClick(`/s/${c.slug}`)}
@@ -667,14 +678,6 @@ export default function App() {
 
                     <div className="flex flex-1 flex-col justify-between p-4">
                       <div className="space-y-4">
-                        {/* 1. INPUT QUOTE */}
-                        <div>
-                          <div className="font-mono text-[10px] uppercase text-[#71717a]">Input text</div>
-                          <blockquote className="mt-1 border-l-2 border-[#0a0a0a] pl-3 text-xs leading-relaxed text-[#0a0a0a]">
-                            “{c.sourceText}”
-                          </blockquote>
-                        </div>
-
                         {/* 2. EXTRACTED VALUES (from 18 canonical values) */}
                         <div>
                           <div className="font-mono text-[10px] uppercase text-[#71717a]">
@@ -788,6 +791,17 @@ export default function App() {
               <div className="mt-6 grid gap-6 lg:grid-cols-3">
                 {CROSS_POLLINATION_CASES.map((c) => (
                   <article key={c.slug} className="flex flex-col border border-[#0a0a0a] bg-white">
+                    {/* QUOTE ABOVE IMAGE IN BOLD */}
+                    <a
+                      href={`/s/${c.slug}`}
+                      onClick={navLinkClick(`/s/${c.slug}`)}
+                      className="block border-b border-[#e4e4e7] bg-[#f4f4f5] p-4 hover:bg-[#ececef]"
+                    >
+                      <blockquote className="text-sm font-bold leading-snug text-[#0a0a0a]">
+                        “{c.sourceText}”
+                      </blockquote>
+                    </a>
+
                     <a
                       href={`/s/${c.slug}`}
                       onClick={navLinkClick(`/s/${c.slug}`)}
@@ -831,18 +845,12 @@ export default function App() {
                           ))}
                         </div>
 
-                        {/* Original -> Swapped */}
-                        <div className="space-y-2 text-xs">
-                          <div className="border-l-2 border-[#e4e4e7] pl-2.5 text-[#3f3f46]">
-                            <div className="font-mono text-[10px] uppercase text-[#71717a]">Original</div>
-                            <p className="mt-0.5 leading-relaxed">“{c.sourceText}”</p>
+                        {/* Swapped Output */}
+                        <div className="border-l-2 border-[#0044cc] bg-[#f4f4f5] py-2 pl-2.5 pr-2 text-xs text-[#0a0a0a]">
+                          <div className="font-mono text-[10px] uppercase text-[#0044cc]">
+                            Swapped → {c.transform.targetLens}
                           </div>
-                          <div className="border-l-2 border-[#0044cc] bg-[#f4f4f5] py-2 pl-2.5 pr-2 text-[#0a0a0a]">
-                            <div className="font-mono text-[10px] uppercase text-[#0044cc]">
-                              Swapped → {c.transform.targetLens}
-                            </div>
-                            <p className="mt-0.5 leading-relaxed">“{c.transform.transformedText}”</p>
-                          </div>
+                          <p className="mt-0.5 leading-relaxed">“{c.transform.transformedText}”</p>
                         </div>
                       </div>
 
