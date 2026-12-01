@@ -321,10 +321,10 @@ export default function App() {
           <div className="mx-auto w-full max-w-6xl">
             {/* 01 / HERO: SWISS DOGMA DEFINITION + WORKBENCH ABOVE THE FOLD */}
             <section className="grid items-start gap-10 border-b border-[#0a0a0a] py-10 sm:py-14 lg:grid-cols-12">
-              {/* Left: Typographic Definition Specimen */}
+              {/* Left: Brand Identity + Typographic Definition Specimen */}
               <div className="lg:col-span-5">
-                <div className="font-mono text-[11px] text-[#71717a]">
-                  01 / OPEN-SOURCE BELIEF COMPILER
+                <div className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#0044cc]">
+                  Compile your convictions.
                 </div>
 
                 <div className="mt-4 border-l-2 border-[#0a0a0a] pl-5">
@@ -346,7 +346,7 @@ export default function App() {
                   Find the assumptions inside an argument. Change one. See what survives.
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-[#3f3f46]">
-                  Dogmaticon quantifies opinions into explicit, inspectable coordinates—never LLM-invented percentages—then lets you swap a single premise while holding the reasoning moves constant.
+                  An open-source belief compiler: models extract candidate premises, value coordinates, and cognitive operators into a typed Belief IR, then deterministic vector math computes relative worldview affinity—never probabilities of identity.
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs">
@@ -770,13 +770,13 @@ export default function App() {
               </div>
             </section>
 
-            {/* 02B / CROSS-POLLINATION: HOLD OPERATORS CONSTANT, SWAP THE VALUE VECTOR */}
+            {/* 02B / CROSS-POLLINATION: COUNTERFACTUAL PREMISE & WORLDVIEW SUBSTITUTION */}
             <section className="border-b border-[#e4e4e7] py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <div className="font-mono text-[11px] text-[#0044cc]">02B / CROSS-POLLINATION</div>
+                  <div className="font-mono text-[11px] text-[#0044cc]">02B / COUNTERFACTUAL COMPILATION</div>
                   <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    Keep the operators. Swap the worldview vector.
+                    Preserve the operators. Substitute a premise or worldview.
                   </h2>
                 </div>
                 <a
@@ -989,13 +989,13 @@ export default function App() {
               )}
             </section>
 
-            {/* 04 / ARCHITECTURE & AUDITED BENCHMARK (COMPACT CREDIBILITY STRIP) */}
+            {/* 04 / ARCHITECTURE & PRELIMINARY EVALUATION (COMPACT CREDIBILITY STRIP) */}
             <section className="py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <div className="font-mono text-[11px] text-[#71717a]">04 / METHOD &amp; BENCHMARK</div>
+                  <div className="font-mono text-[11px] text-[#71717a]">04 / METHOD &amp; PRELIMINARY EVALUATION</div>
                   <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    Deterministic math, audited on 44 passages
+                    Model-extracted signals, deterministic affinity math (44-passage evaluation)
                   </h2>
                 </div>
                 <a

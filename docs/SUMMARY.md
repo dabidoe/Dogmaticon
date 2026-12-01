@@ -1,6 +1,7 @@
 # Table of contents
 
 * [Dogmaticon Overview](overview.md)
+* [Brand & Bot Voice Specification](brand-and-voice.md)
 * [Belief IR & Empirical Worldview Calibration](belief-ir.md)
 * [Jev System One, Meta Muse, Costs & X Bot](jev-and-bot.md)
 * [Deterministic Worldview Scoring & Verification](spectrum-rubric.md)

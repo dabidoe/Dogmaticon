@@ -145,17 +145,21 @@ export function MethodView({
             <li><strong className="text-[#0a0a0a]">Abstention floor:</strong> any worldview scoring below <code className="font-mono text-[#0a0a0a]">{SCORING_CONFIG.abstentionFloor}</code> is dropped so neutral text (like a grocery list or weather report) abstains instead of inflating to 100%.</li>
             <li><strong className="text-[#0a0a0a]">Honest bars:</strong> In “Why this match?”, bar widths show <em>absolute fit</em> (<code className="font-mono">rawScore</code>), while percentages show relative share among the top matches. You can click any value pill to exclude it and recompute locally.</li>
           </ul>
+          <div className="mt-4 border-l-2 border-[#0a0a0a] bg-[#f4f4f5] p-3.5 text-xs leading-relaxed text-[#3f3f46]">
+            <strong className="font-mono uppercase text-[#0a0a0a]">Methodological scope:</strong>{' '}
+            Signal extraction (value coordinates, cognitive operators, reconstructed axioms) is performed by probabilistic language models; only the downstream cosine/overlap fit and Unicode span checks are deterministic. Deterministic scoring does not eliminate interpretive subjectivity upstream. Worldview affinity percentages are <em>relative similarity measures</em>—not probabilities of ideological membership or psychological assessments of an author.
+          </div>
         </section>
 
-        {/* 3. Audited Benchmark */}
+        {/* 3. Preliminary Empirical Evaluation */}
         <section id="benchmark" className="scroll-mt-20 border-t border-[#e4e4e7] pt-8">
-          <div className="font-mono text-[11px] text-[#71717a]">03 / EVALUATION</div>
+          <div className="font-mono text-[11px] text-[#71717a]">03 / PRELIMINARY EMPIRICAL EVALUATION</div>
           <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-            Audited Benchmark (jev-1.14.0)
+            Preliminary Evaluation (jev-1.14.0)
           </h2>
           <p className="mt-2 text-[#3f3f46]">
-            Worldview vectors are calibrated against 44 verbatim primary-source and negative-control passages (
-            <code className="bg-[#f4f4f5] px-1 py-0.5 font-mono text-xs text-[#0a0a0a]">web/tests/eval-worldviews.mjs</code>), split strictly into calibration and held-out sets:
+            Worldview vectors are calibrated and evaluated on a preliminary corpus of 44 verbatim primary-source and negative-control passages (
+            <code className="bg-[#f4f4f5] px-1 py-0.5 font-mono text-xs text-[#0a0a0a]">web/tests/eval-worldviews.mjs</code>), split into calibration and held-out sets. Treat these numbers as an initial empirical check rather than proof of general validity:
           </p>
           <div className="mt-4 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-4">
             <div className="bg-white p-4">

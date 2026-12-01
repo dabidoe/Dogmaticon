@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, Globe, Lock } from 'lucide-react';
 import { scoreWorldviewMix } from '../../shared/beliefIr.js';
+import { formatStructuredAnalysisCard } from '../../shared/voice.js';
 import type { BeliefIr, TransformResult, WorldviewMix } from '../lib/types';
 import type { SpanPair } from '../content/cases';
 
@@ -124,6 +125,7 @@ export function ArgumentSpread({
   const [showJson, setShowJson] = useState(false);
   const [excludedKeys, setExcludedKeys] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
+  const [copiedCard, setCopiedCard] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const [togglingVis, setTogglingVis] = useState(false);
 
@@ -180,6 +182,22 @@ export function ArgumentSpread({
     }
   };
 
+  const handleCopyStructuredCard = async () => {
+    if (!ir) return;
+    setCopyError(null);
+    const shareUrl = slug && visibility === 'public'
+      ? `${window.location.origin}/s/${slug}`
+      : null;
+    const cardText = formatStructuredAnalysisCard(ir, liveMix, { shareUrl });
+    try {
+      await navigator.clipboard.writeText(cardText);
+      setCopiedCard(true);
+      setTimeout(() => setCopiedCard(false), 1800);
+    } catch {
+      setCopyError('Clipboard unavailable — open Inspect JSON to copy.');
+    }
+  };
+
   const handleToggleVis = async () => {
     if (!onToggleVisibility) return;
     setTogglingVis(true);
@@ -233,6 +251,16 @@ export function ArgumentSpread({
                 className="rounded-none border border-[#e4e4e7] bg-white px-2.5 py-1 text-xs font-medium text-[#0a0a0a] hover:border-[#0a0a0a] disabled:opacity-50"
               >
                 {visibility === 'public' ? 'Make private' : 'Publish receipt'}
+              </button>
+            )}
+            {ir && (
+              <button
+                type="button"
+                onClick={handleCopyStructuredCard}
+                className="inline-flex items-center gap-1 rounded-none border border-[#0a0a0a] bg-white px-2.5 py-1 font-mono text-[11px] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white"
+              >
+                {copiedCard ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+                {copiedCard ? 'Copied IR card' : 'Copy IR card'}
               </button>
             )}
             {compactReply && (

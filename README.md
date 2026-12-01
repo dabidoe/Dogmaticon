@@ -1,10 +1,10 @@
 # DOGMATICON
 
-**What if belief systems were programmable?**
+**Compile your convictions.**
 
-Dogmaticon is an open-source experimental framework for representing, analyzing, and transforming human reasoning. Think of it as a **compiler playground for human belief**.
+Dogmaticon is an open-source belief compiler: a computational instrument for examining the architecture of arguments, identifying their normative assumptions, and experimenting with alternative premises.
 
-The website is the interactive demonstration. The underlying **Belief Intermediate Representation (IR)**, editable worldview models, and formal graph engine are the project.
+Find the assumptions inside an argument. Change one. See what survives.
 
 ## How It Works
 
