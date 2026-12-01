@@ -36,34 +36,33 @@ export function CasesView({
     : EDITORIAL_CASES.filter((c) => c.category === filter);
 
   return (
-    <div className="mx-auto w-full max-w-6xl py-10">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#0a0a0a] pb-6">
+    <div className="mx-auto w-full max-w-5xl py-10">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e4e4e7] pb-6">
         <div>
-          <div className="font-mono text-[11px] text-[#71717a]">WORKED ARCHIVE</div>
-          <h1 className="mt-1.5 text-3xl font-semibold tracking-[-0.025em] text-[#0a0a0a] sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-[-0.025em] text-[#0a0a0a] sm:text-4xl">
             Cases
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#3f3f46]">
-            Core decompositions expose the hidden premise inside everyday claims. Cross-pollinations hold the same reasoning machinery constant and transplant it into an unexpected worldview.
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#52525b]">
+            Core examples expose the hidden premise inside everyday claims. Premise swaps hold the same reasoning structure constant and transplant it into another worldview.
           </p>
         </div>
 
-        <div className="flex items-center border border-[#0a0a0a] bg-white">
+        <div className="flex items-center gap-1 rounded-sm border border-[#e4e4e7] bg-white p-0.5">
           {(
             [
               { id: 'all', label: `All (${EDITORIAL_CASES.length})` },
               { id: 'core', label: 'Core' },
-              { id: 'cross-pollination', label: 'Cross-Pollination' },
+              { id: 'cross-pollination', label: 'Premise swaps' },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => applyFilter(tab.id)}
-              className={`px-3 py-1.5 font-mono text-xs transition ${
+              className={`rounded-xs px-3 py-1.5 text-xs font-medium transition ${
                 filter === tab.id
                   ? 'bg-[#0a0a0a] text-white'
-                  : 'text-[#3f3f46] hover:bg-[#f4f4f5]'
+                  : 'text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#0a0a0a]'
               }`}
             >
               {tab.label}

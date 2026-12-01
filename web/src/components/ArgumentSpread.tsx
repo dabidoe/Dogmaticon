@@ -491,9 +491,9 @@ export function ArgumentSpread({
             <div className="mt-4 grid gap-6 border-t border-[#e4e4e7] pt-4 md:grid-cols-12">
               {/* Left: Worldview Alignment Bars (honest about relative share vs raw fit) */}
               <div className="md:col-span-6">
-                <div className="mb-2 flex items-center justify-between text-[11px] text-[#71717a]">
-                  <span className="font-mono uppercase tracking-wider">Suggested Worldview Fits</span>
-                  <span className="font-mono">
+                <div className="mb-2 flex items-center justify-between text-xs text-[#71717a]">
+                  <span className="font-medium text-[#3f3f46]">Suggested worldview fits</span>
+                  <span className="tabular-nums">
                     {liveMix?.signalEngine ? `Signals: ${liveMix.signalEngine}` : '85% values · 15% moves'}
                   </span>
                 </div>
@@ -540,8 +540,8 @@ export function ArgumentSpread({
 
               {/* Right: Interactive Value Signals (toggle any disputed signal to recompute locally!) */}
               <div className="md:col-span-6">
-                <div className="mb-2 flex items-center justify-between text-[11px] text-[#71717a]">
-                  <span className="font-mono uppercase tracking-wider">Value Signals (click to exclude)</span>
+                <div className="mb-2 flex items-center justify-between text-xs text-[#71717a]">
+                  <span className="font-medium text-[#3f3f46]">Value signals (click to exclude)</span>
                   {excludedKeys.length > 0 && (
                     <button
                       type="button"
@@ -560,12 +560,12 @@ export function ArgumentSpread({
                         key={v.key}
                         type="button"
                         onClick={() => toggleExcluded(v.key)}
-                        className={`inline-flex items-center gap-1 rounded-none border px-2 py-0.5 text-xs transition ${
+                        className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs transition ${
                           excluded
                             ? 'border-[#e4e4e7] bg-transparent text-[#a1a1aa] line-through'
                             : v.polarity === 'promote'
-                              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 hover:border-emerald-500'
-                              : 'border-rose-200 bg-rose-50/70 text-rose-950 hover:border-rose-500'
+                              ? 'border-[#d4d4d8] bg-[#f4f4f5] text-[#0a0a0a] hover:border-[#0a0a0a]'
+                              : 'border-[#e4e4e7] bg-white text-[#52525b] hover:border-[#0a0a0a] hover:text-[#0a0a0a]'
                         }`}
                         aria-pressed={!excluded}
                         title="Click to toggle this signal and recompute fit locally"

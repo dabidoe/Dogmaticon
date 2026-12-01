@@ -3,11 +3,11 @@ import { CANONICAL_VALUE_MAP } from '../../shared/worldviews.js';
 import type { BeliefAxiom, BeliefIr, VerifiedSpan, XrayAnalysis } from '../lib/types';
 import { AnalysisTerm } from './AnalysisTerm';
 
-const heading = 'font-mono text-[11px] font-medium uppercase tracking-widest text-[#71717a]';
+const heading = 'text-xs font-semibold text-[#52525b]';
 const evidenceTiers = {
-  verbatim: { label: 'Verbatim', definition: 'A source excerpt supports this premise.', color: 'bg-emerald-100 text-emerald-950' },
-  explicit: { label: 'Explicit', definition: 'A premise stated in the passage and presented here in paraphrase.', color: 'bg-blue-100 text-blue-950' },
-  inferred: { label: 'Inferred', definition: 'An unstated premise reconstructed from the argument.', color: 'bg-amber-100 text-amber-950' },
+  verbatim: { label: 'Verbatim', definition: 'A source excerpt supports this premise.', color: 'border border-[#d4d4d8] bg-[#f4f4f5] text-[#0a0a0a]' },
+  explicit: { label: 'Explicit', definition: 'A premise stated in the passage and presented here in paraphrase.', color: 'border border-[#e4e4e7] bg-white text-[#3f3f46]' },
+  inferred: { label: 'Inferred', definition: 'An unstated premise reconstructed from the argument.', color: 'border border-[#e4e4e7] bg-[#fafafa] text-[#71717a]' },
 };
 
 export function sourceExcerpt(source: string[], span?: VerifiedSpan | null) {
