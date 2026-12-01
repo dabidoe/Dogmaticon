@@ -15,11 +15,10 @@
   "vars": {
     "JEV_MODEL": "jev-1.14.0",
     "MUSE_TEXT_MODEL": "muse-ember-1.0",
-    "GLOBAL_DAILY_BUDGET_CENTS": "200",
-    "GLOBAL_MONTHLY_BUDGET_CENTS": "1500",
-    "IP_DAILY_LIMIT": "5",
     "ANON_FREE_LIMIT": "3",
-    "USER_DAILY_LIMIT": "20",
+    "USER_DAILY_LIMIT": "10",
+    "FIREBASE_PROJECT_ID": "dogmaticon-app",
+    "ADMIN_EMAILS": "davebaereastridge@gmail.com",
     "BOT_HANDLE_DAILY_LIMIT": "3",
     "PUBLIC_BASE_URL": "https://dogmaticon.davebaereastridge.workers.dev"
   },

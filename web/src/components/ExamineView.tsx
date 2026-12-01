@@ -115,6 +115,7 @@ export function ExamineView({
   const [loginPrompt, setLoginPrompt] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const askInputRef = useRef<HTMLInputElement | null>(null);
 
   // Persist workspace & draft in sessionStorage so opening Method never wipes work
   useEffect(() => {
@@ -504,6 +505,7 @@ export function ExamineView({
       {ws.ir && (
         <div className="mt-10 space-y-8">
           <ArgumentSpread
+            key={ws.sourceText}
             headline={ws.ir.title}
             dek={ws.ir.summary}
             sourceLabel={ws.ir.source.author || (ws.ir.source.url ? ws.ir.source.url : 'Examined passage')}
@@ -517,98 +519,114 @@ export function ExamineView({
             canManageVisibility={Boolean(ws.slug)}
             onToggleVisibility={ws.slug ? toggleActiveVisibility : undefined}
             onOpenMethod={onOpenMethod}
-          />
-
-          {/* Premise Transform Bar bound strictly to THIS passage */}
-          <div className="border border-[#0a0a0a] bg-white p-4">
-            <div className="font-mono text-[11px] font-medium uppercase text-[#0044cc]">
-              Swap a premise on this passage
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={transformInput}
-                onChange={(e) => setTransformInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    runTransformOnActive(transformInput);
-                  }
-                }}
-                placeholder="e.g. Rewrite under Stoic axioms, or apply the Agape lens"
-                className="min-w-[220px] flex-1 border border-[#e4e4e7] bg-[#f4f4f5] px-3 py-1.5 text-xs text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={Boolean(busy) || !transformInput.trim()}
-                onClick={() => runTransformOnActive(transformInput)}
-                className="inline-flex items-center gap-1.5 bg-[#0044cc] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#003399] disabled:opacity-40"
-              >
-                {busy === 'transform' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Swap premise
-              </button>
-            </div>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {QUICK_PREMISES.map((qp) => (
-                <button
-                  key={qp.label}
-                  type="button"
-                  disabled={Boolean(busy)}
-                  onClick={() => {
-                    setTransformInput(qp.instruction);
-                    runTransformOnActive(qp.instruction);
-                  }}
-                  className="border border-[#e4e4e7] bg-[#f4f4f5] px-2 py-0.5 text-[11px] text-[#3f3f46] hover:border-[#0a0a0a] hover:text-[#0a0a0a] disabled:opacity-40"
-                >
-                  {qp.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Optional Q&A anchored to THIS passage */}
-          <section className="border-t border-[#e4e4e7] pt-6">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-[#71717a]">
-              Ask about this argument (Agape lens, steelman, counterargument)
-            </div>
-            <div className="mt-2 flex gap-2">
-              <input
-                type="text"
-                value={askInput}
-                onChange={(e) => setAskInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    runAskOnActive();
-                  }
-                }}
-                placeholder="e.g. Apply the Agape lens, or what assumption is most fragile?"
-                className="flex-1 rounded-none border border-[#e4e4e7] bg-white px-3 py-1.5 text-xs text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={Boolean(busy) || !askInput.trim()}
-                onClick={runAskOnActive}
-                className="inline-flex items-center gap-1 rounded-none border border-[#0a0a0a] bg-white px-3 py-1.5 text-xs font-medium text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white disabled:opacity-40"
-              >
-                {busy === 'ask' && <Loader2 className="h-3 w-3 animate-spin" />}
-                Ask
-              </button>
-            </div>
-
-            {ws.qa.length > 0 && (
-              <div className="mt-4 space-y-4">
-                {ws.qa.map((item) => (
-                  <div key={item.id} className="border-l-2 border-[#e4e4e7] pl-4">
-                    <div className="text-xs font-semibold text-[#0a0a0a]">{item.q}</div>
-                    <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#27272a]">
-                      {item.a}
-                    </p>
+            argumentActions={
+              <>
+                {/* Premise Transform Bar bound strictly to THIS passage */}
+                <div className="border border-[#0a0a0a] bg-white p-4">
+                  <div className="font-mono text-[11px] font-medium uppercase text-[#0044cc]">
+                    Swap a premise on this passage
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      aria-label="Replacement premise"
+                      value={transformInput}
+                      onChange={(e) => setTransformInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          runTransformOnActive(transformInput);
+                        }
+                      }}
+                      placeholder="e.g. Rewrite under Stoic axioms, or apply the Agape lens"
+                      className="min-w-[220px] flex-1 border border-[#e4e4e7] bg-[#f4f4f5] px-3 py-1.5 text-xs text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={Boolean(busy) || !transformInput.trim()}
+                      onClick={() => runTransformOnActive(transformInput)}
+                      className="inline-flex items-center gap-1.5 bg-[#0044cc] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#003399] disabled:opacity-40"
+                    >
+                      {busy === 'transform' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      Swap premise
+                    </button>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {QUICK_PREMISES.map((qp) => (
+                      <button
+                        key={qp.label}
+                        type="button"
+                        disabled={Boolean(busy)}
+                        onClick={() => {
+                          setTransformInput(qp.instruction);
+                          runTransformOnActive(qp.instruction);
+                        }}
+                        className="border border-[#e4e4e7] bg-[#f4f4f5] px-2 py-0.5 text-[11px] text-[#3f3f46] hover:border-[#0a0a0a] hover:text-[#0a0a0a] disabled:opacity-40"
+                      >
+                        {qp.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Optional Q&A anchored to THIS passage */}
+                <section className="border-t border-[#e4e4e7] pt-6">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-[#71717a]">
+                    Ask about this argument (Agape lens, steelman, counterargument)
+                  </div>
+                  <button
+                    type="button"
+                    className="mt-2 text-xs text-[#0044cc] underline underline-offset-4"
+                    onClick={() => {
+                      setAskInput('What is ambiguous in this passage, and what alternative readings does its wording support?');
+                      askInputRef.current?.focus();
+                    }}
+                  >
+                    Explore alternative readings
+                  </button>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      ref={askInputRef}
+                      aria-label="Ask about this argument"
+                      type="text"
+                      value={askInput}
+                      onChange={(e) => setAskInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          runAskOnActive();
+                        }
+                      }}
+                      placeholder="e.g. Apply the Agape lens, or what assumption is most fragile?"
+                      className="flex-1 rounded-none border border-[#e4e4e7] bg-white px-3 py-1.5 text-xs text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={Boolean(busy) || !askInput.trim()}
+                      onClick={runAskOnActive}
+                      className="inline-flex items-center gap-1 rounded-none border border-[#0a0a0a] bg-white px-3 py-1.5 text-xs font-medium text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white disabled:opacity-40"
+                    >
+                      {busy === 'ask' && <Loader2 className="h-3 w-3 animate-spin" />}
+                      Ask
+                    </button>
+                  </div>
+
+                  {ws.qa.length > 0 && (
+                    <div className="mt-4 space-y-4">
+                      {ws.qa.map((item) => (
+                        <div key={item.id} className="border-l-2 border-[#e4e4e7] pl-4">
+                          <div className="text-xs font-semibold text-[#0a0a0a]">{item.q}</div>
+                          <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#27272a]">
+                            {item.a}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </>
+            }
+          />
         </div>
       )}
     </div>

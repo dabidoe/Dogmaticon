@@ -114,7 +114,7 @@ export async function runDecisionCrucible(
       { role: 'system', content: system },
       { role: 'user', content: userMsg },
     ],
-    { max_tokens: 2300, temperature: 0.4, json_mode: true, reasoning_effort: 'low', timeoutMs: 45000 },
+    { max_tokens: 2300, temperature: 0.4, json_mode: true, reasoning_effort: 'minimal', timeoutMs: 45000 },
   );
 
   const raw = parseJsonObject(res?.response);
@@ -152,5 +152,6 @@ export async function runDecisionCrucible(
       runs,
       modelUsed: res?.model || null,
     },
+    usage: res?.usage || null,
   };
 }

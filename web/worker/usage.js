@@ -8,22 +8,54 @@
  *  - Admin overview aggregations (today / 7d / 30d / all-time, model breakdown, top users, recent events)
  */
 
-// Conservative cost estimation per 1M tokens (in US cents) when provider doesn't return cost.
-const DEFAULT_INPUT_CENTS_PER_1M = 25;   // $0.25 / 1M prompt tokens
-const DEFAULT_OUTPUT_CENTS_PER_1M = 100; // $1.00 / 1M completion tokens
+// Per-model pricing in US cents per 1M tokens.
+// - Meta Muse Ember (`muse-ember-1.0`): $0.10/M input ($0.004/M cached), $0.50/M output (incl. reasoning)
+// - TypeSafe System One (`jev-*`): $0.042/M input, $0 output
+// - Conservative fallback when model is unknown: $0.25/M input, $1.00/M output
+export const MODEL_PRICING_CENTS_PER_1M = {
+  'muse-ember-1.0': { input: 10, cachedInput: 0.4, output: 50 },
+  'muse-spark-1.0': { input: 100, cachedInput: 10, output: 400 },
+  jev: { input: 4.2, cachedInput: 4.2, output: 0 },
+  default: { input: 25, cachedInput: 5, output: 100 },
+};
 
-export function estimateUsageCents(usage) {
+export function resolveModelPricing(model = '') {
+  const m = String(model || '').trim().toLowerCase();
+  if (m.startsWith('jev')) return MODEL_PRICING_CENTS_PER_1M.jev;
+  if (m.startsWith('muse-ember')) return MODEL_PRICING_CENTS_PER_1M['muse-ember-1.0'];
+  if (m.startsWith('muse-spark')) return MODEL_PRICING_CENTS_PER_1M['muse-spark-1.0'];
+  return MODEL_PRICING_CENTS_PER_1M.default;
+}
+
+export function extractTokenCounts(usage) {
+  if (!usage || typeof usage !== 'object') {
+    return { promptTokens: 0, completionTokens: 0, cachedTokens: 0, reasoningTokens: 0, totalTokens: 0 };
+  }
+  const promptTokens = Number(usage.prompt_tokens ?? usage.input_tokens ?? 0) || 0;
+  const completionTokens = Number(usage.completion_tokens ?? usage.output_tokens ?? 0) || 0;
+  const cachedTokens = Number(usage.prompt_tokens_details?.cached_tokens ?? usage.cached_tokens ?? 0) || 0;
+  const reasoningTokens = Number(usage.completion_tokens_details?.reasoning_tokens ?? usage.reasoning_tokens ?? 0) || 0;
+  const totalTokens = Number(usage.total_tokens ?? (promptTokens + completionTokens)) || 0;
+  return { promptTokens, completionTokens, cachedTokens, reasoningTokens, totalTokens };
+}
+
+export function estimateUsageCents(usage, model = '') {
   if (!usage) return 0.5;
-  const prompt = Number(usage.prompt_tokens || 0);
-  const completion = Number(usage.completion_tokens || 0);
-  if (prompt === 0 && completion === 0) return 0.5;
-  const cents = (prompt * DEFAULT_INPUT_CENTS_PER_1M + completion * DEFAULT_OUTPUT_CENTS_PER_1M) / 1_000_000;
-  return Number(Math.max(0.01, cents).toFixed(4));
+  const { promptTokens, completionTokens, cachedTokens } = extractTokenCounts(usage);
+  if (promptTokens === 0 && completionTokens === 0) return 0;
+  const rates = resolveModelPricing(model);
+  const uncachedPrompt = Math.max(0, promptTokens - cachedTokens);
+  const cents = (
+    uncachedPrompt * rates.input
+    + cachedTokens * rates.cachedInput
+    + completionTokens * rates.output
+  ) / 1_000_000;
+  return Number(Math.max(0.0001, cents).toFixed(5));
 }
 
 export function resolveAuthQuotaLimits(env = {}) {
   const anonFreeLimit = Math.max(1, Number(env.ANON_FREE_LIMIT ?? 3) || 3);
-  const userDailyLimit = Math.max(1, Number(env.USER_DAILY_LIMIT ?? 20) || 20);
+  const userDailyLimit = Math.max(1, Number(env.USER_DAILY_LIMIT ?? 10) || 10);
   return { anonFreeLimit, userDailyLimit };
 }
 
@@ -139,10 +171,19 @@ export function createMemoryUsageStore() {
       const byModelMap = new Map();
       for (const e of events) {
         const m = e.model || 'unknown';
-        const cur = byModelMap.get(m) || { model: m, requests: 0, totalTokens: 0, estimatedCents: 0 };
+        const cur = byModelMap.get(m) || {
+          model: m,
+          requests: 0,
+          promptTokens: 0,
+          completionTokens: 0,
+          totalTokens: 0,
+          estimatedCents: 0,
+        };
         cur.requests += 1;
+        cur.promptTokens += e.prompt_tokens;
+        cur.completionTokens += e.completion_tokens;
         cur.totalTokens += e.total_tokens;
-        cur.estimatedCents = Number((cur.estimatedCents + e.estimated_cents).toFixed(2));
+        cur.estimatedCents = Number((cur.estimatedCents + e.estimated_cents).toFixed(4));
         byModelMap.set(m, cur);
       }
 
@@ -294,8 +335,10 @@ export function createD1UsageStore(db) {
           SELECT
             COALESCE(model, 'unknown') AS model,
             COUNT(*) AS requests,
+            COALESCE(SUM(prompt_tokens), 0) AS promptTokens,
+            COALESCE(SUM(completion_tokens), 0) AS completionTokens,
             COALESCE(SUM(total_tokens), 0) AS totalTokens,
-            ROUND(COALESCE(SUM(estimated_cents), 0), 2) AS estimatedCents
+            ROUND(COALESCE(SUM(estimated_cents), 0), 4) AS estimatedCents
           FROM usage_events
           GROUP BY COALESCE(model, 'unknown')
           ORDER BY totalTokens DESC

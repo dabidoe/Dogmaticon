@@ -271,7 +271,7 @@ Return ONLY valid JSON matching this schema:
       { role: 'system', content: system },
       { role: 'user', content: userContent },
     ],
-    { max_tokens: 2100, temperature: 0.45, json_mode: true, reasoning_effort: 'low', timeoutMs: 45000 },
+    { max_tokens: 2100, temperature: 0.45, json_mode: true, reasoning_effort: 'minimal', timeoutMs: 45000 },
   );
 
   const raw = parseJsonObject(res?.response);
@@ -340,5 +340,6 @@ Return ONLY valid JSON matching this schema:
       art,
       modelUsed: res?.model || null,
     },
+    usage: res?.usage || null,
   };
 }

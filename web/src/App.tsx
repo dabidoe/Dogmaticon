@@ -319,17 +319,15 @@ export default function App() {
       <main className="flex flex-1 flex-col px-4 sm:px-6">
         {route.view === 'home' && (
           <div className="mx-auto w-full max-w-6xl">
-            {/* 01 / HERO: SWISS DOGMA DEFINITION + WORKBENCH ABOVE THE FOLD */}
-            <section className="grid items-start gap-10 border-b border-[#0a0a0a] py-10 sm:py-14 lg:grid-cols-12">
-              {/* Left: Brand Identity + Typographic Definition Specimen */}
-              <div className="lg:col-span-5">
+            <section className="border-b border-[#0a0a0a] py-8 sm:py-12">
+              <div className="mx-auto max-w-4xl">
                 <div className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#0044cc]">
                   Compile your convictions.
                 </div>
 
-                <div className="mt-4 border-l-2 border-[#0a0a0a] pl-5">
+                <div className="mt-3 border-l-2 border-[#0a0a0a] pl-4">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h1 className="text-5xl font-bold leading-none tracking-[-0.04em] text-[#0a0a0a] sm:text-6xl">
+                    <h1 className="text-4xl font-bold leading-none tracking-[-0.04em] text-[#0a0a0a] sm:text-5xl">
                       dog·ma
                     </h1>
                     <span className="font-mono text-xs text-[#71717a]">/ˈdôɡmə/</span>
@@ -342,36 +340,14 @@ export default function App() {
                   </p>
                 </div>
 
-                <p className="mt-5 text-base font-medium leading-snug text-[#0a0a0a]">
+                <p className="mt-4 text-base font-medium leading-snug text-[#0a0a0a]">
                   Find the assumptions inside an argument. Change one. See what survives.
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-[#3f3f46]">
-                  An open-source belief compiler: models extract candidate premises, value coordinates, and cognitive operators into a typed Belief IR, then deterministic vector math computes relative worldview affinity—never probabilities of identity.
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs">
-                  <a
-                    href="/method"
-                    onClick={navLinkClick('/method')}
-                    className="inline-flex items-center gap-1 text-[#0044cc] hover:underline"
-                  >
-                    Read specification (/method)
-                    <ArrowRight className="h-3 w-3" />
-                  </a>
-                  <a
-                    href="/cases"
-                    onClick={navLinkClick('/cases')}
-                    className="text-[#3f3f46] hover:text-[#0a0a0a] hover:underline"
-                  >
-                    All cases (/cases)
-                  </a>
-                </div>
               </div>
 
-              {/* Right: Workbench (Analyze / Swap a premise) */}
-              <div className="lg:col-span-7">
+              <div className="mx-auto mt-5 max-w-4xl">
                 <div
-                  className="border border-[#0a0a0a] bg-white"
+                  className="border-2 border-[#0a0a0a] bg-white focus-within:border-[#0044cc]"
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault();
@@ -466,7 +442,7 @@ export default function App() {
                         }
                       }}
                       placeholder="Paste an argument, policy clause, quote, public URL, or Ctrl+V a screenshot…"
-                      className="w-full resize-none bg-transparent text-sm leading-relaxed text-[#0a0a0a] placeholder:text-[#a1a1aa] focus:outline-none"
+                      className="w-full resize-y bg-transparent font-reading text-lg leading-relaxed text-[#0a0a0a] placeholder:font-sans placeholder:text-sm placeholder:text-[#71717a] focus:outline-none"
                     />
 
                     {homeMode === 'transform' && (
@@ -543,6 +519,29 @@ export default function App() {
                       </button>
                     </div>
                   </div>
+                </div>
+              </div>
+              <div className="mx-auto mt-5 max-w-4xl">
+                <p className="mt-2 text-sm leading-relaxed text-[#3f3f46]">
+                  An open-source belief compiler: models extract candidate premises, value coordinates, and cognitive operators into a typed Belief IR, then deterministic vector math computes relative worldview affinity—never probabilities of identity.
+                </p>
+
+                <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs">
+                  <a
+                    href="/method"
+                    onClick={navLinkClick('/method')}
+                    className="inline-flex items-center gap-1 text-[#0044cc] hover:underline"
+                  >
+                    Read specification (/method)
+                    <ArrowRight className="h-3 w-3" />
+                  </a>
+                  <a
+                    href="/cases"
+                    onClick={navLinkClick('/cases')}
+                    className="text-[#3f3f46] hover:text-[#0a0a0a] hover:underline"
+                  >
+                    All cases (/cases)
+                  </a>
                 </div>
               </div>
             </section>

@@ -8,7 +8,9 @@ function fmtNum(n: number): string {
 }
 
 function fmtDollars(cents: number): string {
-  return `$${(Number(cents || 0) / 100).toFixed(2)}`;
+  const dollars = Number(cents || 0) / 100;
+  if (dollars > 0 && dollars < 0.01) return `$${dollars.toFixed(4)}`;
+  return `$${dollars.toFixed(2)}`;
 }
 
 function BucketCard({ label, bucket }: { label: string; bucket: UsageBucket }) {
@@ -140,25 +142,25 @@ export function AdminView({
             <BucketCard label="All time" bucket={data.totals.allTime} />
           </div>
 
-          {/* Global Budget Cap + Auth status */}
+          {/* Quota Policy + Auth status */}
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-none border border-[#e4e4e7] bg-white p-4 text-xs">
               <div className="text-[11px] font-medium uppercase tracking-wider text-[#71717a]">
-                Hosted Daily Cap
+                Anonymous Free Tier
               </div>
               <div className="mt-1 font-mono text-lg text-[#0a0a0a]">
-                {fmtDollars(data.budget.dailySpentCents)} / {fmtDollars(data.budget.dailyBudgetCents)}
+                {data.quotas?.anonFreeLimit ?? 3} free runs
               </div>
-              <div className="mt-1 text-[#71717a]">{data.budget.dailyRequests} hosted requests today</div>
+              <div className="mt-1 text-[#71717a]">Prompts Firebase Google sign-in after limit</div>
             </div>
             <div className="rounded-none border border-[#e4e4e7] bg-white p-4 text-xs">
               <div className="text-[11px] font-medium uppercase tracking-wider text-[#71717a]">
-                Hosted Monthly Cap
+                Signed-In Daily Quota
               </div>
               <div className="mt-1 font-mono text-lg text-[#0a0a0a]">
-                {fmtDollars(data.budget.monthlySpentCents)} / {fmtDollars(data.budget.monthlyBudgetCents)}
+                {data.quotas?.userDailyLimit ?? 10} runs / day
               </div>
-              <div className="mt-1 text-[#71717a]">{data.budget.monthlyRequests} hosted requests this month</div>
+              <div className="mt-1 text-[#71717a]">BYOK users bypass quotas ($0 hosted spend)</div>
             </div>
             <div className="rounded-none border border-[#e4e4e7] bg-white p-4 text-xs">
               <div className="text-[11px] font-medium uppercase tracking-wider text-[#71717a]">
@@ -183,6 +185,7 @@ export function AdminView({
                     <tr>
                       <th className="px-3 py-2 font-medium">Model</th>
                       <th className="px-3 py-2 font-medium">Requests</th>
+                      <th className="px-3 py-2 font-medium">Input / Output</th>
                       <th className="px-3 py-2 font-medium">Total Tokens</th>
                       <th className="px-3 py-2 font-medium">Est. Cost</th>
                     </tr>
@@ -192,6 +195,9 @@ export function AdminView({
                       <tr key={m.model}>
                         <td className="px-3 py-2 font-mono text-[#0a0a0a]">{m.model}</td>
                         <td className="px-3 py-2 font-mono">{fmtNum(m.requests)}</td>
+                        <td className="px-3 py-2 font-mono">
+                          {fmtNum(m.promptTokens || 0)} / {fmtNum(m.completionTokens || 0)}
+                        </td>
                         <td className="px-3 py-2 font-mono">{fmtNum(m.totalTokens)}</td>
                         <td className="px-3 py-2 font-mono">{fmtDollars(m.estimatedCents)}</td>
                       </tr>

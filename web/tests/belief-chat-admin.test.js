@@ -9,7 +9,7 @@ import {
 } from '../shared/beliefIr.js';
 import { resolveLlmConfig } from '../worker/llm.js';
 import { classifyChatIntent, resolveJevConfig, scorePassageSignals } from '../worker/jev.js';
-import { detectTransformInstruction } from '../worker/chat.js';
+import { detectTransformInstruction, runDogmaticonChat } from '../worker/chat.js';
 import { createApp } from '../worker/index.js';
 
 test('normalizeBeliefIr verifies exact spans and downgrades fabricated quotes', () => {
@@ -284,6 +284,40 @@ test('TypeSafe Jev (jev-latest) handles calibrated value/operator scoring & inte
   assert.equal(signals.values[1].polarity, 'subordinate');
   assert.equal(signals.operators.length, 1);
   assert.equal(signals.operators[0].op, 'REVALUE');
+});
+
+test('chat grounds calibrated operators and recovers missed moves with verified source evidence', async () => {
+  const message = '🏛️ Waiting costs more now than acting: delay is a tax on every decision because the fees compound.';
+  const result = await runDogmaticonChat({ message, forceParse: true }, {
+    llmComplete: async ([{ content }]) => {
+      assert.match(content, /Return up to 4 distinct operators/);
+      return { response: JSON.stringify({
+        operators: [
+          { op: 'REVALUE', target: 'Delay', effect: 'Treats delay as a cost', quote: 'delay is a tax on every decision' },
+          { op: 'DEPENDENCY_TRACE', target: 'The cost of delay', effect: 'Traces the cost to compounding fees', quote: 'because the fees compound' },
+          { op: 'ABSTRACT', target: 'Delay', effect: 'Makes a universal claim', quote: 'A phrase absent from the source' },
+          { op: 'DECOMPOSE', target: 'Cost', effect: 'Splits up cost', quote: 'fees are split in two' },
+          { op: 'REVALUE', target: 'Delay', effect: 'Duplicates the move', quote: 'delay is a tax on every decision' },
+        ],
+      }) };
+    },
+    jev: {
+      scorePassageSignals: async () => ({
+        operators: [
+          { op: 'REVALUE', target: 'core premise', effect: 'Generic definition' },
+          { op: 'DECOMPOSE', target: 'core premise', effect: 'Generic definition' },
+        ],
+      }),
+    },
+  });
+
+  assert.deepEqual(result.ir.operators.map(({ op }) => op), ['REVALUE', 'DECOMPOSE', 'DEPENDENCY_TRACE']);
+  const [revalue, decompose, trace] = result.ir.operators;
+  assert.equal(revalue.target, 'Delay');
+  assert.equal(revalue.span.start, [...message.split(revalue.quote)[0]].length);
+  assert.equal(revalue.span.exact, true);
+  assert.equal(decompose.span, null);
+  assert.equal(trace.span.matchedText, 'because the fees compound');
 });
 
 test('TRANSFORM mode detects "make this into a communist manifesto", stays <=280 chars, and persists /s/:slug', async () => {

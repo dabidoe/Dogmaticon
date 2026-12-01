@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, Globe, Lock } from 'lucide-react';
 import { scoreWorldviewMix } from '../../shared/beliefIr.js';
 import { formatStructuredAnalysisCard } from '../../shared/voice.js';
-import type { BeliefIr, TransformResult, WorldviewMix } from '../lib/types';
+import type { BeliefIr, TransformResult, WorldviewMix, VerifiedSpan, XrayAnalysis } from '../lib/types';
+import { AnalysisTerm } from './AnalysisTerm';
+import { ArgumentStructure, sourceExcerpt } from './ArgumentStructure';
+import { OPERATOR_MAP, verifyQuoteSpan } from '../../shared/schema.js';
 import type { SpanPair } from '../content/cases';
 
 interface ArgumentSpreadProps {
@@ -21,6 +24,8 @@ interface ArgumentSpreadProps {
   spanPairs?: SpanPair[];
   ir: BeliefIr | null;
   worldviewMix: WorldviewMix | null;
+  analysis?: XrayAnalysis | null;
+  argumentActions?: ReactNode;
   transform?: TransformResult | null;
   compactReply?: string | null;
   slug?: string | null;
@@ -36,23 +41,25 @@ interface ArgumentSpreadProps {
  */
 function renderAnnotatedPassage(
   text: string,
-  phrases: Array<{ id: string; phrase: string; operator?: string }>,
+  phrases: Array<{ id: string; phrase: string; span?: VerifiedSpan | null }>,
   activeId: string | null,
   onSelect: (id: string | null) => void,
   variant: 'original' | 'rewrite',
 ) {
   if (!phrases.length) return <span>{text}</span>;
 
-  // Locate non-overlapping case-insensitive matches in order
-  const lower = text.toLowerCase();
-  const hits: Array<{ start: number; end: number; id: string; operator?: string }> = [];
-  for (const item of phrases) {
+  const codepoints = [...text];
+  const hits: Array<{ start: number; end: number; id: string }> = [];
+  // Give a selected excerpt first use of its range so overlapping evidence remains traceable.
+  const selected = phrases.find((phrase) => phrase.id === activeId);
+  const ordered = selected ? [selected, ...phrases.filter((phrase) => phrase !== selected)] : phrases;
+  for (const item of ordered) {
     if (!item.phrase) continue;
-    const idx = lower.indexOf(item.phrase.toLowerCase());
-    if (idx === -1) continue;
-    const end = idx + item.phrase.length;
-    const overlaps = hits.some((h) => !(end <= h.start || idx >= h.end));
-    if (!overlaps) hits.push({ start: idx, end, id: item.id, operator: item.operator });
+    const span = item.span || verifyQuoteSpan(text, item.phrase);
+    if (!sourceExcerpt(codepoints, span) || span.start == null || span.end == null) continue;
+    const { start, end } = span;
+    const overlaps = hits.some((h) => start < h.end && end > h.start);
+    if (!overlaps) hits.push({ start, end, id: item.id });
   }
   hits.sort((a, b) => a.start - b.start);
 
@@ -62,7 +69,7 @@ function renderAnnotatedPassage(
   let cursor = 0;
   for (const hit of hits) {
     if (hit.start > cursor) {
-      nodes.push(<span key={`t-${cursor}`}>{text.slice(cursor, hit.start)}</span>);
+      nodes.push(<span key={`t-${cursor}`}>{codepoints.slice(cursor, hit.start).join('')}</span>);
     }
     const isActive = activeId === hit.id;
     const cls = variant === 'original'
@@ -73,24 +80,24 @@ function renderAnnotatedPassage(
         key={`h-${hit.id}`}
         role="button"
         tabIndex={0}
+        aria-pressed={isActive}
         onMouseEnter={() => onSelect(hit.id)}
-        onFocus={() => onSelect(hit.id)}
-        onClick={() => onSelect(isActive ? null : hit.id)}
+        onClick={() => onSelect(hit.id)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onSelect(isActive ? null : hit.id);
+            onSelect(hit.id);
           }
         }}
         className={`${cls} inline`}
       >
-        {text.slice(hit.start, hit.end)}
+        {codepoints.slice(hit.start, hit.end).join('')}
       </span>,
     );
     cursor = hit.end;
   }
-  if (cursor < text.length) {
-    nodes.push(<span key={`t-end`}>{text.slice(cursor)}</span>);
+  if (cursor < codepoints.length) {
+    nodes.push(<span key={`t-end`}>{codepoints.slice(cursor).join('')}</span>);
   }
   return <>{nodes}</>;
 }
@@ -111,6 +118,8 @@ export function ArgumentSpread({
   spanPairs = [],
   ir,
   worldviewMix,
+  analysis,
+  argumentActions,
   transform,
   compactReply,
   slug,
@@ -129,19 +138,38 @@ export function ArgumentSpread({
   const [copyError, setCopyError] = useState<string | null>(null);
   const [togglingVis, setTogglingVis] = useState(false);
 
-  // Build fallback verbatim highlights from IR axioms/operators when no curated spanPairs exist
-  const effectiveOriginalPhrases = useMemo(() => {
-    if (spanPairs.length > 0) {
-      return spanPairs.map((p) => ({ id: p.id, phrase: p.originalPhrase, operator: p.operator }));
-    }
-    const fromIr: Array<{ id: string; phrase: string; operator?: string }> = [];
-    for (const ax of ir?.axioms || []) {
-      if (ax.provenance === 'explicit_in_text' && ax.quote) {
-        fromIr.push({ id: `ax-${ax.id}`, phrase: ax.quote });
-      }
-    }
-    return fromIr;
-  }, [spanPairs, ir]);
+  const originalRef = useRef<HTMLDivElement>(null);
+  const source = useMemo(() => [...sourceText], [sourceText]);
+  const findings = useMemo(() => [
+    ...(ir?.axioms || analysis?.before || []).map((a) => ({ id: `ax-${a.id}`, label: a.claim, span: a.span })),
+    ...(ir?.operators || []).map((o) => ({ id: `op-${o.order}`, label: `${o.label} · ${o.effect}`, span: o.span })),
+    ...(analysis?.steps || []).map((o) => ({ id: `op-${o.order}`, label: `${OPERATOR_MAP[o.operator]?.label || o.operator} · ${o.transformation}`, span: o.span })),
+    ...(ir?.values || []).map((v) => ({ id: `value-${v.key}`, label: v.label, span: v.span })),
+    ...(analysis?.after || []).map((c) => ({ id: `after-${c.id}`, label: c.claim, span: c.span })),
+  ], [ir, analysis]);
+  const effectiveOriginalPhrases = [
+    ...spanPairs.map((p) => ({ id: p.id, phrase: p.originalPhrase })),
+    ...findings.flatMap(({ id, span }) => {
+      const phrase = sourceExcerpt(source, span);
+      return phrase ? [{ id, span, phrase }] : [];
+    }),
+  ];
+  const renderExcerpt = (id: string, span: VerifiedSpan | null) => {
+    const quote = sourceExcerpt(source, span);
+    return quote && (
+      <button
+        type="button"
+        className="mt-1 block max-w-full break-words text-left text-xs text-[#0044cc] underline decoration-[#0044cc]/40 underline-offset-2"
+        aria-label={`Trace source excerpt: ${quote}`}
+        onClick={() => {
+          setActiveSpanId(id);
+          originalRef.current?.focus();
+        }}
+      >
+        “{quote}”
+      </button>
+    );
+  };
 
   const effectiveRewritePhrases = useMemo(
     () => spanPairs.map((p) => ({ id: p.id, phrase: p.rewritePhrase, operator: p.operator })),
@@ -160,9 +188,10 @@ export function ArgumentSpread({
   }, [ir, worldviewMix, excludedKeys]);
 
   const activePair = spanPairs.find((p) => p.id === activeSpanId) || null;
-  const activeAxiom = !activePair && activeSpanId?.startsWith('ax-')
-    ? ir?.axioms.find((a) => `ax-${a.id}` === activeSpanId) || null
-    : null;
+  const activeFinding = findings.find((finding) => finding.id === activeSpanId);
+  const relatedFindings = activeFinding?.span ? findings.filter((finding) =>
+    finding.span?.verified && finding.span.start === activeFinding.span?.start && finding.span.end === activeFinding.span?.end
+  ) : [];
 
   const toggleExcluded = (key: string) => {
     setExcludedKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
@@ -210,7 +239,7 @@ export function ArgumentSpread({
 
   const displayPremiseFrom = premiseFrom || transform?.axiomFlip?.from || null;
   const displayPremiseTo = premiseTo || transform?.axiomFlip?.to || null;
-  const displaySeam = seamNote || transform?.fractureNote || ir?.verdict || null;
+  const displaySeam = seamNote || transform?.fractureNote || null;
 
   return (
     <article className="mx-auto w-full max-w-5xl">
@@ -340,7 +369,7 @@ export function ArgumentSpread({
       {/* The Side-by-Side Annotated Reading Spread */}
       <section className={`grid border-b border-[#e4e4e7] ${transform ? 'md:grid-cols-2' : 'grid-cols-1'}`}>
         {/* Left: Original Passage */}
-        <div className={`py-7 ${transform ? 'md:border-r md:border-[#e4e4e7] md:pr-8' : ''}`}>
+        <div ref={originalRef} tabIndex={-1} aria-label="Original passage" className={`min-w-0 scroll-mt-4 py-7 ${transform ? 'md:border-r md:border-[#e4e4e7] md:pr-8' : ''}`}>
           <div className="mb-3 flex items-center justify-between">
             <span className="font-mono text-[11px] font-medium uppercase tracking-widest text-[#71717a]">
               Original
@@ -351,7 +380,7 @@ export function ArgumentSpread({
               </span>
             )}
           </div>
-          <p className="font-reading text-[21px] leading-[1.58] text-[#0a0a0a]">
+          <p className="whitespace-pre-wrap break-words font-reading text-[21px] leading-[1.58] text-[#0a0a0a]">
             “{renderAnnotatedPassage(sourceText, effectiveOriginalPhrases, activeSpanId, setActiveSpanId, 'original')}”
           </p>
         </div>
@@ -364,7 +393,7 @@ export function ArgumentSpread({
                 Rewrite · {transform.targetLens}
               </span>
               {transform.keptOperators.length > 0 && (
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   {transform.keptOperators.map((op) => (
                     <button
                       key={op}
@@ -379,79 +408,61 @@ export function ArgumentSpread({
                 </div>
               )}
             </div>
-            <p className="font-reading text-[21px] leading-[1.58] text-[#0a0a0a]">
+            <p className="whitespace-pre-wrap break-words font-reading text-[21px] leading-[1.58] text-[#0a0a0a]">
               “{renderAnnotatedPassage(transform.transformedText, effectiveRewritePhrases, activeSpanId, setActiveSpanId, 'rewrite')}”
             </p>
           </div>
         )}
       </section>
 
-      {/* Active Span Inspection & Editorial Seam Margin */}
-      <section className="grid gap-6 border-b border-[#e4e4e7] py-5 md:grid-cols-12">
-        <div className="md:col-span-7">
-          {activePair ? (
-            <div className="text-sm leading-relaxed">
-              <div className="mb-1 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenMethod?.(`op-${activePair.operator}`)}
-                  className="rounded-none bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[10px] text-[#f4f4f5] hover:bg-[#0044cc]"
-                >
-                  {activePair.operator}
-                </button>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
-                  Verbatim phrase → Rewrite counterpart
-                </span>
-              </div>
-              <p className="text-[#0a0a0a]">{activePair.note}</p>
-            </div>
-          ) : activeAxiom ? (
-            <div className="text-sm leading-relaxed">
-              <span className="mr-2 rounded-none bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] uppercase text-emerald-950">
-                Verbatim
-              </span>
-              <span className="text-[#0a0a0a]">{activeAxiom.claim}</span>
-            </div>
-          ) : (
-            ir?.axioms && ir.axioms.length > 0 && (
-              <div className="space-y-1.5 text-sm">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
-                  Premises detected
+      {(activePair || activeFinding || displaySeam) && (
+        <section className="grid gap-6 border-b border-[#e4e4e7] py-5 md:grid-cols-2">
+          {(activePair || activeFinding) && (
+            <div aria-live="polite" className="min-w-0">
+              {activePair ? (
+                <div className="text-sm leading-relaxed">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <AnalysisTerm definition={OPERATOR_MAP[activePair.operator]?.shortDesc || activePair.operator}>
+                      <span className="bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[10px] text-[#f4f4f5]">{activePair.operator}</span>
+                    </AnalysisTerm>
+                    {onOpenMethod && (
+                      <button type="button" aria-label={`Read ${activePair.operator} in Method`} onClick={() => onOpenMethod(`op-${activePair.operator}`)} className="text-xs text-[#0044cc]">↗</button>
+                    )}
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
+                      Verbatim phrase → Rewrite counterpart
+                    </span>
+                  </div>
+                  <p className="text-[#0a0a0a]">{activePair.note}</p>
                 </div>
-                {ir.axioms.slice(0, 3).map((a) => {
-                  const tier = a.evidenceTier || (a.provenance === 'explicit_in_text' ? 'verbatim' : 'inferred');
-                  const badgeCls = tier === 'verbatim'
-                    ? 'bg-emerald-100 text-emerald-950'
-                    : tier === 'explicit'
-                      ? 'bg-blue-100 text-blue-950'
-                      : 'bg-amber-100 text-amber-950';
-                  const badgeLabel = tier === 'verbatim' ? 'Verbatim' : tier === 'explicit' ? 'Explicit' : 'Inferred';
-                  return (
-                    <div key={a.id} className="flex items-baseline gap-2">
-                      <span className={`shrink-0 rounded-none px-1.5 py-0.5 font-mono text-[10px] ${badgeCls}`}>
-                        {badgeLabel}
-                      </span>
-                      <span className="text-[#0a0a0a]">{a.claim}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )
-          )}
-        </div>
-
-        {/* Margin Editorial Seam Note */}
-        {displaySeam && (
-          <aside className="border-l-2 border-[#0044cc] pl-4 md:col-span-5">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-[#0044cc]">
-              Where the seam shows
+              ) : (
+                <div className="space-y-1 text-sm">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">Findings linked to this excerpt</div>
+                  {relatedFindings.map((finding) => <p key={finding.id}>{finding.label}</p>)}
+                </div>
+              )}
             </div>
-            <p className="mt-1 font-reading text-base italic leading-relaxed text-[#27272a]">
-              {displaySeam}
-            </p>
-          </aside>
-        )}
-      </section>
+          )}
+          {displaySeam && (
+            <aside className="border-l-2 border-[#0044cc] pl-4">
+              <div className="font-mono text-[10px] uppercase tracking-widest text-[#0044cc]">
+                Where the seam shows
+              </div>
+              <p className="mt-1 font-reading text-base italic leading-relaxed text-[#27272a]">
+                {displaySeam}
+              </p>
+            </aside>
+          )}
+        </section>
+      )}
+
+      <ArgumentStructure ir={ir} analysis={analysis} excerpt={renderExcerpt} onOpenMethod={onOpenMethod} />
+      {argumentActions && <div className="space-y-6 py-6">{argumentActions}</div>}
+      {!displaySeam && ir?.verdict && (
+        <details className="border-b border-[#e4e4e7] py-4 text-sm text-[#3f3f46]">
+          <summary className="cursor-pointer text-xs font-medium">Where the seam shows</summary>
+          <p className="mt-2 border-l-2 border-[#0044cc] pl-3 font-reading text-base italic">{ir.verdict}</p>
+        </details>
+      )}
 
       {/* Collapsible "Why this match?" Evidence & Uncertainty Panel */}
       {ir && (
@@ -460,17 +471,11 @@ export function ArgumentSpread({
             <button
               type="button"
               onClick={() => setShowWhy((v) => !v)}
+              aria-expanded={showWhy}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0a0a0a] hover:text-[#0044cc]"
             >
               {showWhy ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-              <span>
-                Why this match?
-                {liveMix?.matches?.[0] && (
-                  <span className="ml-2 font-normal text-[#71717a]">
-                    Top suggested fit: {liveMix.matches[0].name} ({liveMix.fitStrength || 'moderate'} · raw {liveMix.matches[0].rawScore.toFixed(2)})
-                  </span>
-                )}
-              </span>
+              Worldview affinities
             </button>
 
             <button
@@ -523,7 +528,7 @@ export function ArgumentSpread({
                       </div>
                     ))}
                     <p className="text-[11px] text-[#71717a]">
-                      Bar width shows <strong>absolute fit</strong> (0–1 cosine + move overlap); percentages are relative shares of the top matches above the 0.18 floor.
+                      Bar width shows <AnalysisTerm definition="Cosine similarity of the value signals, adjusted by cognitive operator overlap."><strong>absolute fit</strong></AnalysisTerm> (0–1 cosine + move overlap); percentages are relative shares of the top matches above the 0.18 floor.
                     </p>
                   </div>
                 ) : (
@@ -562,6 +567,7 @@ export function ArgumentSpread({
                               ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 hover:border-emerald-500'
                               : 'border-rose-200 bg-rose-50/70 text-rose-950 hover:border-rose-500'
                         }`}
+                        aria-pressed={!excluded}
                         title="Click to toggle this signal and recompute fit locally"
                       >
                         <span>{v.polarity === 'promote' ? '↑' : '↓'}</span>
@@ -572,45 +578,20 @@ export function ArgumentSpread({
                   })}
                 </div>
 
-                {/* Premises list + raw IR JSON toggle */}
-                <div className="mt-4 space-y-1.5 text-xs">
-                  {ir.axioms.map((a) => {
-                    const tier = a.evidenceTier || (a.provenance === 'explicit_in_text' ? 'verbatim' : 'inferred');
-                    const badgeCls = tier === 'verbatim'
-                      ? 'bg-emerald-100 text-emerald-950'
-                      : tier === 'explicit'
-                        ? 'bg-blue-100 text-blue-950'
-                        : 'bg-amber-100 text-amber-950';
-                    const badgeLabel = tier === 'verbatim' ? 'Verbatim' : tier === 'explicit' ? 'Explicit' : 'Inferred';
-                    return (
-                      <div key={a.id} className="flex items-start gap-2">
-                        <span className={`mt-0.5 shrink-0 rounded-none px-1 py-0.5 font-mono text-[9px] uppercase ${badgeCls}`}>
-                          {badgeLabel}
-                        </span>
-                        <span className="text-[#27272a]">{a.claim}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowJson((v) => !v)}
-                    className="font-mono text-[11px] text-[#71717a] underline hover:text-[#0a0a0a]"
-                  >
-                    {showJson ? 'Hide Belief IR JSON' : 'Inspect Belief IR JSON'}
-                  </button>
-                  {showJson && (
-                    <pre className="mt-2 max-h-64 overflow-auto rounded-none bg-[#0a0a0a] p-3 font-mono text-[11px] text-[#e4e4e7]">
-                      {JSON.stringify({ ir, worldviewMix: liveMix }, null, 2)}
-                    </pre>
-                  )}
-                </div>
               </div>
             </div>
           )}
         </section>
+      )}
+      {ir && (
+        <details className="border-t border-[#e4e4e7] py-4 text-xs text-[#3f3f46]" onToggle={(event) => setShowJson(event.currentTarget.open)}>
+          <summary className="cursor-pointer font-mono">Inspect Belief IR JSON</summary>
+          {showJson && (
+            <pre className="mt-2 max-h-64 overflow-auto bg-[#0a0a0a] p-3 font-mono text-[11px] text-[#e4e4e7]">
+              {JSON.stringify({ ir, worldviewMix: liveMix }, null, 2)}
+            </pre>
+          )}
+        </details>
       )}
     </article>
   );

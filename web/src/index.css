@@ -74,3 +74,33 @@
   text-decoration-color: #0044cc;
   color: #0a0a0a;
 }
+
+.analysis-definition {
+  display: none;
+  border-left: 2px solid #0044cc;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  background: #f4f4f5;
+  color: #27272a;
+  font: 0.75rem/1.5 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.analysis-definition[data-open="true"] {
+  display: block;
+}
+
+@media (hover: hover) {
+  .analysis-term:hover .analysis-definition[data-open="false"] {
+    display: block;
+    position: absolute;
+    top: 100%;
+    inset-inline-start: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: min(15rem, 75vw);
+    border: 1px solid #0044cc;
+    background: white;
+  }
+}

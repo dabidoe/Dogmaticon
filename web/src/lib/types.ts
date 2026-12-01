@@ -325,6 +325,10 @@ export interface MeStatus {
     picture: string | null;
   } | null;
   isAdmin: boolean;
+  quotas?: {
+    anonFreeLimit: number;
+    userDailyLimit: number;
+  };
   authEnabled: boolean;
   quota: QuotaStatus;
 }
@@ -386,6 +390,8 @@ export interface AdminOverview {
   models: Array<{
     model: string;
     requests: number;
+    promptTokens?: number;
+    completionTokens?: number;
     totalTokens: number;
     estimatedCents: number;
   }>;
@@ -417,5 +423,9 @@ export interface AdminOverview {
     created_at: string;
   }>;
   budget: BudgetStatus;
+  quotas?: {
+    anonFreeLimit: number;
+    userDailyLimit: number;
+  };
   authEnabled: boolean;
 }

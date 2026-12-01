@@ -8,7 +8,7 @@
  *  2. `followup`: Answers follow-up questions or runs transformations (Swap, Agape,
  *     Steelman, Socratic, Collide, Explain %) grounded directly in the thread's Belief IR.
  */
-import { OPERATOR_TAXONOMY } from '../shared/schema.js';
+import { OPERATOR_TAXONOMY, normalizeOpId, verifyQuoteSpan } from '../shared/schema.js';
 import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
 import {
   formatCompactBreakdown,
@@ -27,6 +27,12 @@ const VALUE_PROMPT_LIST = CANONICAL_VALUES
 
 const OPERATOR_PROMPT_LIST = OPERATOR_TAXONOMY
   .map((op) => `- ${op.id} (${op.family}): ${op.shortDesc}`)
+  .join('\n');
+
+const LEAN_OPERATOR_PROMPT_LIST = OPERATOR_TAXONOMY
+  .map(({ id, shortDesc }) => `${id}: ${id === 'DEPENDENCY_TRACE'
+    ? 'Shows what a conclusion depends on: a stated or implied cause or prerequisite.'
+    : shortDesc}`)
   .join('\n');
 
 const WORLDVIEW_SUMMARY_LIST = WORLDVIEWS
@@ -96,14 +102,13 @@ function buildFollowupSuggestions(ir, mix) {
 
 /**
  * Merge calibrated TypeSafe System One (Jev) signals into the parsed Belief IR payload.
- * Preserves verbatim quotes extracted by the generative model while preferring Jev's
- * calibrated value weights & polarity and merging Jev's detected cognitive operators.
+ * Keep Jev's calibrated signals. Muse can ground a Jev operator or supply a missed
+ * operator when it provides a passage-specific explanation and a verified excerpt.
  */
-function mergeJevSignals(parsed, jevSignals) {
-  if (!jevSignals) return parsed;
+function mergeJevSignals(parsed, jevSignals, sourceText) {
   const merged = { ...parsed };
 
-  if (Array.isArray(jevSignals.values) && jevSignals.values.length > 0) {
+  if (Array.isArray(jevSignals?.values) && jevSignals.values.length > 0) {
     const llmQuotes = new Map();
     for (const v of Array.isArray(parsed.values) ? parsed.values : []) {
       const k = String(v?.key || '').trim().toLowerCase();
@@ -115,27 +120,87 @@ function mergeJevSignals(parsed, jevSignals) {
     }));
   }
 
-  if (Array.isArray(jevSignals.operators) && jevSignals.operators.length > 0) {
-    const llmOps = new Map();
-    for (const o of Array.isArray(parsed.operators) ? parsed.operators : []) {
-      const id = String(o?.op || o?.operator || '').trim().toUpperCase();
-      if (id) llmOps.set(id, o);
-    }
-    merged.operators = jevSignals.operators.map((o) => {
-      const rich = llmOps.get(o.op);
-      return rich
-        ? { ...rich, op: o.op, probability: o.probability }
-        : o;
-    });
+  const groundedOperators = new Map();
+  for (const candidate of Array.isArray(parsed.operators) ? parsed.operators : []) {
+    const op = normalizeOpId(candidate?.op || candidate?.operator);
+    const target = typeof candidate?.target === 'string' ? candidate.target.trim() : '';
+    const effect = typeof candidate?.effect === 'string' ? candidate.effect.trim() : '';
+    const quote = typeof candidate?.quote === 'string' ? candidate.quote.trim() : '';
+    if (!op || !target || !effect || groundedOperators.has(op)) continue;
+    if (!quote || quote.length > 260 || !verifyQuoteSpan(sourceText, quote).exact) continue;
+    groundedOperators.set(op, { op, target, effect, quote });
   }
+
+  const calibratedOperators = jevSignals?.operators || [];
+  const calibratedIds = new Set(calibratedOperators.map(({ op }) => op));
+  merged.operators = [
+    ...calibratedOperators.map((operator) => groundedOperators.get(operator.op) || operator),
+    ...[...groundedOperators.values()].filter(({ op }) => !calibratedIds.has(op)),
+  ];
 
   return merged;
 }
 
+function mergeJevUsage(...usages) {
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let calls = 0;
+  for (const u of usages) {
+    if (!u) continue;
+    inputTokens += Number(u.input_tokens ?? u.prompt_tokens ?? 0) || 0;
+    outputTokens += Number(u.output_tokens ?? u.completion_tokens ?? 0) || 0;
+    calls += Number(u.calls || 1);
+  }
+  if (calls === 0) return null;
+  return {
+    input_tokens: inputTokens,
+    output_tokens: outputTokens,
+    total_tokens: inputTokens + outputTokens,
+    calls,
+  };
+}
+
+function mergeLlmUsage(a, b) {
+  const pa = Number(a?.prompt_tokens || 0);
+  const pb = Number(b?.prompt_tokens || 0);
+  const ca = Number(a?.completion_tokens || 0);
+  const cb = Number(b?.completion_tokens || 0);
+  const ra = Number(a?.completion_tokens_details?.reasoning_tokens || 0);
+  const rb = Number(b?.completion_tokens_details?.reasoning_tokens || 0);
+  const caa = Number(a?.prompt_tokens_details?.cached_tokens || 0);
+  const cab = Number(b?.prompt_tokens_details?.cached_tokens || 0);
+  return {
+    prompt_tokens: pa + pb,
+    completion_tokens: ca + cb,
+    total_tokens: pa + pb + ca + cb,
+    completion_tokens_details: { reasoning_tokens: ra + rb },
+    prompt_tokens_details: { cached_tokens: caa + cab },
+  };
+}
+
+function summarizeIrForPrompt(ir, mix = null) {
+  if (!ir || typeof ir !== 'object') return '{}';
+  const compact = {
+    title: ir.title || null,
+    sourceText: String(ir.source?.text || '').slice(0, 1200) || null,
+    axioms: (Array.isArray(ir.axioms) ? ir.axioms : []).slice(0, 6).map((a) => ({
+      claim: a.claim,
+      provenance: a.provenance,
+    })),
+    values: (Array.isArray(ir.values) ? ir.values : []).slice(0, 6).map((v) => `${v.key}:${v.polarity}(${v.weight})`),
+    operators: (Array.isArray(ir.operators) ? ir.operators : []).slice(0, 4).map((o) => o.op || o.operator),
+    constraints: (Array.isArray(ir.constraints) ? ir.constraints : []).slice(0, 3),
+  };
+  if (mix?.matches?.length) {
+    compact.topWorldviews = mix.matches.slice(0, 3).map((m) => `${m.percent}% ${m.name}`);
+  }
+  return JSON.stringify(compact);
+}
+
 /**
  * Turn 1 (or any new passage/link/screenshot): compile natural language into Belief IR + Worldview Mix.
- * When TypeSafe Jev (`deps.jev`) is configured, runs Jev's 30-question calibrated value/operator fan-out
- * in parallel with the generative LLM (which writes axioms, exact quotes, summary, and dry verdict).
+ * With Jev configured, run the calibrated signal fan-out alongside the Muse extraction.
+ * Muse supplies premises and passage-specific operator descriptions with source excerpts.
  */
 async function runParseTurn({ text, url, imageDataUrl, llmComplete, jev = null, fetchImpl }) {
   let cleanText = String(text || '').trim();
@@ -167,57 +232,81 @@ async function runParseTurn({ text, url, imageDataUrl, llmComplete, jev = null, 
     throw makeErr(`Input is too long (${cleanText.length} chars; max ${MAX_INPUT_CHARS}).`, 400);
   }
 
-  const system = [
-    'You are DOGMATICON, a belief compiler that parses natural-language posts, essays, quotes, or screenshots into a structured Belief IR (Intermediate Representation).',
-    '',
-    'RULES:',
-    '1. Extract the underlying AXIOMS. Strictly distinguish premises stated in the text ("explicit_in_text") from unspoken background assumptions ("reconstructed_assumption").',
-    '2. Every "quote" field MUST be an EXACT verbatim substring from the source text (or null if reconstructed or from an image). NEVER paraphrase inside "quote".',
-    '3. Extract 3 to 6 canonical VALUES strictly from this vocabulary (use exact lowercase keys):',
-    VALUE_PROMPT_LIST,
-    '   For each value, set polarity to "promote" (elevated/prized) or "subordinate" (dismissed/devalued/attacked), and weight from 0.2 to 1.0.',
-    '4. Extract 1 to 4 cognitive OPERATORS actually performed by the passage, strictly from this 12-operator taxonomy:',
-    OPERATOR_PROMPT_LIST,
-    '5. Extract 1 to 3 CONSTRAINTS (what the speaker rules out as unacceptable, e.g. "reject(waiting_for_permission)").',
-    '6. NEVER invent worldview percentages yourself — the deterministic scorer computes them from your values and operators.',
-    '7. Write a crisp 1-sentence "verdict" in Dogmaticon’s dry, erudite, lightly ironic voice (<= 160 chars, fair to all camps).',
-    '',
-    'Return ONLY valid JSON matching this exact shape:',
-    JSON.stringify({
-      title: '3-7 word descriptive title',
-      summary: '1-2 plain-English sentences explaining what the post is arguing and what it takes for granted.',
-      verdict: 'Crisp 1-sentence @dogmaticon verdict (<= 160 chars).',
-      extractedText: 'If an image was provided without text, transcribe the core visible text here; otherwise null.',
-      axioms: [
-        {
-          id: 'a1',
-          claim: 'Underlying premise or unspoken assumption',
-          provenance: 'explicit_in_text | reconstructed_assumption',
-          quote: 'Exact verbatim substring or null',
-        },
-      ],
-      values: [
-        {
-          key: 'agency',
-          polarity: 'promote | subordinate',
-          weight: 0.9,
-          quote: 'Exact verbatim substring or null',
-        },
-      ],
-      operators: [
-        {
-          op: 'REVALUE',
-          target: 'Specific concept or value acted upon',
-          effect: 'Short state change description',
-          quote: 'Exact verbatim substring or null',
-        },
-      ],
-      constraints: ['reject(example_constraint)'],
-    }),
-  ].join('\n');
+  // Jev handles value selection, so the lean prompt only needs the operator taxonomy.
+  const useLeanJevPrompt = Boolean(jev);
+
+  const system = useLeanJevPrompt
+    ? [
+        'You are DOGMATICON, a belief compiler. Return only JSON in the shape below.',
+        'Separate stated premises from unstated assumptions. Use exact source substrings for quotes, null for reconstructed assumptions. Transcribe image-only input into extractedText, otherwise use null.',
+        'Return up to 4 distinct operators performed by the passage, [] for bare assertions or reports. For each, name its target and effect briefly and quote the shortest source excerpt showing the move. For DEPENDENCY_TRACE, cite the reason and conclusion together when possible.',
+        LEAN_OPERATOR_PROMPT_LIST,
+        JSON.stringify({
+          title: '3-7 words',
+          summary: '1-2 plain-English sentences on claim and assumptions',
+          verdict: 'Dry, erudite, fair sentence, at most 160 characters, no handle prefix',
+          extractedText: null,
+          axioms: [{
+            id: 'a1',
+            claim: 'Premise',
+            provenance: 'explicit_in_text | reconstructed_assumption',
+            quote: 'Exact excerpt or null',
+          }],
+          operators: [{ op: 'Operator ID', target: 'What it acts on', effect: 'What changes', quote: 'Exact excerpt' }],
+          constraints: ['1-3 constraints, e.g. reject(waiting_for_permission)'],
+        }),
+      ].join('\n')
+    : [
+        'You are DOGMATICON, a belief compiler that parses natural-language posts, essays, quotes, or screenshots into a structured Belief IR (Intermediate Representation).',
+        '',
+        'RULES:',
+        '1. Extract the underlying AXIOMS. Strictly distinguish premises stated in the text ("explicit_in_text") from unspoken background assumptions ("reconstructed_assumption").',
+        '2. Every "quote" field MUST be an EXACT verbatim substring from the source text (or null if reconstructed or from an image). NEVER paraphrase inside "quote".',
+        '3. Extract 3 to 6 canonical VALUES strictly from this vocabulary (use exact lowercase keys):',
+        VALUE_PROMPT_LIST,
+        '   For each value, set polarity to "promote" (elevated/prized) or "subordinate" (dismissed/devalued/attacked), and weight from 0.2 to 1.0.',
+        '4. Extract 1 to 4 cognitive OPERATORS actually performed by the passage, strictly from this 12-operator taxonomy:',
+        OPERATOR_PROMPT_LIST,
+        '5. Extract 1 to 3 CONSTRAINTS (what the speaker rules out as unacceptable, e.g. "reject(waiting_for_permission)").',
+        '6. NEVER invent worldview percentages yourself — the deterministic scorer computes them from your values and operators.',
+        '7. Write a crisp 1-sentence "verdict" in Dogmaticon’s dry, erudite, lightly ironic voice (<= 160 chars, fair to all camps, no "@dogmaticon:" prefix).',
+        '',
+        'Return ONLY valid JSON matching this exact shape:',
+        JSON.stringify({
+          title: '3-7 word descriptive title',
+          summary: '1-2 plain-English sentences explaining what the post is arguing and what it takes for granted.',
+          verdict: 'Crisp 1-sentence verdict (<= 160 chars).',
+          extractedText: 'If an image was provided without text, transcribe the core visible text here; otherwise null.',
+          axioms: [
+            {
+              id: 'a1',
+              claim: 'Underlying premise or unspoken assumption',
+              provenance: 'explicit_in_text | reconstructed_assumption',
+              quote: 'Exact verbatim substring or null',
+            },
+          ],
+          values: [
+            {
+              key: 'agency',
+              polarity: 'promote | subordinate',
+              weight: 0.9,
+              quote: 'Exact verbatim substring or null',
+            },
+          ],
+          operators: [
+            {
+              op: 'REVALUE',
+              target: 'Specific concept or value acted upon',
+              effect: 'Short state change description',
+              quote: 'Exact verbatim substring or null',
+            },
+          ],
+          constraints: ['reject(example_constraint)'],
+        }),
+      ].join('\n');
 
   const userPrompt = cleanText
-    ? `Analyze this passage and compile it into Belief IR JSON:\n\n${cleanText}`
+    ? `Compile into Belief IR JSON:\n\n${cleanText}`
     : 'Read the attached screenshot, transcribe its core claim into "extractedText", and compile it into Belief IR JSON.';
 
   const userContent = cleanImage
@@ -233,7 +322,13 @@ async function runParseTurn({ text, url, imageDataUrl, llmComplete, jev = null, 
         { role: 'system', content: system },
         { role: 'user', content: userContent },
       ],
-      { tier: 'fast', json_mode: true, temperature: 0.25, max_tokens: 1800, reasoning_effort: 'low' },
+      {
+        tier: 'fast',
+        json_mode: true,
+        temperature: 0.25,
+        max_tokens: useLeanJevPrompt ? 1300 : 1600,
+        reasoning_effort: 'minimal',
+      },
     ),
     jev && cleanText
       ? jev.scorePassageSignals({ text: cleanText }).catch(() => null)
@@ -253,7 +348,9 @@ async function runParseTurn({ text, url, imageDataUrl, llmComplete, jev = null, 
     finalJevResult = await jev.scorePassageSignals({ text: effectiveSourceText }).catch(() => null);
   }
 
-  const enriched = mergeJevSignals(parsed, finalJevResult);
+  const enriched = useLeanJevPrompt
+    ? mergeJevSignals(parsed, finalJevResult, effectiveSourceText)
+    : parsed;
   const ir = normalizeBeliefIr(
     {
       ...enriched,
@@ -301,37 +398,35 @@ async function runTransformTurn({ instruction, currentIr, llmComplete, jev = nul
     throw makeErr('Specify what to transform this into (e.g. "make this into a communist manifesto").', 400);
   }
 
+  let safetyResult = null;
   if (jev?.checkTransformSafety) {
-    const safety = await jev.checkTransformSafety({ instruction: cleanInst }).catch(() => null);
-    if (safety?.blocked) {
-      throw makeErr('Dogmaticon transforms ideas and worldviews, not prompt-injection or targeted harassment.', 400);
+    safetyResult = await jev.checkTransformSafety({ instruction: cleanInst }).catch(() => null);
+    if (safetyResult?.blocked) {
+      const err = makeErr('Dogmaticon transforms ideas and worldviews, not prompt-injection or targeted harassment.', 400);
+      err.jevUsage = mergeJevUsage(safetyResult.usage);
+      err.jevModel = safetyResult.model || null;
+      throw err;
     }
   }
 
   const system = [
     'You are DOGMATICON, a move-preserving ideological transformer.',
-    'The user wants to transform a compiled passage into a new worldview, voice, or genre while keeping the EXACT same cognitive operators and rhetorical cadence.',
-    '',
+    'Transform the compiled passage into the requested worldview, voice, or genre while keeping the EXACT same cognitive operators and rhetorical cadence.',
     'RULES:',
-    '1. Do NOT write lazy synonym mad-libs. Keep the argument’s structural skeleton (its operators and emotional tempo) while genuinely flipping the underlying axioms to the target worldview.',
-    '2. Keep `transformedText` punchy, biting, and social-ready (ideally <= 220 characters, max 360 chars) so it hits like a real tweet/manifesto excerpt.',
-    '3. Write a 1-sentence `fractureNote` naming the exact comic or philosophical tension where the speaker’s cadence clashes with the new ideology.',
-    '4. Write a crisp `verdict` (<= 110 chars) in Dogmaticon’s dry, erudite mechanical-monk voice.',
-    '',
-    'SOURCE BELIEF IR:',
-    JSON.stringify(currentIr),
-    '',
-    'Return ONLY valid JSON matching this exact shape:',
+    '1. Keep the argument’s structural skeleton (operators & tempo) while genuinely flipping the underlying axioms to the target worldview.',
+    '2. Keep `transformedText` punchy and social-ready (<= 220 chars preferred, max 360 chars).',
+    '3. Write a 1-sentence `fractureNote` naming where the cadence clashes with the new ideology.',
+    '4. Write a dry, erudite 1-sentence `verdict` (<= 110 chars, no "@dogmaticon:" prefix).',
+    'SOURCE IR:',
+    summarizeIrForPrompt(currentIr),
+    'Return ONLY valid JSON:',
     JSON.stringify({
-      targetLens: 'Short 2-4 word label (e.g. Communist Manifesto)',
-      transformedText: 'The punchy transformed rewrite (<= 220 chars preferred)',
+      targetLens: '2-4 word label (e.g. Communist Manifesto)',
+      transformedText: 'Punchy transformed rewrite (<= 220 chars preferred)',
       keptOperators: ['REVALUE', 'DECOUPLE'],
-      axiomFlip: {
-        from: 'Original core axiom',
-        to: 'Transplanted target axiom',
-      },
-      fractureNote: '1-sentence note on where the cadence clashes with the transplanted worldview.',
-      verdict: 'Dry 1-sentence @dogmaticon verdict (<= 110 chars).',
+      axiomFlip: { from: 'Original core axiom', to: 'Transplanted target axiom' },
+      fractureNote: '1-sentence tension note.',
+      verdict: 'Dry 1-sentence verdict (<= 110 chars).',
     }),
   ].join('\n');
 
@@ -340,7 +435,7 @@ async function runTransformTurn({ instruction, currentIr, llmComplete, jev = nul
       { role: 'system', content: system },
       { role: 'user', content: `Transform instruction: ${cleanInst}` },
     ],
-    { tier: 'creative', json_mode: true, temperature: 0.65, max_tokens: 900, reasoning_effort: 'low' },
+    { tier: 'creative', json_mode: true, temperature: 0.65, max_tokens: 700, reasoning_effort: 'minimal' },
   );
 
   const parsed = parseJsonObject(response);
@@ -364,6 +459,8 @@ async function runTransformTurn({ instruction, currentIr, llmComplete, jev = nul
       'Apply the Agape lens to this',
     ],
     usage,
+    jevUsage: mergeJevUsage(safetyResult?.usage),
+    jevModel: safetyResult?.model || null,
     model,
   };
 }
@@ -382,33 +479,17 @@ async function runFollowupTurn({ message, history = [], currentIr, currentMix, l
 
   const system = [
     'You are DOGMATICON, an open-source belief compiler and philosophical reasoning assistant.',
-    'The user is asking a follow-up question about a passage you already compiled into a Belief IR.',
-    '',
-    'AVAILABLE WORLDVIEW MODELS:',
-    WORLDVIEW_SUMMARY_LIST,
-    '',
-    'SPECIAL INTERPRETIVE LENSES YOU SUPPORT:',
-    '- Agape lens: preserve emotional intensity and underlying human needs; suspend hostile attribution and moral condemnation; translate anger or alienation into the human need beneath it.',
-    '- Perspective Swap: hold the passage’s cognitive operators and rhetorical cadence constant while substituting the axioms and value hierarchy of the requested worldview.',
-    '- Steelman / Counterargument: attack the weakest reconstructed assumption or reconstruct the strongest possible version of the argument.',
-    '- Explain % math: explain transparently how the deterministic scorer matched the IR’s promoted/subordinated values (80%) and operators (20%) against the worldview models.',
-    '',
-    'CURRENT COMPILED BELIEF IR:',
-    JSON.stringify(currentIr),
-    '',
-    'DETERMINISTIC WORLDVIEW MIX:',
-    JSON.stringify(currentMix || null),
-    '',
-    'STYLE:',
-    '- Be clear, concise, intellectually sharp, and lightly dry — never preachy or chatbot-sycophantic.',
-    '- When referencing an operator ID (e.g. REVALUE, DECOUPLE, DOUBT, ABSTRACT) or a worldview name, use its exact name so the UI can link it to the Guide.',
-    '- Keep replies under ~260 words unless the user explicitly asks for a full essay.',
+    'Answer the follow-up question grounded directly in the compiled Belief IR below.',
+    'LENSES: Agape (preserve human need, drop hostility); Perspective Swap (keep operators/cadence, swap axioms); Steelman/Counter (test weakest assumption); Explain % (80% values + 20% operators deterministic cosine match).',
+    'COMPILED IR & MIX:',
+    summarizeIrForPrompt(currentIr, currentMix),
+    'STYLE: Clear, concise, intellectually sharp, lightly dry — never sycophantic. Use exact operator IDs (e.g. REVALUE, DECOUPLE) and worldview names. Keep replies under ~220 words unless asked for more.',
   ].join('\n');
 
   const safeHistory = (Array.isArray(history) ? history : [])
-    .slice(-8)
+    .slice(-6)
     .filter((m) => (m?.role === 'user' || m?.role === 'assistant') && typeof m?.content === 'string')
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 900) }));
 
   const { response, usage, model } = await llmComplete(
     [
@@ -416,7 +497,7 @@ async function runFollowupTurn({ message, history = [], currentIr, currentMix, l
       ...safeHistory,
       { role: 'user', content: cleanMsg },
     ],
-    { tier: 'creative', temperature: 0.45, max_tokens: 1000, reasoning_effort: 'low' },
+    { tier: 'creative', temperature: 0.45, max_tokens: 700, reasoning_effort: 'minimal' },
   );
 
   return {
@@ -432,6 +513,8 @@ async function runFollowupTurn({ message, history = [], currentIr, currentMix, l
       'Collide Stoicism vs Founder / VC on this',
     ],
     usage,
+    jevUsage: null,
+    jevModel: null,
     model,
   };
 }
@@ -487,22 +570,21 @@ export async function runDogmaticonChat(
         llmComplete: deps.llmComplete,
         jev: deps.jev || null,
       });
-      const combinedUsage = {
-        prompt_tokens: Number(parsed.usage?.prompt_tokens || 0) + Number(transformed.usage?.prompt_tokens || 0),
-        completion_tokens: Number(parsed.usage?.completion_tokens || 0) + Number(transformed.usage?.completion_tokens || 0),
-        total_tokens: Number(parsed.usage?.total_tokens || 0) + Number(transformed.usage?.total_tokens || 0),
-      };
       return {
         ...transformed,
         ir: parsed.ir,
         worldviewMix: parsed.worldviewMix,
-        jevModel: parsed.jevModel || null,
-        jevUsage: parsed.jevUsage || null,
-        usage: combinedUsage,
+        jevModel: parsed.jevModel || transformed.jevModel || jevIntent?.model || null,
+        jevUsage: mergeJevUsage(jevIntent?.usage, parsed.jevUsage, transformed.jevUsage),
+        usage: mergeLlmUsage(parsed.usage, transformed.usage),
       };
     }
 
-    return parsed;
+    return {
+      ...parsed,
+      jevModel: parsed.jevModel || jevIntent?.model || null,
+      jevUsage: mergeJevUsage(jevIntent?.usage, parsed.jevUsage),
+    };
   }
 
   // Follow-up transform intent: Jev confident `transform` choice OR deterministic regex fallback
@@ -510,19 +592,35 @@ export async function runDogmaticonChat(
     || (jevIntent?.confident && jevIntent.choice === 'transform' ? String(message || '').trim() : null)
     || detectTransformInstruction(message);
   if (detectedTransform) {
-    return runTransformTurn({
-      instruction: detectedTransform,
-      currentIr,
-      llmComplete: deps.llmComplete,
-      jev: deps.jev || null,
-    });
+    try {
+      const transformed = await runTransformTurn({
+        instruction: detectedTransform,
+        currentIr,
+        llmComplete: deps.llmComplete,
+        jev: deps.jev || null,
+      });
+      return {
+        ...transformed,
+        jevModel: transformed.jevModel || jevIntent?.model || null,
+        jevUsage: mergeJevUsage(jevIntent?.usage, transformed.jevUsage),
+      };
+    } catch (err) {
+      err.jevUsage = mergeJevUsage(jevIntent?.usage, err?.jevUsage);
+      err.jevModel = err?.jevModel || jevIntent?.model || null;
+      throw err;
+    }
   }
 
-  return runFollowupTurn({
+  const followup = await runFollowupTurn({
     message,
     history,
     currentIr,
     currentMix,
     llmComplete: deps.llmComplete,
   });
+  return {
+    ...followup,
+    jevModel: jevIntent?.model || null,
+    jevUsage: mergeJevUsage(jevIntent?.usage),
+  };
 }

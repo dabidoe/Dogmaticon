@@ -15,6 +15,7 @@
 const DEFAULT_BASE_URL = 'https://api.meta.ai/v1';
 const DEFAULT_MUSE_MODEL = 'muse-ember-1.0';
 const MUSE_THINKING_ROOM = 1600;
+const MUSE_MINIMAL_THINKING_ROOM = 500;
 
 export function extractByokConfig(headers) {
   if (!headers) return null;
@@ -61,15 +62,18 @@ export function createLlmCompleter({ fetch: fetchImpl = globalThis.fetch, env = 
     const baseMax = Number(opts.max_tokens) > 0 ? Number(opts.max_tokens) : 2000;
     const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 45000;
 
+    const requestedEffort = String(opts.reasoning_effort || 'minimal').trim().toLowerCase();
+    const resolvedEffort = requestedEffort === 'none' || !requestedEffort ? 'minimal' : requestedEffort;
+    const thinkingRoom = resolvedEffort === 'minimal' ? MUSE_MINIMAL_THINKING_ROOM : MUSE_THINKING_ROOM;
+
     const payload = {
       model: cfg.model,
       messages: (messages || []).map(({ role, content }) => ({ role, content })),
-      max_tokens: cfg.isMuse ? baseMax + MUSE_THINKING_ROOM : baseMax,
+      max_tokens: cfg.isMuse ? baseMax + thinkingRoom : baseMax,
     };
 
     if (cfg.isMuse) {
-      const requestedEffort = String(opts.reasoning_effort || 'low').trim().toLowerCase();
-      payload.reasoning_effort = requestedEffort === 'none' || !requestedEffort ? 'minimal' : requestedEffort;
+      payload.reasoning_effort = resolvedEffort;
     } else {
       if (typeof opts.temperature === 'number') payload.temperature = opts.temperature;
       if (opts.json_mode) payload.response_format = { type: 'json_object' };

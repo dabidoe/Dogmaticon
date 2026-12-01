@@ -51,6 +51,7 @@ export function ReceiptView({
     return (
       <div className="mx-auto w-full max-w-5xl py-10">
         <ArgumentSpread
+          key={curated.slug}
           issueNumber={curated.issueNumber}
           headline={curated.headline}
           dek={curated.dek}
@@ -124,11 +125,13 @@ export function ReceiptView({
   return (
     <div className="mx-auto w-full max-w-5xl py-10">
       <ArgumentSpread
+        key={record.slug}
         headline={record.ir?.title || record.title}
         dek={record.ir?.summary || record.analysis?.summary || null}
         sourceLabel={record.ir?.source?.author || record.ir?.source?.url || 'Shared Receipt'}
         sourceText={sourceText}
         ir={record.ir || null}
+        analysis={record.analysis}
         worldviewMix={record.worldviewMix || null}
         transform={record.transform || null}
         compactReply={record.compactReply || null}

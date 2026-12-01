@@ -10,7 +10,7 @@ Dogmaticon splits **structured judgment** from **creative prose** using two comp
    - **Intent routing (`classifyChatIntent`):** Routes follow-up messages (`transform` vs. `new_passage` vs. `followup`) in ~75ms.
    - **Safety & prompt-injection guard (`checkTransformSafety`):** Blocks bot hijacking and targeted harassment in ~65ms *before* calling the generative model.
 2. **Meta Muse (`muse-ember-1.0` / `muse-spark-1.0`, `web/worker/llm.js`):**
-   - Writes human-facing prose: explicit/unspoken axioms with verbatim quotes, dry 1-sentence verdicts, and move-preserving `TRANSFORM` rewrites (e.g., *"make this into a communist manifesto"*).
+   - Extracts premises and passage-specific operator explanations with verbatim excerpts. Verified operator excerpts can enrich a Jev signal or recover a missed move. It also writes dry 1-sentence verdicts and move-preserving `TRANSFORM` rewrites (e.g., *"make this into a communist manifesto"*).
 
 ## 2. Exact Unit Costs (Per Action)
 

@@ -180,7 +180,7 @@ export async function runTakeXray(
       { role: 'system', content: system },
       { role: 'user', content: userContent },
     ],
-    { max_tokens: 2400, temperature: 0.25, json_mode: true, reasoning_effort: 'low', timeoutMs: 45000 },
+    { max_tokens: 2400, temperature: 0.25, json_mode: true, reasoning_effort: 'minimal', timeoutMs: 45000 },
   );
 
   const raw = parseJsonObject(res?.response);
@@ -200,5 +200,6 @@ export async function runTakeXray(
     analysis,
     spectrum,
     modelUsed: res?.model || null,
+    usage: res?.usage || null,
   };
 }

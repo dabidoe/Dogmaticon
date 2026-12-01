@@ -108,6 +108,46 @@ export function createApp({
     }
   };
 
+  const enforceQuota = async ({ env, byok, auth, budgetStore, usageStore, dayKey, ipHash }) => {
+    const { anonFreeLimit, userDailyLimit } = resolveAuthQuotaLimits(env);
+    if (byok) {
+      return { allowed: true, bypassedByok: true, anonFreeLimit, userDailyLimit };
+    }
+    if (!auth.user) {
+      const anonUsed = await budgetStore.getIpCount(ipHash, dayKey);
+      if (anonUsed >= anonFreeLimit) {
+        if (auth.authEnabled) {
+          return {
+            allowed: false,
+            status: 401,
+            code: 'LOGIN_REQUIRED',
+            error: `You’ve used your ${anonFreeLimit} free runs. Sign in with Google for ${userDailyLimit} runs/day (or add your own API key in Settings).`,
+          };
+        }
+        return {
+          allowed: false,
+          status: 429,
+          code: 'IP_DAILY_QUOTA_REACHED',
+          error: `You’ve used your ${anonFreeLimit} free runs for today. Come back tomorrow or add your own API key in Settings.`,
+        };
+      }
+      await budgetStore.incrementIp(ipHash, dayKey);
+      return { allowed: true, bypassedByok: false, anonFreeLimit, userDailyLimit };
+    }
+
+    const userUsed = await usageStore.getUserDailyCount(auth.user.uid, dayKey);
+    if (userUsed >= userDailyLimit) {
+      return {
+        allowed: false,
+        status: 429,
+        code: 'USER_DAILY_QUOTA_REACHED',
+        error: `You’ve reached today’s ${userDailyLimit}-run limit. Come back tomorrow or add your own API key in Settings.`,
+      };
+    }
+    await usageStore.incrementUserDailyCount(auth.user.uid, dayKey);
+    return { allowed: true, bypassedByok: false, anonFreeLimit, userDailyLimit };
+  };
+
   app.get('/api/health', (c) => c.json({
     ok: true,
     name: 'dogmaticon',
@@ -185,48 +225,17 @@ export function createApp({
       await usageStore.upsertUser(auth.user, { isAdmin: auth.isAdmin }).catch(() => {});
     }
 
-    if (!byok) {
-      // 1. Anonymous users get ANON_FREE_LIMIT free runs, then must sign in if Firebase auth is configured
-      if (!auth.user) {
-        const anonUsed = await budgetStore.getIpCount(ipHash, dayKey);
-        if (anonUsed >= anonFreeLimit) {
-          if (auth.authEnabled) {
-            return c.json({
-              error: `You’ve used your ${anonFreeLimit} free runs. Sign in with Google to continue (or add your own API key in Settings).`,
-              code: 'LOGIN_REQUIRED',
-            }, 401);
-          }
-          return c.json({
-            error: `You’ve used your ${anonFreeLimit} free runs for today. Come back tomorrow or add your own API key in Settings.`,
-            code: 'IP_DAILY_QUOTA_REACHED',
-          }, 429);
-        }
-      } else {
-        // 2. Signed-in users get USER_DAILY_LIMIT runs/day
-        const userUsed = await usageStore.getUserDailyCount(auth.user.uid, dayKey);
-        if (userUsed >= userDailyLimit) {
-          return c.json({
-            error: `You’ve reached today’s ${userDailyLimit}-run limit. Come back tomorrow or add your own API key in Settings.`,
-            code: 'USER_DAILY_QUOTA_REACHED',
-          }, 429);
-        }
-      }
-
-      // 3. Global spend cap check (reuse budgetStore for global daily/monthly guardrails)
-      const globalCheck = await checkAndReserveBudget({
-        store: budgetStore,
-        env: { ...c.env, IP_DAILY_LIMIT: auth.user ? Math.max(userDailyLimit, 50) : anonFreeLimit },
-        clientIp: auth.user ? `uid:${auth.user.uid}` : clientIp,
-        action: 'xray',
-        isByok: false,
-      });
-      if (!globalCheck.allowed) {
-        return c.json({ error: globalCheck.message, code: globalCheck.code }, globalCheck.status || 429);
-      }
-
-      if (auth.user) {
-        await usageStore.incrementUserDailyCount(auth.user.uid, dayKey);
-      }
+    const quotaCheck = await enforceQuota({
+      env: c.env,
+      byok,
+      auth,
+      budgetStore,
+      usageStore,
+      dayKey,
+      ipHash,
+    });
+    if (!quotaCheck.allowed) {
+      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
     }
 
     try {
@@ -305,21 +314,49 @@ export function createApp({
       const promptTokens = Number(result.usage?.prompt_tokens || 0);
       const completionTokens = Number(result.usage?.completion_tokens || 0);
       const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
-      const estCents = byok ? 0 : estimateUsageCents(result.usage);
+      const museCents = byok ? 0 : estimateUsageCents(result.usage, result.model);
 
-      await usageStore.recordEvent({
-        uid: auth.user?.uid || null,
-        email: auth.user?.email || null,
-        ipHash,
-        endpoint: `chat:${result.mode || 'followup'}`,
-        model: result.model || null,
-        promptTokens,
-        completionTokens,
-        totalTokens,
-        estimatedCents: estCents,
-        isByok: Boolean(byok),
-        status: 200,
-      }).catch(() => {});
+      const jevIn = Number(result.jevUsage?.input_tokens || 0);
+      const jevOut = Number(result.jevUsage?.output_tokens || 0);
+      const jevTotal = Number(result.jevUsage?.total_tokens || (jevIn + jevOut));
+      const jevCents = (!byok && jevTotal > 0)
+        ? estimateUsageCents(result.jevUsage, result.jevModel || 'jev-latest')
+        : 0;
+      const totalCents = Number((museCents + jevCents).toFixed(5));
+
+      const usageWrites = [
+        usageStore.recordEvent({
+          uid: auth.user?.uid || null,
+          email: auth.user?.email || null,
+          ipHash,
+          endpoint: `chat:${result.mode || 'followup'}`,
+          model: result.model || null,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          estimatedCents: museCents,
+          isByok: Boolean(byok),
+          status: 200,
+        }).catch(() => {}),
+      ];
+      if (jevTotal > 0) {
+        usageWrites.push(
+          usageStore.recordEvent({
+            uid: auth.user?.uid || null,
+            email: auth.user?.email || null,
+            ipHash,
+            endpoint: `jev:${result.mode || 'followup'}`,
+            model: result.jevModel || 'jev-latest',
+            promptTokens: jevIn,
+            completionTokens: jevOut,
+            totalTokens: jevTotal,
+            estimatedCents: jevCents,
+            isByok: false,
+            status: 200,
+          }).catch(() => {}),
+        );
+      }
+      await Promise.all(usageWrites);
 
       const nextUsed = auth.user
         ? await usageStore.getUserDailyCount(auth.user.uid, dayKey)
@@ -340,6 +377,14 @@ export function createApp({
         suggestedFollowups: result.suggestedFollowups,
         model: result.model,
         usage: result.usage,
+        jevModel: result.jevModel || null,
+        jevUsage: result.jevUsage || null,
+        cost: {
+          museCents,
+          jevCents,
+          totalCents,
+          totalUsd: Number((totalCents / 100).toFixed(6)),
+        },
         quota: {
           mode: auth.user ? 'user' : 'anonymous',
           limit,
@@ -350,16 +395,22 @@ export function createApp({
       });
     } catch (err) {
       const status = Number(err?.status) || 500;
+      const errJevIn = Number(err?.jevUsage?.input_tokens || 0);
+      const errJevOut = Number(err?.jevUsage?.output_tokens || 0);
+      const errJevTotal = Number(err?.jevUsage?.total_tokens || (errJevIn + errJevOut));
+      const errJevCents = errJevTotal > 0
+        ? estimateUsageCents(err.jevUsage, err?.jevModel || 'jev-latest')
+        : 0;
       await usageStore.recordEvent({
         uid: auth.user?.uid || null,
         email: auth.user?.email || null,
         ipHash,
-        endpoint: 'chat',
-        model: null,
-        promptTokens: 0,
-        completionTokens: 0,
-        totalTokens: 0,
-        estimatedCents: 0,
+        endpoint: errJevTotal > 0 ? 'jev:blocked' : 'chat',
+        model: errJevTotal > 0 ? (err?.jevModel || 'jev-latest') : null,
+        promptTokens: errJevIn,
+        completionTokens: errJevOut,
+        totalTokens: errJevTotal,
+        estimatedCents: errJevCents,
         isByok: Boolean(byok),
         status,
         errorMessage: String(err?.message || 'Chat failed').slice(0, 240),
@@ -381,6 +432,7 @@ export function createApp({
     return c.json({
       ...overview,
       budget,
+      quotas: resolveAuthQuotaLimits(c.env),
       authEnabled: auth.authEnabled,
     });
   });
@@ -533,7 +585,10 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     const byok = extractByokConfig(c.req.raw.headers);
     const clientIp = getClientIp(c);
-    const { budgetStore, recordStore } = getStores(c.env);
+    const { budgetStore, recordStore, usageStore } = getStores(c.env);
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const ipHash = await sha256Hex(`${dayKey}:${clientIp}`);
 
     if (!byok) {
       const turnstile = await verifyTurnstileToken(body?.turnstileToken, {
@@ -546,15 +601,17 @@ export function createApp({
       }
     }
 
-    const budget = await checkAndReserveBudget({
-      store: budgetStore,
+    const quotaCheck = await enforceQuota({
       env: c.env,
-      clientIp,
-      action: 'swap',
-      isByok: Boolean(byok),
+      byok,
+      auth,
+      budgetStore,
+      usageStore,
+      dayKey,
+      ipHash,
     });
-    if (!budget.allowed) {
-      return c.json({ error: budget.message, code: budget.code }, budget.status || 429);
+    if (!quotaCheck.allowed) {
+      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
     }
 
     try {
@@ -599,6 +656,24 @@ export function createApp({
         payload: { swap: result.swap, socialReply },
       });
 
+      const promptTokens = Number(result.usage?.prompt_tokens || 0);
+      const completionTokens = Number(result.usage?.completion_tokens || 0);
+      const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
+      const estCents = byok ? 0 : estimateUsageCents(result.usage, result.swap.modelUsed);
+      await usageStore.recordEvent({
+        uid: auth.user?.uid || null,
+        email: auth.user?.email || null,
+        ipHash,
+        endpoint: 'swap',
+        model: result.swap.modelUsed || null,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        estimatedCents: estCents,
+        isByok: Boolean(byok),
+        status: 200,
+      }).catch(() => {});
+
       return c.json({
         record: {
           slug: saved.slug,
@@ -613,9 +688,10 @@ export function createApp({
         },
         accessToken: saved.accessToken,
         shareUrl: saved.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
+        usage: result.usage || null,
         budget: {
-          bypassedByok: budget.bypassedByok,
-          estimatedCents: budget.estimatedCents,
+          bypassedByok: quotaCheck.bypassedByok,
+          estimatedCents: estCents,
         },
       });
     } catch (err) {
@@ -628,7 +704,10 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     const byok = extractByokConfig(c.req.raw.headers);
     const clientIp = getClientIp(c);
-    const { budgetStore, recordStore } = getStores(c.env);
+    const { budgetStore, recordStore, usageStore } = getStores(c.env);
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const ipHash = await sha256Hex(`${dayKey}:${clientIp}`);
 
     if (!byok) {
       const turnstile = await verifyTurnstileToken(body?.turnstileToken, {
@@ -641,15 +720,17 @@ export function createApp({
       }
     }
 
-    const budget = await checkAndReserveBudget({
-      store: budgetStore,
+    const quotaCheck = await enforceQuota({
       env: c.env,
-      clientIp,
-      action: 'xray',
-      isByok: Boolean(byok),
+      byok,
+      auth,
+      budgetStore,
+      usageStore,
+      dayKey,
+      ipHash,
     });
-    if (!budget.allowed) {
-      return c.json({ error: budget.message, code: budget.code }, budget.status || 429);
+    if (!quotaCheck.allowed) {
+      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
     }
 
     try {
@@ -695,6 +776,24 @@ export function createApp({
         },
       });
 
+      const promptTokens = Number(result.usage?.prompt_tokens || 0);
+      const completionTokens = Number(result.usage?.completion_tokens || 0);
+      const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
+      const estCents = byok ? 0 : estimateUsageCents(result.usage, result.modelUsed);
+      await usageStore.recordEvent({
+        uid: auth.user?.uid || null,
+        email: auth.user?.email || null,
+        ipHash,
+        endpoint: 'xray',
+        model: result.modelUsed || null,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        estimatedCents: estCents,
+        isByok: Boolean(byok),
+        status: 200,
+      }).catch(() => {});
+
       return c.json({
         record: {
           slug: saved.slug,
@@ -712,9 +811,10 @@ export function createApp({
         accessToken: saved.accessToken,
         shareUrl: saved.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
         formalEngineRecord: toPhilomathLabRecord({ slug: saved.slug, analysis: result.analysis }),
+        usage: result.usage || null,
         budget: {
-          bypassedByok: budget.bypassedByok,
-          estimatedCents: budget.estimatedCents,
+          bypassedByok: quotaCheck.bypassedByok,
+          estimatedCents: estCents,
         },
       });
     } catch (err) {
@@ -727,7 +827,10 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     const byok = extractByokConfig(c.req.raw.headers);
     const clientIp = getClientIp(c);
-    const { budgetStore, recordStore } = getStores(c.env);
+    const { budgetStore, recordStore, usageStore } = getStores(c.env);
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const ipHash = await sha256Hex(`${dayKey}:${clientIp}`);
 
     if (!byok) {
       const turnstile = await verifyTurnstileToken(body?.turnstileToken, {
@@ -740,15 +843,17 @@ export function createApp({
       }
     }
 
-    const budget = await checkAndReserveBudget({
-      store: budgetStore,
+    const quotaCheck = await enforceQuota({
       env: c.env,
-      clientIp,
-      action: 'crucible',
-      isByok: Boolean(byok),
+      byok,
+      auth,
+      budgetStore,
+      usageStore,
+      dayKey,
+      ipHash,
     });
-    if (!budget.allowed) {
-      return c.json({ error: budget.message, code: budget.code }, budget.status || 429);
+    if (!quotaCheck.allowed) {
+      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
     }
 
     try {
@@ -787,6 +892,24 @@ export function createApp({
         },
       });
 
+      const promptTokens = Number(result.usage?.prompt_tokens || 0);
+      const completionTokens = Number(result.usage?.completion_tokens || 0);
+      const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
+      const estCents = byok ? 0 : estimateUsageCents(result.usage, result.crucible.modelUsed);
+      await usageStore.recordEvent({
+        uid: auth.user?.uid || null,
+        email: auth.user?.email || null,
+        ipHash,
+        endpoint: 'crucible',
+        model: result.crucible.modelUsed || null,
+        promptTokens,
+        completionTokens,
+        totalTokens,
+        estimatedCents: estCents,
+        isByok: Boolean(byok),
+        status: 200,
+      }).catch(() => {});
+
       return c.json({
         record: {
           slug: saved.slug,
@@ -801,9 +924,10 @@ export function createApp({
         },
         accessToken: saved.accessToken,
         shareUrl: saved.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
+        usage: result.usage || null,
         budget: {
-          bypassedByok: budget.bypassedByok,
-          estimatedCents: budget.estimatedCents,
+          bypassedByok: quotaCheck.bypassedByok,
+          estimatedCents: estCents,
         },
       });
     } catch (err) {

@@ -138,7 +138,9 @@ export function buildBeliefSignalQuestions() {
   for (const op of OPERATOR_TAXONOMY) {
     questions[`op_${op.id}`] = {
       type: 'noul',
-      instructions: `Does the passage perform the reasoning move "${op.label}" (${op.shortDesc})?`,
+      instructions: op.id === 'DEPENDENCY_TRACE'
+        ? 'Does the passage show that a conclusion depends on a stated or implied cause or prerequisite? A standalone fact does not qualify.'
+        : `Does the passage perform the reasoning move "${op.label}" (${op.shortDesc})?`,
     };
   }
 
