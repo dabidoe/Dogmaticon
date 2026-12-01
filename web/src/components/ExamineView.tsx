@@ -500,56 +500,9 @@ export function ExamineView({
         </div>
       )}
 
-      {/* Active Passage Spread + Premise Controls */}
+      {/* Active Passage Spread + Premise Controls (analysis first, then premise swap) */}
       {ws.ir && (
         <div className="mt-10 space-y-8">
-          {/* Premise Transform Bar bound strictly to THIS passage */}
-          <div className="rounded-none border border-[#e4e4e7] bg-white p-4">
-            <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-[#0044cc]">
-              Rewrite this passage under a different premise
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={transformInput}
-                onChange={(e) => setTransformInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    runTransformOnActive(transformInput);
-                  }
-                }}
-                placeholder="e.g. Make this into a communist manifesto"
-                className="min-w-[220px] flex-1 rounded-none border border-[#e4e4e7] bg-[#f4f4f5] px-3 py-1.5 text-xs text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
-              />
-              <button
-                type="button"
-                disabled={Boolean(busy) || !transformInput.trim()}
-                onClick={() => runTransformOnActive(transformInput)}
-                className="inline-flex items-center gap-1.5 rounded-none bg-[#0044cc] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#003399] disabled:opacity-40"
-              >
-                {busy === 'transform' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Apply rewrite
-              </button>
-            </div>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {QUICK_PREMISES.map((qp) => (
-                <button
-                  key={qp.label}
-                  type="button"
-                  disabled={Boolean(busy)}
-                  onClick={() => {
-                    setTransformInput(qp.instruction);
-                    runTransformOnActive(qp.instruction);
-                  }}
-                  className="rounded-none border border-[#e4e4e7] bg-[#f4f4f5] px-2 py-0.5 text-[11px] text-[#3f3f46] hover:border-[#0a0a0a] hover:text-[#0a0a0a] disabled:opacity-40"
-                >
-                  {qp.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <ArgumentSpread
             headline={ws.ir.title}
             dek={ws.ir.summary}
@@ -565,6 +518,53 @@ export function ExamineView({
             onToggleVisibility={ws.slug ? toggleActiveVisibility : undefined}
             onOpenMethod={onOpenMethod}
           />
+
+          {/* Premise Transform Bar bound strictly to THIS passage */}
+          <div className="border border-[#0a0a0a] bg-white p-4">
+            <div className="font-mono text-[11px] font-medium uppercase text-[#0044cc]">
+              Swap a premise on this passage
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={transformInput}
+                onChange={(e) => setTransformInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    runTransformOnActive(transformInput);
+                  }
+                }}
+                placeholder="e.g. Rewrite under Stoic axioms, or apply the Agape lens"
+                className="min-w-[220px] flex-1 border border-[#e4e4e7] bg-[#f4f4f5] px-3 py-1.5 text-xs text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={Boolean(busy) || !transformInput.trim()}
+                onClick={() => runTransformOnActive(transformInput)}
+                className="inline-flex items-center gap-1.5 bg-[#0044cc] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#003399] disabled:opacity-40"
+              >
+                {busy === 'transform' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Swap premise
+              </button>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {QUICK_PREMISES.map((qp) => (
+                <button
+                  key={qp.label}
+                  type="button"
+                  disabled={Boolean(busy)}
+                  onClick={() => {
+                    setTransformInput(qp.instruction);
+                    runTransformOnActive(qp.instruction);
+                  }}
+                  className="border border-[#e4e4e7] bg-[#f4f4f5] px-2 py-0.5 text-[11px] text-[#3f3f46] hover:border-[#0a0a0a] hover:text-[#0a0a0a] disabled:opacity-40"
+                >
+                  {qp.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {/* Optional Q&A anchored to THIS passage */}
           <section className="border-t border-[#e4e4e7] pt-6">

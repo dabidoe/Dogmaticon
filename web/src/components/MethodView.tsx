@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, GitPullRequest } from 'lucide-react';
 import { OPERATOR_TAXONOMY } from '../../shared/schema.js';
 import { CANONICAL_VALUES, WORLDVIEWS } from '../../shared/worldviews.js';
@@ -21,8 +21,11 @@ export function MethodView({
   anchor: string | null;
   onNavigate: (path: string) => void;
 }) {
+  const [activeId, setActiveId] = useState<string | null>(anchor || 'worked-method');
+
   useEffect(() => {
     if (!anchor) return;
+    setActiveId(anchor);
     const el = document.getElementById(anchor);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -30,6 +33,7 @@ export function MethodView({
   }, [anchor]);
 
   const jumpTo = (id: string) => {
+    setActiveId(id);
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     try {
@@ -68,7 +72,7 @@ export function MethodView({
               type="button"
               onClick={() => jumpTo(s.id)}
               className={`block w-full px-2 py-1.5 text-left font-mono text-[11px] transition ${
-                anchor === s.id
+                activeId === s.id
                   ? 'bg-[#0a0a0a] font-medium text-white'
                   : 'text-[#3f3f46] hover:bg-[#f4f4f5] hover:text-[#0a0a0a]'
               }`}

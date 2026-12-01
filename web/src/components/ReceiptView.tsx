@@ -56,6 +56,9 @@ export function ReceiptView({
           dek={curated.dek}
           sourceLabel={curated.sourceLabel}
           sourceText={curated.sourceText}
+          plateImage={curated.plateImage}
+          plateCaption={curated.plateCaption}
+          provenanceNote={curated.provenanceNote}
           premiseQuestion={curated.premiseQuestion}
           premiseFrom={curated.premiseFrom}
           premiseTo={curated.premiseTo}

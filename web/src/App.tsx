@@ -17,7 +17,7 @@ import {
   subscribeFirebaseAuth,
   type AuthUser,
 } from './lib/firebase';
-import { EDITORIAL_CASES } from './content/cases';
+import { CORE_CASES, CROSS_POLLINATION_CASES } from './content/cases';
 import { CasesView } from './components/CasesView';
 import { ExamineView } from './components/ExamineView';
 import { MethodView } from './components/MethodView';
@@ -67,11 +67,12 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
 
-  // Homepage compiler workbench handoff
+  // Homepage workbench handoff
   const [homeDraft, setHomeDraft] = useState('');
   const [homeMode, setHomeMode] = useState<'analyze' | 'transform'>('analyze');
   const [homeTransform, setHomeTransform] = useState('');
   const [homeImage, setHomeImage] = useState<string | null>(null);
+  const [homeError, setHomeError] = useState<string | null>(null);
   const [pendingPrompt, setPendingPrompt] = useState<{
     text: string;
     imageDataUrl?: string | null;
@@ -185,7 +186,16 @@ export default function App() {
   const homeDetectedUrl = /^https?:\/\/\S+$/i.test(homeDraft.trim()) ? homeDraft.trim() : null;
 
   const attachHomeFile = (file: File | null) => {
-    if (!file || !file.type.startsWith('image/') || file.size > 4 * 1024 * 1024) return;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setHomeError('Please attach an image file (PNG, JPG, or WebP).');
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setHomeError('Screenshot is larger than 4 MB. Try a smaller crop.');
+      return;
+    }
+    setHomeError(null);
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') setHomeImage(reader.result);
@@ -308,7 +318,7 @@ export default function App() {
       <main className="flex flex-1 flex-col px-4 sm:px-6">
         {route.view === 'home' && (
           <div className="mx-auto w-full max-w-6xl">
-            {/* 01 / HERO: SWISS DOGMA DEFINITION + COMPILER WORKBENCH ABOVE THE FOLD */}
+            {/* 01 / HERO: SWISS DOGMA DEFINITION + WORKBENCH ABOVE THE FOLD */}
             <section className="grid items-start gap-10 border-b border-[#0a0a0a] py-10 sm:py-14 lg:grid-cols-12">
               {/* Left: Typographic Definition Specimen */}
               <div className="lg:col-span-5">
@@ -331,8 +341,11 @@ export default function App() {
                   </p>
                 </div>
 
-                <p className="mt-5 text-sm leading-relaxed text-[#3f3f46]">
-                  Dogmaticon compiles natural-language arguments back into inspectable structure: verbatim premises vs. unspoken assumptions, {CANONICAL_VALUES.length} canonical values, {OPERATOR_TAXONOMY.length} cognitive operators, and deterministic fit across {WORLDVIEWS.length} open-source worldview vectors. The LLM never invents percentages.
+                <p className="mt-5 text-base font-medium leading-snug text-[#0a0a0a]">
+                  Find the assumptions inside an argument. Change one. See what survives.
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[#3f3f46]">
+                  Dogmaticon quantifies opinions into explicit, inspectable coordinates—never LLM-invented percentages—then lets you swap a single premise while holding the reasoning moves constant.
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs">
@@ -349,12 +362,12 @@ export default function App() {
                     onClick={navLinkClick('/cases')}
                     className="text-[#3f3f46] hover:text-[#0a0a0a] hover:underline"
                   >
-                    Worked cases (/cases)
+                    All cases (/cases)
                   </a>
                 </div>
               </div>
 
-              {/* Right: Compiler Workbench (pushed up above the fold) */}
+              {/* Right: Workbench (Analyze / Swap a premise) */}
               <div className="lg:col-span-7">
                 <div
                   className="border border-[#0a0a0a] bg-white"
@@ -369,29 +382,29 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setHomeMode('analyze')}
-                        className={`px-2.5 py-1 font-mono text-[11px] transition ${
+                        className={`px-2.5 py-1 font-mono text-xs transition ${
                           homeMode === 'analyze'
                             ? 'bg-[#0a0a0a] text-white'
                             : 'text-[#3f3f46] hover:bg-white'
                         }`}
                       >
-                        Compile IR
+                        Analyze
                       </button>
                       <button
                         type="button"
                         onClick={() => setHomeMode('transform')}
-                        className={`px-2.5 py-1 font-mono text-[11px] transition ${
+                        className={`px-2.5 py-1 font-mono text-xs transition ${
                           homeMode === 'transform'
                             ? 'bg-[#0044cc] text-white'
                             : 'text-[#3f3f46] hover:bg-white'
                         }`}
                       >
-                        Compile + Substitute Premise
+                        Swap a premise
                       </button>
                     </div>
                     <span className="font-mono text-[11px] text-[#71717a]">
                       {quota && !byok.apiKey
-                        ? `${quota.remaining}/${quota.limit} runs left`
+                        ? `${quota.remaining}/${quota.limit} free runs left`
                         : 'Private by default'}
                     </span>
                   </div>
@@ -411,6 +424,12 @@ export default function App() {
                       </div>
                     )}
 
+                    {homeError && (
+                      <div className="mb-2 border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-900">
+                        {homeError}
+                      </div>
+                    )}
+
                     {homeDetectedUrl && (
                       <div className="mb-2 inline-flex items-center gap-1.5 bg-[#f4f4f5] px-2 py-0.5 font-mono text-[11px] text-[#0044cc]">
                         <Link2 className="h-3 w-3" />
@@ -418,10 +437,17 @@ export default function App() {
                       </div>
                     )}
 
+                    <label htmlFor="home-passage-input" className="sr-only">
+                      Paste a passage, public URL, or screenshot to analyze
+                    </label>
                     <textarea
+                      id="home-passage-input"
                       rows={4}
                       value={homeDraft}
-                      onChange={(e) => setHomeDraft(e.target.value)}
+                      onChange={(e) => {
+                        setHomeDraft(e.target.value);
+                        if (homeError) setHomeError(null);
+                      }}
                       onPaste={(e) => {
                         const items = e.clipboardData?.items;
                         if (!items) return;
@@ -454,11 +480,30 @@ export default function App() {
                               submitHomePrompt();
                             }
                           }}
-                          placeholder="Target worldview or lens (e.g. Stoicism, Epicureanism, Agape lens, Civic Solidarity)"
+                          placeholder="Target worldview or lens (e.g. Epicureanism, Stoicism, Agape lens, Civic Solidarity)"
                           className="w-full bg-transparent font-mono text-xs text-[#0a0a0a] placeholder:text-[#71717a] focus:outline-none"
                         />
                       </div>
                     )}
+
+                    {/* One-click sample inputs */}
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#e4e4e7] pt-2.5 text-[11px]">
+                      <span className="font-mono text-[#71717a]">Load sample:</span>
+                      {[
+                        { label: 'Hustle maxim', text: 'Stop waiting for permission. Nobody is coming to save you, and comfort is just a slow tax on your potential.' },
+                        { label: 'EULA clause', text: 'We may modify, suspend, or terminate your access to the Service at any time, for any reason, without notice or liability. You retain no ownership interest in your account.' },
+                        { label: 'Privacy slogan', text: 'If you have nothing to hide, you have nothing to fear. Only people doing something wrong object to full transparency.' },
+                      ].map((s) => (
+                        <button
+                          key={s.label}
+                          type="button"
+                          onClick={() => setHomeDraft(s.text)}
+                          className="border border-[#e4e4e7] bg-[#f4f4f5] px-2 py-0.5 font-mono text-[11px] text-[#3f3f46] hover:border-[#0a0a0a] hover:text-[#0a0a0a]"
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
 
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e4e4e7] pt-3">
                       <div className="flex items-center gap-2">
@@ -477,7 +522,7 @@ export default function App() {
                           <ImagePlus className="h-3.5 w-3.5" />
                           Screenshot
                         </button>
-                        <span className="hidden font-mono text-[10px] text-[#a1a1aa] sm:inline">
+                        <span className="hidden font-mono text-[11px] text-[#71717a] sm:inline">
                           ⌘/Ctrl + Enter
                         </span>
                       </div>
@@ -493,7 +538,7 @@ export default function App() {
                         }`}
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
-                        <span>{homeMode === 'transform' ? 'Compile & Substitute' : 'Compile to IR'}</span>
+                        <span>{homeMode === 'transform' ? 'Swap premise' : 'Analyze'}</span>
                       </button>
                     </div>
                   </div>
@@ -501,280 +546,337 @@ export default function App() {
               </div>
             </section>
 
-            {/* 02 / FOUR-STAGE COMPILER PIPELINE */}
-            <section className="border-b border-[#e4e4e7] py-12">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <div className="font-mono text-[11px] text-[#71717a]">02 / ARCHITECTURE</div>
-                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    How a passage is compiled, scored, and rewritten
-                  </h2>
-                </div>
+            {/* EXPLICIT QUANTIFICATION BAR: 12 OPERATORS · 18 VALUES · 13 WORLDVIEWS */}
+            <section className="border-b border-[#e4e4e7] py-8">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-mono text-[11px] font-medium uppercase text-[#0a0a0a]">
+                  How opinions are quantified (Belief IR v1.0)
+                </span>
                 <a
-                  href="/method#scoring"
-                  onClick={navLinkClick('/method#scoring')}
+                  href="/method"
+                  onClick={navLinkClick('/method')}
                   className="font-mono text-xs text-[#0044cc] hover:underline"
                 >
-                  Scoring &amp; uncertainty spec →
+                  Inspect full specification →
                 </a>
               </div>
-
-              <div className="mt-6 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  {
-                    step: '01',
-                    title: 'Verbatim Span Check',
-                    desc: 'Explicit premises are verified against exact Unicode codepoint offsets. Unverified quotes are automatically downgraded to reconstructed_assumption.',
-                  },
-                  {
-                    step: '02',
-                    title: 'Parallel Signal Fan-Out',
-                    desc: 'jev-1.14.0 runs 30 parallel Choice & Noul judgments (~150ms) across 18 canonical values, 12 cognitive operators, and deadpan irony.',
-                  },
-                  {
-                    step: '03',
-                    title: 'Deterministic Fit',
-                    desc: `scoreWorldviewMix computes ${valPct}% value cosine + ${opPct}% operator overlap against ${WORLDVIEWS.length} open-source vectors. Neutral text below ${SCORING_CONFIG.abstentionFloor} abstains.`,
-                  },
-                  {
-                    step: '04',
-                    title: 'Premise Substitution',
-                    desc: 'Holds the speaker’s cognitive operators and rhetorical structure constant while swapping one foundational axiom to show where the argument fractures.',
-                  },
-                ].map((stage) => (
-                  <div key={stage.step} className="bg-white p-5">
-                    <div className="font-mono text-xs font-medium text-[#0044cc]">{stage.step}</div>
-                    <h3 className="mt-1.5 text-sm font-semibold text-[#0a0a0a]">{stage.title}</h3>
-                    <p className="mt-2 text-xs leading-relaxed text-[#3f3f46]">{stage.desc}</p>
+              <div className="grid gap-px border border-[#0a0a0a] bg-[#e4e4e7] sm:grid-cols-3">
+                <a
+                  href="/method#operators"
+                  onClick={navLinkClick('/method#operators')}
+                  className="group bg-white p-4 hover:bg-[#f4f4f5]"
+                >
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-2xl font-semibold text-[#0a0a0a]">
+                      {OPERATOR_TAXONOMY.length}
+                    </span>
+                    <span className="text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
+                      Cognitive Operators →
+                    </span>
                   </div>
-                ))}
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 font-mono text-xs text-[#0a0a0a]">
-                <span>
-                  rawScore(IR, W) = {SCORING_CONFIG.valueWeight.toFixed(2)} × cos(IR.values, W.values) +{' '}
-                  {SCORING_CONFIG.operatorWeight.toFixed(2)} × overlap(IR.operators, W.operators)
-                </span>
-                <span className="text-[#71717a]">
-                  abstention floor: {SCORING_CONFIG.abstentionFloor}
-                </span>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
+                    Typed reasoning primitives (<span className="font-mono">DOUBT, DECOUPLE, REVALUE, ABSTRACT…</span>) independent of ideological content.
+                  </p>
+                </a>
+                <a
+                  href="/method#values"
+                  onClick={navLinkClick('/method#values')}
+                  className="group bg-white p-4 hover:bg-[#f4f4f5]"
+                >
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-2xl font-semibold text-[#0a0a0a]">
+                      {CANONICAL_VALUES.length}
+                    </span>
+                    <span className="text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
+                      Canonical Values →
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
+                    Signed coordinate system (<span className="font-mono">+promote / −subordinate</span>) shared across parsed arguments and worldview vectors.
+                  </p>
+                </a>
+                <a
+                  href="/method#worldviews"
+                  onClick={navLinkClick('/method#worldviews')}
+                  className="group bg-white p-4 hover:bg-[#f4f4f5]"
+                >
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-2xl font-semibold text-[#0a0a0a]">
+                      {WORLDVIEWS.length}
+                    </span>
+                    <span className="text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
+                      Worldview Models →
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
+                    Explicit, contested JSON vectors in <span className="font-mono">web/shared/worldviews.js</span>—calibrated on 44 passages and editable via PR.
+                  </p>
+                </a>
               </div>
             </section>
 
-            {/* 03 / AUDITED BENCHMARK */}
+            {/* 02 / CORE EXAMPLES: "SEE THE HIDDEN PREMISE" */}
             <section className="border-b border-[#e4e4e7] py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <div className="font-mono text-[11px] text-[#71717a]">03 / EVALUATION (jev-1.14.0)</div>
-                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    Audited against 44 primary-source &amp; negative-control passages
+                  <div className="font-mono text-[11px] text-[#71717a]">02A / CORE EXAMPLES</div>
+                  <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                    See the hidden premise
                   </h2>
                 </div>
                 <a
-                  href="/method#benchmark"
-                  onClick={navLinkClick('/method#benchmark')}
+                  href="/cases?filter=core"
+                  onClick={navLinkClick('/cases?filter=core')}
                   className="font-mono text-xs text-[#0044cc] hover:underline"
                 >
-                  Full benchmark report →
+                  View core archive →
                 </a>
               </div>
 
-              <div className="mt-6 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-4">
-                <div className="bg-white p-5">
-                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Held-Out Top-1</div>
-                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0a0a0a]">11 / 13</div>
-                  <div className="mt-1 text-xs text-[#3f3f46]">85% on unseen primary texts</div>
-                </div>
-                <div className="bg-white p-5">
-                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Negative Controls</div>
-                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0a0a0a]">0 / 5</div>
-                  <div className="mt-1 text-xs text-[#3f3f46]">0% false positives on neutral prose</div>
-                </div>
-                <div className="bg-white p-5">
-                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Max Pairwise Cosine</div>
-                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0a0a0a]">0.786</div>
-                  <div className="mt-1 text-xs text-[#3f3f46]">0 collinear vector pairs &gt; 0.80</div>
-                </div>
-                <div className="bg-white p-5">
-                  <div className="font-mono text-[10px] uppercase text-[#71717a]">EULA Premise Flip</div>
-                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0044cc]">PASS</div>
-                  <div className="mt-1 text-xs text-[#3f3f46]">Legalist → Marxist #1 after swap</div>
-                </div>
-              </div>
-
-              <p className="mt-3 text-xs text-[#71717a]">
-                <strong className="text-[#0a0a0a]">Known misses (2/13 held-out):</strong> Peter Singer’s duty-phrased utilitarianism and Ambrose Bierce’s deadpan satire on “respectability” (now flagged by Jev’s{' '}
-                <code className="font-mono text-[#0a0a0a]">meta_ironic</code> detector).
-              </p>
-            </section>
-
-            {/* 04 / WORKED COMPILATIONS */}
-            <section className="border-b border-[#e4e4e7] py-12">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <div className="font-mono text-[11px] text-[#71717a]">04 / WORKED EXAMPLES</div>
-                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    Compiled passages &amp; premise substitutions
-                  </h2>
-                </div>
-                <a
-                  href="/cases"
-                  onClick={navLinkClick('/cases')}
-                  className="font-mono text-xs text-[#0044cc] hover:underline"
-                >
-                  All cases →
-                </a>
-              </div>
-
-              <div className="mt-6 divide-y divide-[#e4e4e7] border-t border-[#e4e4e7]">
-                {EDITORIAL_CASES.map((c) => (
-                  <article key={c.slug} className="grid gap-6 py-7 lg:grid-cols-12">
-                    <div className="lg:col-span-5">
-                      <div className="flex items-center gap-2 font-mono text-[11px] text-[#71717a]">
-                        <span className="font-medium text-[#0a0a0a]">{c.issueNumber}</span>
-                        <span>/</span>
-                        <span>{c.sourceLabel}</span>
-                      </div>
-                      <blockquote className="mt-2.5 border-l-2 border-[#0a0a0a] pl-3.5 text-sm leading-relaxed text-[#0a0a0a]">
-                        “{c.sourceText}”
-                      </blockquote>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {c.ir.operators.map((op) => (
-                          <a
-                            key={`${c.slug}-${op.op}`}
-                            href={`/method#op-${op.op}`}
-                            onClick={navLinkClick(`/method#op-${op.op}`)}
-                            className="bg-[#f4f4f5] px-1.5 py-0.5 font-mono text-[10px] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white"
-                          >
-                            {op.op}
-                          </a>
-                        ))}
-                        {c.ir.values.slice(0, 3).map((v) => (
-                          <a
-                            key={`${c.slug}-${v.key}`}
-                            href={`/method#val-${v.key}`}
-                            onClick={navLinkClick(`/method#val-${v.key}`)}
-                            className={`px-1.5 py-0.5 font-mono text-[10px] ${
-                              v.polarity === 'promote'
-                                ? 'bg-emerald-50 text-emerald-900'
-                                : 'bg-red-50 text-red-900'
-                            }`}
-                          >
-                            {v.polarity === 'promote' ? '+' : '−'}
-                            {v.key}
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="lg:col-span-4">
-                      <div className="font-mono text-[10px] uppercase text-[#71717a]">
-                        Deterministic Worldview Fit
-                      </div>
-                      <div className="mt-2 space-y-1.5">
-                        {c.worldviewMix.matches.map((m) => (
-                          <div key={m.id} className="text-xs">
-                            <div className="flex items-center justify-between">
-                              <a
-                                href={`/method#wv-${m.id}`}
-                                onClick={navLinkClick(`/method#wv-${m.id}`)}
-                                className="font-medium text-[#0a0a0a] hover:text-[#0044cc]"
-                              >
-                                {m.name}
-                              </a>
-                              <span className="font-mono text-[11px] text-[#3f3f46]">
-                                {m.percent}% <span className="text-[#71717a]">({m.rawScore.toFixed(2)})</span>
-                              </span>
-                            </div>
-                            <div className="mt-1 h-1 w-full bg-[#e4e4e7]">
-                              <div
-                                className="h-full bg-[#0a0a0a]"
-                                style={{ width: `${Math.min(100, Math.round(m.rawScore * 100))}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <p className="mt-2.5 text-xs leading-relaxed text-[#3f3f46]">{c.ir.summary}</p>
-                    </div>
-
-                    <div className="flex flex-col justify-between border-l border-[#e4e4e7] pl-0 lg:col-span-3 lg:pl-5">
-                      <div>
-                        <div className="font-mono text-[10px] uppercase text-[#71717a]">
-                          Premise Substitution
-                        </div>
-                        <div className="mt-1.5 font-mono text-[11px] text-[#3f3f46]">
-                          <span className="line-through text-[#71717a]">{c.premiseFrom}</span>
-                          <span className="mx-1 text-[#0044cc]">→</span>
-                          <span className="font-medium text-[#0a0a0a]">{c.premiseTo}</span>
-                        </div>
-                        <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#3f3f46]">
-                          “{c.transform.transformedText}”
-                        </p>
-                      </div>
+              <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                {CORE_CASES.map((c) => {
+                  const hiddenAxiom =
+                    c.ir.axioms.find((a) => a.provenance === 'reconstructed_assumption') || c.ir.axioms[0];
+                  return (
+                    <article key={c.slug} className="flex flex-col border border-[#e4e4e7] bg-white">
                       <a
                         href={`/s/${c.slug}`}
                         onClick={navLinkClick(`/s/${c.slug}`)}
-                        className="mt-3 inline-flex items-center gap-1 font-mono text-xs text-[#0044cc] hover:underline"
+                        className="block border-b border-[#e4e4e7] bg-white p-3"
                       >
-                        Inspect full IR &amp; spread
-                        <ArrowRight className="h-3 w-3" />
+                        <img
+                          src={c.plateImage}
+                          alt={c.plateCaption}
+                          className="aspect-[3/2] w-full bg-white object-contain"
+                        />
+                        <div className="mt-2 font-mono text-[10px] text-[#71717a]">{c.plateCaption}</div>
                       </a>
+
+                      <div className="flex flex-1 flex-col justify-between p-4">
+                        <div>
+                          <a
+                            href={`/s/${c.slug}`}
+                            onClick={navLinkClick(`/s/${c.slug}`)}
+                            className="group block"
+                          >
+                            <h3 className="text-base font-semibold leading-snug text-[#0a0a0a] group-hover:text-[#0044cc]">
+                              {c.headline}
+                            </h3>
+                          </a>
+                          <blockquote className="mt-2 border-l-2 border-[#0a0a0a] pl-3 text-xs leading-relaxed text-[#0a0a0a]">
+                            “{c.sourceText}”
+                          </blockquote>
+
+                          {/* Quantified Worldview Fit */}
+                          <div className="mt-3 flex flex-wrap gap-1 font-mono text-[10px]">
+                            {c.worldviewMix.matches.map((m) => (
+                              <a
+                                key={m.id}
+                                href={`/method#wv-${m.id}`}
+                                onClick={navLinkClick(`/method#wv-${m.id}`)}
+                                className="border border-[#e4e4e7] bg-[#f4f4f5] px-1.5 py-0.5 text-[#0a0a0a] hover:border-[#0044cc] hover:text-[#0044cc]"
+                              >
+                                {m.percent}% {m.name}
+                              </a>
+                            ))}
+                          </div>
+
+                          {hiddenAxiom && (
+                            <div className="mt-3 bg-[#f4f4f5] p-2.5 text-xs">
+                              <span className="font-mono text-[10px] uppercase text-[#71717a]">
+                                Hidden premise:
+                              </span>
+                              <p className="mt-0.5 text-[#0a0a0a]">{hiddenAxiom.claim}</p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between border-t border-[#e4e4e7] pt-3">
+                          <span className="text-[11px] italic text-[#3f3f46]">“{c.ir.verdict}”</span>
+                          <a
+                            href={`/s/${c.slug}`}
+                            onClick={navLinkClick(`/s/${c.slug}`)}
+                            className="shrink-0 font-mono text-xs text-[#0044cc] hover:underline"
+                          >
+                            Inspect →
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 02B / CROSS-POLLINATION EXAMPLES: "SAME MACHINERY. STRANGE DESTINATION." */}
+            <section className="border-b border-[#e4e4e7] py-12">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <div className="font-mono text-[11px] text-[#0044cc]">02B / CROSS-POLLINATION</div>
+                  <h2 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                    Same machinery. Strange destination.
+                  </h2>
+                </div>
+                <a
+                  href="/cases?filter=cross-pollination"
+                  onClick={navLinkClick('/cases?filter=cross-pollination')}
+                  className="font-mono text-xs text-[#0044cc] hover:underline"
+                >
+                  View cross-pollinations →
+                </a>
+              </div>
+
+              <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                {CROSS_POLLINATION_CASES.map((c) => (
+                  <article key={c.slug} className="flex flex-col border border-[#0a0a0a] bg-white">
+                    <a
+                      href={`/s/${c.slug}`}
+                      onClick={navLinkClick(`/s/${c.slug}`)}
+                      className="block border-b border-[#e4e4e7] bg-white p-3"
+                    >
+                      <img
+                        src={c.plateImage}
+                        alt={c.plateCaption}
+                        className="aspect-[3/2] w-full bg-white object-contain"
+                      />
+                      <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[#71717a]">
+                        <span>{c.plateCaption}</span>
+                        <span className="text-[#0044cc]">{c.premiseFrom} → {c.premiseTo}</span>
+                      </div>
+                    </a>
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <a
+                          href={`/s/${c.slug}`}
+                          onClick={navLinkClick(`/s/${c.slug}`)}
+                          className="group block"
+                        >
+                          <h3 className="text-base font-semibold leading-snug text-[#0a0a0a] group-hover:text-[#0044cc]">
+                            {c.headline}
+                          </h3>
+                        </a>
+
+                        {/* Quantified Worldview Fit (including e.g. 27% Libertarian) */}
+                        <div className="mt-2.5 flex flex-wrap gap-1 font-mono text-[10px]">
+                          {c.worldviewMix.matches.map((m) => (
+                            <a
+                              key={m.id}
+                              href={`/method#wv-${m.id}`}
+                              onClick={navLinkClick(`/method#wv-${m.id}`)}
+                              className="border border-[#e4e4e7] bg-[#f4f4f5] px-1.5 py-0.5 text-[#0a0a0a] hover:border-[#0044cc] hover:text-[#0044cc]"
+                            >
+                              {m.percent}% {m.name}
+                            </a>
+                          ))}
+                        </div>
+
+                        <div className="mt-3 space-y-2 text-xs">
+                          <div className="border-l-2 border-[#e4e4e7] pl-2.5 text-[#3f3f46]">
+                            <span className="font-mono text-[10px] uppercase text-[#71717a]">Original: </span>
+                            “{c.sourceText}”
+                          </div>
+                          <div className="border-l-2 border-[#0044cc] bg-[#f4f4f5] py-2 pl-2.5 pr-2 text-[#0a0a0a]">
+                            <span className="font-mono text-[10px] uppercase text-[#0044cc]">Swapped: </span>
+                            “{c.transform.transformedText}”
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-[#e4e4e7] pt-3">
+                        <span className="text-[11px] font-medium italic text-[#0a0a0a]">“{c.ir.verdict}”</span>
+                        <a
+                          href={`/s/${c.slug}`}
+                          onClick={navLinkClick(`/s/${c.slug}`)}
+                          className="shrink-0 font-mono text-xs text-[#0044cc] hover:underline"
+                        >
+                          Full spread →
+                        </a>
+                      </div>
                     </div>
                   </article>
                 ))}
               </div>
             </section>
 
-            {/* 05 / SPECIFICATION INDEX */}
+            {/* 03 / ARCHITECTURE & AUDITED BENCHMARK (COMPACT CREDIBILITY STRIP) */}
             <section className="py-12">
-              <div className="font-mono text-[11px] text-[#71717a]">05 / OPEN SPECIFICATION</div>
-              <div className="mt-4 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <div className="font-mono text-[11px] text-[#71717a]">03 / METHOD &amp; BENCHMARK</div>
+                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                    Deterministic math, audited on 44 passages
+                  </h2>
+                </div>
                 <a
-                  href="/method#operators"
-                  onClick={navLinkClick('/method#operators')}
-                  className="group bg-white p-5 hover:bg-[#f4f4f5]"
+                  href="/method"
+                  onClick={navLinkClick('/method')}
+                  className="font-mono text-xs text-[#0044cc] hover:underline"
                 >
-                  <div className="font-mono text-2xl font-semibold text-[#0a0a0a]">
-                    {OPERATOR_TAXONOMY.length}
-                  </div>
-                  <div className="mt-1 text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
-                    Cognitive Operators →
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
-                    Typed reasoning primitives (DOUBT, DECOUPLE, REVALUE, ABSTRACT…) independent of ideological content.
-                  </p>
+                  Full specification &amp; failure analysis →
                 </a>
-                <a
-                  href="/method#values"
-                  onClick={navLinkClick('/method#values')}
-                  className="group bg-white p-5 hover:bg-[#f4f4f5]"
-                >
-                  <div className="font-mono text-2xl font-semibold text-[#0a0a0a]">
-                    {CANONICAL_VALUES.length}
+              </div>
+
+              <div className="mt-5 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  {
+                    step: '01',
+                    title: 'Verbatim Span Check',
+                    desc: 'Explicit premises verified against exact Unicode offsets; fabricated quotes downgraded to inferred.',
+                  },
+                  {
+                    step: '02',
+                    title: 'Parallel Signal Fan-Out',
+                    desc: 'jev-1.14.0 evaluates 18 values, 12 operators, and deadpan irony in parallel (~150ms).',
+                  },
+                  {
+                    step: '03',
+                    title: 'Deterministic Fit',
+                    desc: `${valPct}% value cosine + ${opPct}% operator overlap. Neutral prose below ${SCORING_CONFIG.abstentionFloor} abstains.`,
+                  },
+                  {
+                    step: '04',
+                    title: 'Premise Substitution',
+                    desc: 'Holds cognitive operators constant while substituting one foundational axiom.',
+                  },
+                ].map((stage) => (
+                  <div key={stage.step} className="bg-white p-4">
+                    <div className="font-mono text-xs font-medium text-[#0044cc]">{stage.step}</div>
+                    <h3 className="mt-1 text-xs font-semibold text-[#0a0a0a]">{stage.title}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#3f3f46]">{stage.desc}</p>
                   </div>
-                  <div className="mt-1 text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
-                    Canonical Values →
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
-                    Signed coordinate system (+promote / −subordinate) shared across parsed arguments and worldview vectors.
-                  </p>
-                </a>
-                <a
-                  href="/method#worldviews"
-                  onClick={navLinkClick('/method#worldviews')}
-                  className="group bg-white p-5 hover:bg-[#f4f4f5]"
-                >
-                  <div className="font-mono text-2xl font-semibold text-[#0a0a0a]">
-                    {WORLDVIEWS.length}
-                  </div>
-                  <div className="mt-1 text-sm font-semibold text-[#0a0a0a] group-hover:text-[#0044cc]">
-                    Worldview Models →
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#3f3f46]">
-                    Explicit, contested JSON vectors in web/shared/worldviews.js—calibrated on 44 passages and editable via PR.
-                  </p>
-                </a>
+                ))}
+              </div>
+
+              <div className="mt-4 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-4">
+                <div className="bg-[#f4f4f5] p-4">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Held-Out Top-1</div>
+                  <div className="mt-1 font-mono text-2xl font-semibold text-[#0a0a0a]">11 / 13</div>
+                  <div className="text-xs text-[#3f3f46]">85% on unseen primary texts</div>
+                </div>
+                <div className="bg-[#f4f4f5] p-4">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Negative Controls</div>
+                  <div className="mt-1 font-mono text-2xl font-semibold text-[#0a0a0a]">0 / 5</div>
+                  <div className="text-xs text-[#3f3f46]">0% false positives on neutral prose</div>
+                </div>
+                <div className="bg-[#f4f4f5] p-4">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Max Cosine</div>
+                  <div className="mt-1 font-mono text-2xl font-semibold text-[#0a0a0a]">0.786</div>
+                  <div className="text-xs text-[#3f3f46]">0 collinear pairs &gt; 0.80</div>
+                </div>
+                <div className="bg-[#f4f4f5] p-4">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">EULA Premise Flip</div>
+                  <div className="mt-1 font-mono text-2xl font-semibold text-[#0044cc]">PASS</div>
+                  <div className="text-xs text-[#3f3f46]">Legalist → Marxist #1</div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border border-[#e4e4e7] bg-white px-4 py-3 font-mono text-xs text-[#0a0a0a]">
+                <span>
+                  rawScore(IR, W) = {SCORING_CONFIG.valueWeight.toFixed(2)} × cos(IR.values, W.values) +{' '}
+                  {SCORING_CONFIG.operatorWeight.toFixed(2)} × overlap(IR.operators, W.operators)
+                </span>
+                <span className="text-[#71717a]">abstention floor: {SCORING_CONFIG.abstentionFloor}</span>
               </div>
             </section>
           </div>

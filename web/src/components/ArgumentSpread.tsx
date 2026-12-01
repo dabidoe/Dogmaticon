@@ -10,6 +10,9 @@ interface ArgumentSpreadProps {
   dek?: string | null;
   sourceLabel?: string | null;
   sourceText: string;
+  plateImage?: string | null;
+  plateCaption?: string | null;
+  provenanceNote?: string | null;
   premiseQuestion?: string | null;
   premiseFrom?: string | null;
   premiseTo?: string | null;
@@ -97,6 +100,9 @@ export function ArgumentSpread({
   dek,
   sourceLabel,
   sourceText,
+  plateImage,
+  plateCaption,
+  provenanceNote,
   premiseQuestion,
   premiseFrom,
   premiseTo,
@@ -249,6 +255,25 @@ export function ArgumentSpread({
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-[#3f3f46]">
             {dek}
           </p>
+        )}
+        {provenanceNote && (
+          <p className="mt-2 font-mono text-[11px] text-[#71717a]">
+            Provenance: {provenanceNote}
+          </p>
+        )}
+        {plateImage && (
+          <figure className="mt-5 max-w-xl border border-[#e4e4e7] bg-white p-2.5">
+            <img
+              src={plateImage}
+              alt={plateCaption || headline}
+              className="aspect-[3/2] w-full bg-white object-contain"
+            />
+            {plateCaption && (
+              <figcaption className="mt-2 border-t border-[#e4e4e7] pt-1.5 font-mono text-[10px] text-[#71717a]">
+                {plateCaption}
+              </figcaption>
+            )}
+          </figure>
         )}
         {copyError && (
           <p className="mt-2 text-xs text-[#0044cc]">{copyError}</p>
@@ -453,10 +478,10 @@ export function ArgumentSpread({
                             <strong className="text-[#0a0a0a]">{m.percent}%</strong> share · raw {m.rawScore.toFixed(2)}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#ebe5d8]">
+                        <div className="h-1.5 w-full overflow-hidden bg-[#e4e4e7]">
                           <div
-                            className="h-full rounded-full transition-all"
-                            style={{ width: `${Math.min(100, Math.round(m.rawScore * 100))}%`, backgroundColor: m.color }}
+                            className="h-full bg-[#0a0a0a] transition-all"
+                            style={{ width: `${Math.min(100, Math.round(m.rawScore * 100))}%` }}
                           />
                         </div>
                       </div>
