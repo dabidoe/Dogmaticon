@@ -345,6 +345,52 @@ export const WORLDVIEWS = [
     operators: ['NEGATE', 'DEPENDENCY_TRACE', 'REVALUE', 'DECOUPLE'],
     constraints: ['reject(private_monopoly)', 'reject(bourgeois_order)'],
   },
+  {
+    id: 'classical-realism',
+    name: 'Classical Metaphysical Realism',
+    shortName: 'Classical Realism',
+    tagline: 'Objective moral order, privation of the good, and aligning will with reality rather than self-assertion.',
+    color: '#1e3a8a',
+    axioms: [
+      'Reality has an objective normative structure independent of individual preference.',
+      'Evil is a privation or disordering of a good rather than an independent substance.',
+      'Freedom is perfected by truth and virtue, not by elevating self-will above reality.',
+    ],
+    values: {
+      truth: 1.0,
+      virtue: 0.9,
+      order: 0.75,
+      duty: 0.6,
+      mercy: 0.35,
+      ambition: -0.75,
+      autonomy: -0.45,
+      growth: -0.4,
+    },
+    operators: ['DEPENDENCY_TRACE', 'ABSTRACT', 'RECURSE', 'DECOMPOSE'],
+    constraints: ['reject(voluntarism)', 'reject(elevating_lesser_good_above_reality)'],
+  },
+  {
+    id: 'analytic-rationalism',
+    name: 'Analytic Rationalism',
+    shortName: 'Rationalist',
+    tagline: 'Explanatory parsimony, logical necessity, and rejecting redundant entities or appeals to authority.',
+    color: '#0f172a',
+    axioms: [
+      'Explanations should not multiply entities beyond necessity (parsimony).',
+      'An explanatory agent cannot be the ultimate cause of a mechanism its own behavior presupposes.',
+      'Claims stand or fall on logical coherence and evidence, not inherited prestige.',
+    ],
+    values: {
+      truth: 1.0,
+      agency: 0.55,
+      justice: 0.3,
+      tradition: -0.85,
+      honor: -0.7,
+      order: -0.25,
+    },
+    operators: ['RECURSE', 'DEPENDENCY_TRACE', 'DECOMPOSE', 'DOUBT'],
+    constraints: ['reject(redundant_explanatory_entities)', 'reject(appeal_to_authority)'],
+  },
 ];
 
 export const WORLDVIEW_MAP = Object.fromEntries(WORLDVIEWS.map((w) => [w.id, w]));

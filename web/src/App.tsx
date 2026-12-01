@@ -892,7 +892,7 @@ export default function App() {
                         : 'text-[#3f3f46] hover:bg-[#f4f4f5]'
                     }`}
                   >
-                    13 Worldviews
+                    {WORLDVIEWS.length} Worldviews
                   </button>
                   <button
                     type="button"

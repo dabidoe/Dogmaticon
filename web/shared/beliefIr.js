@@ -21,7 +21,7 @@ export const SCORING_CONFIG = {
   operatorWeight: 0.15,
   minValueCosineForOpBonus: 0.05,
   abstentionFloor: 0.18,
-  strongFitThreshold: 0.45,
+  strongFitThreshold: 0.48,
   moderateFitThreshold: 0.28,
 };
 
@@ -54,24 +54,31 @@ export function normalizeBeliefIr(raw = {}, sourceText = '') {
     return span;
   };
 
-  // 1. Axioms (explicit vs reconstructed)
+  // 1. Axioms (3-tier evidence provenance: verbatim | explicit | inferred)
   const rawAxioms = Array.isArray(raw.axioms) ? raw.axioms : [];
   const axioms = rawAxioms
     .map((item, idx) => {
       const claim = cleanStr(item?.claim || item, 260);
       if (!claim) return null;
       const span = checkSpan(item?.quote);
-      const requestedProv = item?.provenance === 'explicit_in_text'
+      const requestedProv = item?.provenance === 'explicit_in_text' || item?.evidenceTier === 'verbatim' || item?.evidenceTier === 'explicit'
         ? 'explicit_in_text'
         : 'reconstructed_assumption';
-      // Downgrade unverified quotes to reconstructed_assumption
+      // Keep backwards-compatible `provenance` (`explicit_in_text` only when exact span verified)
+      // while exposing 3-tier `evidenceTier` so faithful paraphrases aren't mislabeled as unstated inferences.
       const provenance = requestedProv === 'explicit_in_text' && (!src || span?.verified)
         ? 'explicit_in_text'
         : 'reconstructed_assumption';
+      const evidenceTier = span?.verified
+        ? 'verbatim'
+        : requestedProv === 'explicit_in_text'
+          ? 'explicit'
+          : 'inferred';
       return {
         id: cleanStr(item?.id, 24) || `a${idx + 1}`,
         claim,
         provenance,
+        evidenceTier,
         quote: span ? span.quote : null,
         span,
       };
@@ -254,7 +261,15 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
   }
 
   const bestRaw = top[0].rawScore;
-  const fitStrength = bestRaw >= 0.45 ? 'strong' : bestRaw >= 0.28 ? 'moderate' : 'weak';
+  const fitStrength = bestRaw >= SCORING_CONFIG.strongFitThreshold
+    ? 'strong'
+    : bestRaw >= SCORING_CONFIG.moderateFitThreshold
+      ? 'moderate'
+      : 'weak';
+  const isWeakMatch = bestRaw < SCORING_CONFIG.strongFitThreshold;
+  const diagnosticNote = isWeakMatch
+    ? `No strong worldview match in reference library (max raw ${bestRaw.toFixed(2)}). Nearest available reference models shown.`
+    : null;
 
   // Normalize top 3 raw scores to integer percentages summing to 100
   const totalRaw = top.reduce((acc, m) => acc + m.rawScore, 0);
@@ -276,6 +291,8 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
   return {
     method: 'deterministic_value_operator_cosine_v1',
     fitStrength,
+    isWeakMatch,
+    diagnosticNote,
     matches,
     note: 'Computed deterministically from canonical value alignment (85%) and cognitive operator overlap (15%).',
   };

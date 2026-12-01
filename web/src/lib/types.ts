@@ -231,6 +231,7 @@ export interface BeliefAxiom {
   id: string;
   claim: string;
   provenance: 'explicit_in_text' | 'reconstructed_assumption';
+  evidenceTier?: 'verbatim' | 'explicit' | 'inferred';
   quote: string | null;
   span: VerifiedSpan | null;
 }
@@ -297,6 +298,8 @@ export interface WorldviewMatch {
 export interface WorldviewMix {
   method: string;
   fitStrength?: 'strong' | 'moderate' | 'weak' | 'none';
+  isWeakMatch?: boolean;
+  diagnosticNote?: string | null;
   signalEngine?: string;
   ironyFlag?: boolean;
   ironyProb?: number;

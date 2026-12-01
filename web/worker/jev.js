@@ -129,7 +129,7 @@ export function buildBeliefSignalQuestions() {
       instructions: `How does the passage treat the value "${v.label}" (${v.desc})?`,
       criteria: {
         promote: `The passage explicitly prizes, defends, demands, or elevates ${v.label.toLowerCase()}.`,
-        subordinate: `The passage attacks, dismisses, mocks, or subordinates ${v.label.toLowerCase()} to something else.`,
+        subordinate: `The passage rejects, attacks, mocks, or treats ${v.label.toLowerCase()} itself as bad or harmful (not merely warning against absolutizing it when it conflicts with a higher good).`,
         not_present: `The passage does not meaningfully engage with ${v.label.toLowerCase()}.`,
       },
     };

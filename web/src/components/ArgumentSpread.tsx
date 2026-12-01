@@ -418,20 +418,23 @@ export function ArgumentSpread({
                 <div className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
                   Premises detected
                 </div>
-                {ir.axioms.slice(0, 3).map((a) => (
-                  <div key={a.id} className="flex items-baseline gap-2">
-                    <span
-                      className={`shrink-0 rounded-none px-1.5 py-0.5 font-mono text-[10px] ${
-                        a.provenance === 'explicit_in_text'
-                          ? 'bg-emerald-100 text-emerald-950'
-                          : 'bg-amber-100 text-amber-950'
-                      }`}
-                    >
-                      {a.provenance === 'explicit_in_text' ? 'Verbatim' : 'Inferred'}
-                    </span>
-                    <span className="text-[#0a0a0a]">{a.claim}</span>
-                  </div>
-                ))}
+                {ir.axioms.slice(0, 3).map((a) => {
+                  const tier = a.evidenceTier || (a.provenance === 'explicit_in_text' ? 'verbatim' : 'inferred');
+                  const badgeCls = tier === 'verbatim'
+                    ? 'bg-emerald-100 text-emerald-950'
+                    : tier === 'explicit'
+                      ? 'bg-blue-100 text-blue-950'
+                      : 'bg-amber-100 text-amber-950';
+                  const badgeLabel = tier === 'verbatim' ? 'Verbatim' : tier === 'explicit' ? 'Explicit' : 'Inferred';
+                  return (
+                    <div key={a.id} className="flex items-baseline gap-2">
+                      <span className={`shrink-0 rounded-none px-1.5 py-0.5 font-mono text-[10px] ${badgeCls}`}>
+                        {badgeLabel}
+                      </span>
+                      <span className="text-[#0a0a0a]">{a.claim}</span>
+                    </div>
+                  );
+                })}
               </div>
             )
           )}
@@ -492,6 +495,11 @@ export function ArgumentSpread({
 
                 {liveMix && liveMix.matches.length > 0 ? (
                   <div className="space-y-3">
+                    {liveMix.isWeakMatch && liveMix.diagnosticNote && (
+                      <div className="border-l-2 border-[#0a0a0a] bg-[#f4f4f5] px-2.5 py-1.5 font-mono text-[11px] text-[#3f3f46]">
+                        {liveMix.diagnosticNote}
+                      </div>
+                    )}
                     {liveMix.matches.map((m) => (
                       <div key={m.id}>
                         <div className="mb-1 flex items-baseline justify-between text-xs">
@@ -566,20 +574,23 @@ export function ArgumentSpread({
 
                 {/* Premises list + raw IR JSON toggle */}
                 <div className="mt-4 space-y-1.5 text-xs">
-                  {ir.axioms.map((a) => (
-                    <div key={a.id} className="flex items-start gap-2">
-                      <span
-                        className={`mt-0.5 shrink-0 rounded-none px-1 py-0.5 font-mono text-[9px] uppercase ${
-                          a.provenance === 'explicit_in_text'
-                            ? 'bg-emerald-100 text-emerald-950'
-                            : 'bg-amber-100 text-amber-950'
-                        }`}
-                      >
-                        {a.provenance === 'explicit_in_text' ? 'Verbatim' : 'Inferred'}
-                      </span>
-                      <span className="text-[#27272a]">{a.claim}</span>
-                    </div>
-                  ))}
+                  {ir.axioms.map((a) => {
+                    const tier = a.evidenceTier || (a.provenance === 'explicit_in_text' ? 'verbatim' : 'inferred');
+                    const badgeCls = tier === 'verbatim'
+                      ? 'bg-emerald-100 text-emerald-950'
+                      : tier === 'explicit'
+                        ? 'bg-blue-100 text-blue-950'
+                        : 'bg-amber-100 text-amber-950';
+                    const badgeLabel = tier === 'verbatim' ? 'Verbatim' : tier === 'explicit' ? 'Explicit' : 'Inferred';
+                    return (
+                      <div key={a.id} className="flex items-start gap-2">
+                        <span className={`mt-0.5 shrink-0 rounded-none px-1 py-0.5 font-mono text-[9px] uppercase ${badgeCls}`}>
+                          {badgeLabel}
+                        </span>
+                        <span className="text-[#27272a]">{a.claim}</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="mt-3">
