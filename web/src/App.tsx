@@ -307,107 +307,224 @@ export default function App() {
       {/* Main Content */}
       <main className="flex flex-1 flex-col px-4 sm:px-6">
         {route.view === 'home' && (
-          <div className="mx-auto w-full max-w-6xl py-10 sm:py-14">
-            {/* 1. TECHNICAL ABSTRACT + AUDITED BENCHMARK TABLE */}
-            <section className="grid gap-8 border-b border-[#0a0a0a] pb-10 lg:grid-cols-12">
-              <div className="lg:col-span-8">
+          <div className="mx-auto w-full max-w-6xl">
+            {/* 01 / HERO: SWISS DOGMA DEFINITION + COMPILER WORKBENCH ABOVE THE FOLD */}
+            <section className="grid items-start gap-10 border-b border-[#0a0a0a] py-10 sm:py-14 lg:grid-cols-12">
+              {/* Left: Typographic Definition Specimen */}
+              <div className="lg:col-span-5">
                 <div className="font-mono text-[11px] text-[#71717a]">
-                  COMPUTATIONAL PHILOSOPHY / BELIEF INTERMEDIATE REPRESENTATION
+                  01 / OPEN-SOURCE BELIEF COMPILER
                 </div>
-                <h1 className="mt-2 text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-[#0a0a0a] sm:text-5xl">
-                  An open-source compiler for human belief.
-                </h1>
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#3f3f46]">
-                  Dogmaticon treats an argument as a structured program. It separates{' '}
-                  <strong className="font-semibold text-[#0a0a0a]">structured judgment</strong>{' '}
-                  (parallel signal evaluation across {CANONICAL_VALUES.length} canonical values,{' '}
-                  {OPERATOR_TAXONOMY.length} cognitive operators, and deadpan irony via{' '}
-                  <code className="bg-[#f4f4f5] px-1 py-0.5 font-mono text-[13px] text-[#0a0a0a]">jev-1.14.0</code>)
-                  from{' '}
-                  <strong className="font-semibold text-[#0a0a0a]">deterministic scoring</strong>{' '}
-                  and{' '}
-                  <strong className="font-semibold text-[#0a0a0a]">premise substitution</strong>.
-                  The generative model never invents percentages.
+
+                <div className="mt-4 border-l-2 border-[#0a0a0a] pl-5">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h1 className="text-5xl font-bold leading-none tracking-[-0.04em] text-[#0a0a0a] sm:text-6xl">
+                      dog·ma
+                    </h1>
+                    <span className="font-mono text-xs text-[#71717a]">/ˈdôɡmə/</span>
+                    <span className="bg-[#f4f4f5] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#3f3f46]">
+                      noun
+                    </span>
+                  </div>
+                  <p className="mt-3 text-base font-medium leading-snug text-[#0a0a0a]">
+                    A principle or set of principles laid down as incontrovertibly true.
+                  </p>
+                </div>
+
+                <p className="mt-5 text-sm leading-relaxed text-[#3f3f46]">
+                  Dogmaticon compiles natural-language arguments back into inspectable structure: verbatim premises vs. unspoken assumptions, {CANONICAL_VALUES.length} canonical values, {OPERATOR_TAXONOMY.length} cognitive operators, and deterministic fit across {WORLDVIEWS.length} open-source worldview vectors. The LLM never invents percentages.
                 </p>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <a
-                    href="/examine"
-                    onClick={navLinkClick('/examine')}
-                    className="inline-flex items-center gap-2 bg-[#0a0a0a] px-4 py-2.5 text-xs font-medium text-white hover:bg-[#0044cc]"
-                  >
-                    Open Examine Workbench
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
+                <div className="mt-5 flex flex-wrap items-center gap-4 font-mono text-xs">
                   <a
                     href="/method"
                     onClick={navLinkClick('/method')}
-                    className="inline-flex items-center gap-2 border border-[#0a0a0a] bg-white px-4 py-2.5 text-xs font-medium text-[#0a0a0a] hover:bg-[#f4f4f5]"
+                    className="inline-flex items-center gap-1 text-[#0044cc] hover:underline"
                   >
-                    Read Specification &amp; Method
+                    Read specification (/method)
+                    <ArrowRight className="h-3 w-3" />
+                  </a>
+                  <a
+                    href="/cases"
+                    onClick={navLinkClick('/cases')}
+                    className="text-[#3f3f46] hover:text-[#0a0a0a] hover:underline"
+                  >
+                    Worked cases (/cases)
                   </a>
                 </div>
               </div>
 
-              {/* Audited Benchmark Readout */}
-              <div className="border border-[#0a0a0a] bg-[#f4f4f5] p-4 lg:col-span-4">
-                <div className="flex items-center justify-between border-b border-[#e4e4e7] pb-2">
-                  <span className="font-mono text-[11px] font-medium uppercase text-[#0a0a0a]">
-                    Audited Benchmark
-                  </span>
-                  <a
-                    href="/method#benchmark"
-                    onClick={navLinkClick('/method#benchmark')}
-                    className="font-mono text-[11px] text-[#0044cc] hover:underline"
-                  >
-                    44 passages →
-                  </a>
+              {/* Right: Compiler Workbench (pushed up above the fold) */}
+              <div className="lg:col-span-7">
+                <div
+                  className="border border-[#0a0a0a] bg-white"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    attachHomeFile(e.dataTransfer.files?.[0] || null);
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4e4e7] bg-[#f4f4f5] px-3 py-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setHomeMode('analyze')}
+                        className={`px-2.5 py-1 font-mono text-[11px] transition ${
+                          homeMode === 'analyze'
+                            ? 'bg-[#0a0a0a] text-white'
+                            : 'text-[#3f3f46] hover:bg-white'
+                        }`}
+                      >
+                        Compile IR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHomeMode('transform')}
+                        className={`px-2.5 py-1 font-mono text-[11px] transition ${
+                          homeMode === 'transform'
+                            ? 'bg-[#0044cc] text-white'
+                            : 'text-[#3f3f46] hover:bg-white'
+                        }`}
+                      >
+                        Compile + Substitute Premise
+                      </button>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#71717a]">
+                      {quota && !byok.apiKey
+                        ? `${quota.remaining}/${quota.limit} runs left`
+                        : 'Private by default'}
+                    </span>
+                  </div>
+
+                  <div className="p-4">
+                    {homeImage && (
+                      <div className="mb-3 flex items-center gap-2 border border-[#e4e4e7] bg-[#f4f4f5] p-2">
+                        <img src={homeImage} alt="Screenshot" className="h-10 w-10 object-cover" />
+                        <span className="font-mono text-xs text-[#3f3f46]">screenshot attached</span>
+                        <button
+                          type="button"
+                          onClick={() => setHomeImage(null)}
+                          className="ml-auto p-1 text-[#71717a] hover:text-[#0a0a0a]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    {homeDetectedUrl && (
+                      <div className="mb-2 inline-flex items-center gap-1.5 bg-[#f4f4f5] px-2 py-0.5 font-mono text-[11px] text-[#0044cc]">
+                        <Link2 className="h-3 w-3" />
+                        URL detected — will extract text
+                      </div>
+                    )}
+
+                    <textarea
+                      rows={4}
+                      value={homeDraft}
+                      onChange={(e) => setHomeDraft(e.target.value)}
+                      onPaste={(e) => {
+                        const items = e.clipboardData?.items;
+                        if (!items) return;
+                        for (const item of items) {
+                          if (item.type.startsWith('image/')) {
+                            attachHomeFile(item.getAsFile());
+                            break;
+                          }
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                          e.preventDefault();
+                          submitHomePrompt();
+                        }
+                      }}
+                      placeholder="Paste an argument, policy clause, quote, public URL, or Ctrl+V a screenshot…"
+                      className="w-full resize-none bg-transparent text-sm leading-relaxed text-[#0a0a0a] placeholder:text-[#a1a1aa] focus:outline-none"
+                    />
+
+                    {homeMode === 'transform' && (
+                      <div className="mt-3 border border-[#e4e4e7] bg-[#f4f4f5] px-3 py-2">
+                        <input
+                          type="text"
+                          value={homeTransform}
+                          onChange={(e) => setHomeTransform(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              submitHomePrompt();
+                            }
+                          }}
+                          placeholder="Target worldview or lens (e.g. Stoicism, Epicureanism, Agape lens, Civic Solidarity)"
+                          className="w-full bg-transparent font-mono text-xs text-[#0a0a0a] placeholder:text-[#71717a] focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e4e4e7] pt-3">
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={homeFileRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => attachHomeFile(e.target.files?.[0] || null)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => homeFileRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 border border-[#e4e4e7] px-2.5 py-1 text-xs text-[#3f3f46] hover:border-[#0a0a0a] hover:text-[#0a0a0a]"
+                        >
+                          <ImagePlus className="h-3.5 w-3.5" />
+                          Screenshot
+                        </button>
+                        <span className="hidden font-mono text-[10px] text-[#a1a1aa] sm:inline">
+                          ⌘/Ctrl + Enter
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={!homeDraft.trim() && !homeImage}
+                        onClick={submitHomePrompt}
+                        className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white transition disabled:opacity-35 ${
+                          homeMode === 'transform'
+                            ? 'bg-[#0044cc] hover:bg-[#003399]'
+                            : 'bg-[#0a0a0a] hover:bg-[#0044cc]'
+                        }`}
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                        <span>{homeMode === 'transform' ? 'Compile & Substitute' : 'Compile to IR'}</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <dl className="mt-3 divide-y divide-[#e4e4e7] text-xs">
-                  <div className="flex items-baseline justify-between py-2">
-                    <dt className="text-[#3f3f46]">Held-out top-1 (unseen primary texts)</dt>
-                    <dd className="font-mono font-semibold text-[#0a0a0a]">11 / 13 (85%)</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between py-2">
-                    <dt className="text-[#3f3f46]">Negative controls (neutral prose)</dt>
-                    <dd className="font-mono font-semibold text-[#0a0a0a]">0 / 5 FP</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between py-2">
-                    <dt className="text-[#3f3f46]">Max pairwise worldview cosine</dt>
-                    <dd className="font-mono font-semibold text-[#0a0a0a]">0.786</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between py-2">
-                    <dt className="text-[#3f3f46]">EULA premise flip (Legalist → Marxist)</dt>
-                    <dd className="font-mono font-semibold text-[#0044cc]">PASS</dd>
-                  </div>
-                </dl>
-                <p className="mt-2 border-t border-[#e4e4e7] pt-2 text-[11px] leading-snug text-[#71717a]">
-                  Known misses (2/13): Singer’s duty-phrased utilitarianism &amp; Bierce’s deadpan satire (now flagged by <code className="font-mono">meta_ironic</code>).
-                </p>
               </div>
             </section>
 
-            {/* 2. FOUR-STAGE COMPILER PIPELINE */}
-            <section className="border-b border-[#e4e4e7] py-10">
+            {/* 02 / FOUR-STAGE COMPILER PIPELINE */}
+            <section className="border-b border-[#e4e4e7] py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.04em] text-[#0a0a0a]">
-                  Pipeline: Natural Language → Belief IR → Deterministic Fit
-                </h2>
+                <div>
+                  <div className="font-mono text-[11px] text-[#71717a]">02 / ARCHITECTURE</div>
+                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                    How a passage is compiled, scored, and rewritten
+                  </h2>
+                </div>
                 <a
                   href="/method#scoring"
                   onClick={navLinkClick('/method#scoring')}
                   className="font-mono text-xs text-[#0044cc] hover:underline"
                 >
-                  Scoring formula &amp; abstention floor →
+                  Scoring &amp; uncertainty spec →
                 </a>
               </div>
 
-              <div className="mt-5 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-6 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   {
                     step: '01',
                     title: 'Verbatim Span Check',
-                    desc: 'Explicit premises are verified against exact Unicode codepoint offsets in the source text. Unverified quotes are automatically downgraded to reconstructed_assumption.',
+                    desc: 'Explicit premises are verified against exact Unicode codepoint offsets. Unverified quotes are automatically downgraded to reconstructed_assumption.',
                   },
                   {
                     step: '02',
@@ -422,7 +539,7 @@ export default function App() {
                   {
                     step: '04',
                     title: 'Premise Substitution',
-                    desc: 'Holds the speaker’s cognitive operators and rhetorical structure constant while swapping one foundational axiom to expose where the argument holds or fractures.',
+                    desc: 'Holds the speaker’s cognitive operators and rhetorical structure constant while swapping one foundational axiom to show where the argument fractures.',
                   },
                 ].map((stage) => (
                   <div key={stage.step} className="bg-white p-5">
@@ -433,173 +550,73 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="mt-4 border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 font-mono text-xs text-[#0a0a0a]">
-                rawScore(IR, W) = {SCORING_CONFIG.valueWeight.toFixed(2)} × cos(IR.values, W.values) +{' '}
-                {SCORING_CONFIG.operatorWeight.toFixed(2)} × overlap(IR.operators, W.operators)
-                <span className="ml-3 text-[#71717a]">
-                  [abstention floor: {SCORING_CONFIG.abstentionFloor}]
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border border-[#e4e4e7] bg-[#f4f4f5] px-4 py-3 font-mono text-xs text-[#0a0a0a]">
+                <span>
+                  rawScore(IR, W) = {SCORING_CONFIG.valueWeight.toFixed(2)} × cos(IR.values, W.values) +{' '}
+                  {SCORING_CONFIG.operatorWeight.toFixed(2)} × overlap(IR.operators, W.operators)
+                </span>
+                <span className="text-[#71717a]">
+                  abstention floor: {SCORING_CONFIG.abstentionFloor}
                 </span>
               </div>
             </section>
 
-            {/* 3. DIRECT COMPILER WORKBENCH INPUT */}
-            <section className="border-b border-[#e4e4e7] py-10">
+            {/* 03 / AUDITED BENCHMARK */}
+            <section className="border-b border-[#e4e4e7] py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.04em] text-[#0a0a0a]">
-                  Compile a Passage
-                </h2>
-                <span className="font-mono text-[11px] text-[#71717a]">
-                  Private by default · Paste text, URL, or screenshot (Ctrl+V)
-                </span>
+                <div>
+                  <div className="font-mono text-[11px] text-[#71717a]">03 / EVALUATION (jev-1.14.0)</div>
+                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                    Audited against 44 primary-source &amp; negative-control passages
+                  </h2>
+                </div>
+                <a
+                  href="/method#benchmark"
+                  onClick={navLinkClick('/method#benchmark')}
+                  className="font-mono text-xs text-[#0044cc] hover:underline"
+                >
+                  Full benchmark report →
+                </a>
               </div>
 
-              <div
-                className="mt-4 border border-[#0a0a0a] bg-white"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  attachHomeFile(e.dataTransfer.files?.[0] || null);
-                }}
-              >
-                <div className="flex items-center justify-between border-b border-[#e4e4e7] bg-[#f4f4f5] px-3 py-2">
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setHomeMode('analyze')}
-                      className={`px-2.5 py-1 font-mono text-[11px] transition ${
-                        homeMode === 'analyze'
-                          ? 'bg-[#0a0a0a] text-white'
-                          : 'text-[#3f3f46] hover:bg-white'
-                      }`}
-                    >
-                      1. Compile IR
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setHomeMode('transform')}
-                      className={`px-2.5 py-1 font-mono text-[11px] transition ${
-                        homeMode === 'transform'
-                          ? 'bg-[#0044cc] text-white'
-                          : 'text-[#3f3f46] hover:bg-white'
-                      }`}
-                    >
-                      2. Compile + Substitute Premise
-                    </button>
-                  </div>
-                  {quota && !byok.apiKey && (
-                    <span className="font-mono text-[11px] text-[#71717a]">
-                      {quota.remaining}/{quota.limit} runs remaining
-                    </span>
-                  )}
+              <div className="mt-6 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-2 lg:grid-cols-4">
+                <div className="bg-white p-5">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Held-Out Top-1</div>
+                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0a0a0a]">11 / 13</div>
+                  <div className="mt-1 text-xs text-[#3f3f46]">85% on unseen primary texts</div>
                 </div>
-
-                <div className="p-4">
-                  {homeImage && (
-                    <div className="mb-3 flex items-center gap-2 border border-[#e4e4e7] bg-[#f4f4f5] p-2">
-                      <img src={homeImage} alt="Screenshot" className="h-10 w-10 object-cover" />
-                      <span className="font-mono text-xs text-[#3f3f46]">screenshot attached</span>
-                      <button
-                        type="button"
-                        onClick={() => setHomeImage(null)}
-                        className="ml-auto p-1 text-[#71717a] hover:text-[#0a0a0a]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
-
-                  {homeDetectedUrl && (
-                    <div className="mb-2 inline-flex items-center gap-1.5 bg-[#f4f4f5] px-2 py-0.5 font-mono text-[11px] text-[#0044cc]">
-                      <Link2 className="h-3 w-3" />
-                      URL detected — will extract text
-                    </div>
-                  )}
-
-                  <textarea
-                    rows={3}
-                    value={homeDraft}
-                    onChange={(e) => setHomeDraft(e.target.value)}
-                    onPaste={(e) => {
-                      const items = e.clipboardData?.items;
-                      if (!items) return;
-                      for (const item of items) {
-                        if (item.type.startsWith('image/')) {
-                          attachHomeFile(item.getAsFile());
-                          break;
-                        }
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                        e.preventDefault();
-                        submitHomePrompt();
-                      }
-                    }}
-                    placeholder="Paste an argument, policy clause, quote, public URL, or Ctrl+V a screenshot…"
-                    className="w-full resize-none bg-transparent text-sm leading-relaxed text-[#0a0a0a] placeholder:text-[#a1a1aa] focus:outline-none"
-                  />
-
-                  {homeMode === 'transform' && (
-                    <div className="mt-3 border border-[#e4e4e7] bg-[#f4f4f5] px-3 py-2">
-                      <input
-                        type="text"
-                        value={homeTransform}
-                        onChange={(e) => setHomeTransform(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            submitHomePrompt();
-                          }
-                        }}
-                        placeholder="Target worldview or lens (e.g. Stoicism, Epicureanism, Agape lens, Civic Solidarity)"
-                        className="w-full bg-transparent font-mono text-xs text-[#0a0a0a] placeholder:text-[#71717a] focus:outline-none"
-                      />
-                    </div>
-                  )}
-
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#e4e4e7] pt-3">
-                    <div>
-                      <input
-                        ref={homeFileRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => attachHomeFile(e.target.files?.[0] || null)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => homeFileRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 border border-[#e4e4e7] px-2.5 py-1 text-xs text-[#3f3f46] hover:border-[#0a0a0a] hover:text-[#0a0a0a]"
-                      >
-                        <ImagePlus className="h-3.5 w-3.5" />
-                        Attach screenshot
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={!homeDraft.trim() && !homeImage}
-                      onClick={submitHomePrompt}
-                      className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white transition disabled:opacity-35 ${
-                        homeMode === 'transform'
-                          ? 'bg-[#0044cc] hover:bg-[#003399]'
-                          : 'bg-[#0a0a0a] hover:bg-[#0044cc]'
-                      }`}
-                    >
-                      <ArrowUp className="h-3.5 w-3.5" />
-                      <span>{homeMode === 'transform' ? 'Compile & Substitute' : 'Compile to IR'}</span>
-                    </button>
-                  </div>
+                <div className="bg-white p-5">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Negative Controls</div>
+                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0a0a0a]">0 / 5</div>
+                  <div className="mt-1 text-xs text-[#3f3f46]">0% false positives on neutral prose</div>
+                </div>
+                <div className="bg-white p-5">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">Max Pairwise Cosine</div>
+                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0a0a0a]">0.786</div>
+                  <div className="mt-1 text-xs text-[#3f3f46]">0 collinear vector pairs &gt; 0.80</div>
+                </div>
+                <div className="bg-white p-5">
+                  <div className="font-mono text-[10px] uppercase text-[#71717a]">EULA Premise Flip</div>
+                  <div className="mt-1.5 font-mono text-3xl font-semibold text-[#0044cc]">PASS</div>
+                  <div className="mt-1 text-xs text-[#3f3f46]">Legalist → Marxist #1 after swap</div>
                 </div>
               </div>
+
+              <p className="mt-3 text-xs text-[#71717a]">
+                <strong className="text-[#0a0a0a]">Known misses (2/13 held-out):</strong> Peter Singer’s duty-phrased utilitarianism and Ambrose Bierce’s deadpan satire on “respectability” (now flagged by Jev’s{' '}
+                <code className="font-mono text-[#0a0a0a]">meta_ironic</code> detector).
+              </p>
             </section>
 
-            {/* 4. WORKED COMPILATIONS (REAL EXAMPLES WITH IR & SCORE) */}
-            <section className="border-b border-[#e4e4e7] py-10">
+            {/* 04 / WORKED COMPILATIONS */}
+            <section className="border-b border-[#e4e4e7] py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.04em] text-[#0a0a0a]">
-                  Worked Compilations
-                </h2>
+                <div>
+                  <div className="font-mono text-[11px] text-[#71717a]">04 / WORKED EXAMPLES</div>
+                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                    Compiled passages &amp; premise substitutions
+                  </h2>
+                </div>
                 <a
                   href="/cases"
                   onClick={navLinkClick('/cases')}
@@ -609,7 +626,7 @@ export default function App() {
                 </a>
               </div>
 
-              <div className="mt-5 divide-y divide-[#e4e4e7] border-t border-[#e4e4e7]">
+              <div className="mt-6 divide-y divide-[#e4e4e7] border-t border-[#e4e4e7]">
                 {EDITORIAL_CASES.map((c) => (
                   <article key={c.slug} className="grid gap-6 py-7 lg:grid-cols-12">
                     <div className="lg:col-span-5">
@@ -709,9 +726,10 @@ export default function App() {
               </div>
             </section>
 
-            {/* 5. SPECIFICATION INDEX */}
-            <section className="pt-10">
-              <div className="grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-3">
+            {/* 05 / SPECIFICATION INDEX */}
+            <section className="py-12">
+              <div className="font-mono text-[11px] text-[#71717a]">05 / OPEN SPECIFICATION</div>
+              <div className="mt-4 grid gap-px border border-[#e4e4e7] bg-[#e4e4e7] sm:grid-cols-3">
                 <a
                   href="/method#operators"
                   onClick={navLinkClick('/method#operators')}
