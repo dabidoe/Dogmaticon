@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ImagePlus, Link2, X } from 'lucide-react';
-import { OPERATOR_MAP, OPERATOR_TAXONOMY } from '../shared/schema.js';
+import { OPERATOR_TAXONOMY } from '../shared/schema.js';
 import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
 import type { BudgetStatus, ByokSettings, MeStatus, QuotaStatus } from './lib/types';
 import {
@@ -16,7 +16,8 @@ import {
   subscribeFirebaseAuth,
   type AuthUser,
 } from './lib/firebase';
-import { CORE_CASES, CROSS_POLLINATION_CASES } from './content/cases';
+import { EDITORIAL_CASES } from './content/cases';
+import { InteractiveSpecimen } from './components/InteractiveSpecimen';
 import { CasesView } from './components/CasesView';
 import { ExamineView } from './components/ExamineView';
 import { MethodView } from './components/MethodView';
@@ -504,216 +505,56 @@ export default function App() {
               </div>
             </section>
 
-            {/* Core examples */}
-            <section className="border-b border-[#e4e4e7] py-12">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    Core examples
-                  </h2>
-                  <p className="mt-1 text-sm text-[#52525b]">
-                    Everyday arguments broken down into their hidden premises, values, and worldview alignment.
-                  </p>
-                </div>
-                <a
-                  href="/cases?filter=core"
-                  onClick={navLinkClick('/cases?filter=core')}
-                  className="text-sm font-medium text-[#0044cc] hover:underline"
-                >
-                  All examples →
-                </a>
-              </div>
+            {/* Interactive Specimen Showcase */}
+            <InteractiveSpecimen
+              cases={[
+                EDITORIAL_CASES.find((c) => c.slug === 'dichotomy-of-control'),
+                EDITORIAL_CASES.find((c) => c.slug === 'software-terms'),
+                EDITORIAL_CASES.find((c) => c.slug === 'market-has-spoken'),
+              ].filter((c): c is NonNullable<typeof c> => Boolean(c))}
+              onNavigate={navigate}
+            />
 
-              <div className="mt-8 grid gap-8 lg:grid-cols-3">
-                {CORE_CASES.map((c) => {
-                  const elevated = c.ir.values.filter((v) => v.polarity === 'promote').map((v) => v.label);
-                  const subordinated = c.ir.values.filter((v) => v.polarity === 'subordinate').map((v) => v.label);
-                  const attribution = c.sourceAuthor && c.sourceAuthor !== c.sourceLabel
-                    ? `${c.sourceAuthor} · ${c.sourceLabel}`
-                    : (c.sourceAuthor || c.sourceLabel);
-
-                  return (
-                    <article key={c.slug} className="flex flex-col border border-[#e4e4e7] bg-white">
-                      <a
-                        href={`/s/${c.slug}`}
-                        onClick={navLinkClick(`/s/${c.slug}`)}
-                        className="block border-b border-[#e4e4e7] bg-[#fafafa] p-5 hover:bg-[#f4f4f5]"
-                      >
-                        <blockquote className="text-[15px] font-medium leading-snug text-[#0a0a0a]">
-                          “{c.sourceText}”
-                        </blockquote>
-                        {attribution && (
-                          <div className="mt-2.5 text-xs text-[#71717a]">
-                            — {attribution}
-                          </div>
-                        )}
-                      </a>
-
-                      <a
-                        href={`/s/${c.slug}`}
-                        onClick={navLinkClick(`/s/${c.slug}`)}
-                        className="block border-b border-[#e4e4e7] bg-white p-4"
-                      >
-                        <img
-                          src={c.plateImage}
-                          alt={c.headline}
-                          className="aspect-[3/2] w-full bg-white object-contain"
-                        />
-                      </a>
-
-                      <div className="flex flex-1 flex-col justify-between p-5">
-                        <div className="space-y-4">
-                          <p className="text-sm leading-relaxed text-[#3f3f46]">
-                            {c.dek}
-                          </p>
-
-                          <div className="space-y-1.5 border-t border-[#f4f4f5] pt-3 text-xs">
-                            {elevated.length > 0 && (
-                              <div className="text-[#3f3f46]">
-                                <span className="font-medium text-[#0a0a0a]">Elevated: </span>
-                                {elevated.join(', ')}
-                              </div>
-                            )}
-                            {subordinated.length > 0 && (
-                              <div className="text-[#52525b]">
-                                <span className="font-medium text-[#3f3f46]">Subordinated: </span>
-                                {subordinated.join(', ')}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="space-y-2 border-t border-[#f4f4f5] pt-3">
-                            {c.worldviewMix.matches.slice(0, 3).map((m) => (
-                              <div key={m.id} className="text-xs">
-                                <div className="flex items-baseline justify-between gap-2">
-                                  <a
-                                    href={`/method#wv-${m.id}`}
-                                    onClick={navLinkClick(`/method#wv-${m.id}`)}
-                                    className="text-[#3f3f46] hover:text-[#0044cc]"
-                                  >
-                                    {m.name}
-                                  </a>
-                                  <span className="font-mono text-[11px] text-[#0a0a0a] tabular-nums">
-                                    {m.percent}%
-                                  </span>
-                                </div>
-                                <div className="mt-1 h-1 w-full bg-[#f4f4f5]">
-                                  <div
-                                    className="h-full bg-[#27272a]"
-                                    style={{ width: `${Math.min(100, Math.round(m.rawScore * 100))}%` }}
-                                  />
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="mt-5 border-t border-[#f4f4f5] pt-3">
-                          <a
-                            href={`/s/${c.slug}`}
-                            onClick={navLinkClick(`/s/${c.slug}`)}
-                            className="text-xs font-medium text-[#0044cc] hover:underline"
-                          >
-                            Read full analysis →
-                          </a>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Premise swaps */}
+            {/* How the compiler works — 3 calm pillars */}
             <section className="py-12">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div>
-                  <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                    Premise swaps
-                  </h2>
-                  <p className="mt-1 text-sm text-[#52525b]">
-                    Keep the same reasoning structure and cadence, but substitute one underlying worldview.
-                  </p>
-                </div>
+                <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                  How it works
+                </h2>
                 <a
-                  href="/cases?filter=cross-pollination"
-                  onClick={navLinkClick('/cases?filter=cross-pollination')}
+                  href="/method"
+                  onClick={navLinkClick('/method')}
                   className="text-sm font-medium text-[#0044cc] hover:underline"
                 >
-                  All premise swaps →
+                  Read the full specification &amp; benchmark →
                 </a>
               </div>
 
-              <div className="mt-8 grid gap-8 lg:grid-cols-3">
-                {CROSS_POLLINATION_CASES.map((c) => {
-                  const attribution = c.sourceAuthor && c.sourceAuthor !== c.sourceLabel
-                    ? `${c.sourceAuthor} · ${c.sourceLabel}`
-                    : (c.sourceAuthor || c.sourceLabel);
-                  const opLabels = c.ir.operators
-                    .map((op) => OPERATOR_MAP[op.op]?.label || op.label || op.op)
-                    .join(', ');
-
-                  return (
-                    <article key={c.slug} className="flex flex-col border border-[#e4e4e7] bg-white">
-                      <a
-                        href={`/s/${c.slug}`}
-                        onClick={navLinkClick(`/s/${c.slug}`)}
-                        className="block border-b border-[#e4e4e7] bg-[#fafafa] p-5 hover:bg-[#f4f4f5]"
-                      >
-                        <blockquote className="text-[15px] font-medium leading-snug text-[#0a0a0a]">
-                          “{c.sourceText}”
-                        </blockquote>
-                        {attribution && (
-                          <div className="mt-2.5 text-xs text-[#71717a]">
-                            — {attribution}
-                          </div>
-                        )}
-                      </a>
-
-                      <a
-                        href={`/s/${c.slug}`}
-                        onClick={navLinkClick(`/s/${c.slug}`)}
-                        className="block border-b border-[#e4e4e7] bg-white p-4"
-                      >
-                        <img
-                          src={c.plateImage}
-                          alt={c.headline}
-                          className="aspect-[3/2] w-full bg-white object-contain"
-                        />
-                      </a>
-
-                      <div className="flex flex-1 flex-col justify-between p-5">
-                        <div className="space-y-4">
-                          <div className="border-l-2 border-[#0044cc] pl-3">
-                            <div className="text-xs font-medium text-[#0044cc]">
-                              Rewritten as {c.transform.targetLens}
-                            </div>
-                            <p className="mt-1 text-sm leading-relaxed text-[#0a0a0a]">
-                              “{c.transform.transformedText}”
-                            </p>
-                          </div>
-
-                          {opLabels && (
-                            <div className="text-xs text-[#71717a]">
-                              <span className="font-medium text-[#52525b]">Preserved moves: </span>
-                              {opLabels}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="mt-5 border-t border-[#f4f4f5] pt-3">
-                          <a
-                            href={`/s/${c.slug}`}
-                            onClick={navLinkClick(`/s/${c.slug}`)}
-                            className="text-xs font-medium text-[#0044cc] hover:underline"
-                          >
-                            Open full spread →
-                          </a>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+              <div className="mt-6 grid gap-8 md:grid-cols-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0a0a0a]">
+                    1. Verbatim vs. inferred separation
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#52525b]">
+                    Every quoted premise and reasoning move is verified character-for-character against the source passage. Unspoken assumptions are explicitly labeled as inferred rather than smuggled in as quotes.
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0a0a0a]">
+                    2. Calibrated signals, deterministic math
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#52525b]">
+                    A dedicated System One model scores 18 signed values, 12 reasoning moves, and irony in parallel (~150ms). Deterministic vector math then computes worldview alignment—and abstains on neutral prose.
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#0a0a0a]">
+                    3. Counterfactual premise swaps
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#52525b]">
+                    Hold a speaker’s exact reasoning moves and cadence constant while substituting one underlying axiom, or open any analysis in Examine to apply the Agape lens, steelman, or alternative readings.
+                  </p>
+                </div>
               </div>
             </section>
           </div>
