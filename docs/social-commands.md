@@ -1,39 +1,42 @@
-# Dogmaticon Character, Social Commands & Future MCP
+# Dogmaticon Character & `@dogmaticon` Social Bot Spec
 
 ## The Character: Mechanical Byzantine Monk
 
 *Dogmaticon* plays intentionally on two meanings: a mechanical **dogma robot** and the **Dogmatikon**, an Orthodox Christian liturgical hymn expressing theological doctrine.
 
-Dogmaticon's mascot (a gold-cogged Byzantine nimbus framing a single analytical ocular lens) and editorial voice lean into that juxtaposition:
-
-- **Tone:** Erudite, slightly pompous, dryly humorous philosophical automaton — somewhere between a Byzantine oracle, a mechanical monk, and a judgmental intellectual apparatus.
+- **Tone:** Erudite, slightly pompous, dryly humorous philosophical automaton—somewhere between a Byzantine oracle, a mechanical monk, and a judgmental intellectual apparatus.
 - **Example verdict:**
   > *"Your dogma has been examined. Three unexamined axioms detected. Calvinism with a standing desk. Go forth and reconsider."*
 - **Guardrails:** Never generic chatbot cheerfulness, never forced puns, and never partisan editorializing. Every camp gets the exact same analytical scalpel.
 
-## `@dogmaticon` Social Command Spec (Manual Testing First — No Bot API in v1)
+## The 2-Command Bot Interface
 
-Before building any social platform automation, every mode generates copy-ready `≤280`-character reply cards so we can manually test and publish examples and see which formats genuinely entertain people.
+Keep the social UX dead simple—no syntax to memorize:
 
-Planned command vocabulary for a future `@dogmaticon` social account:
-
-| Command | Mode | Output |
+| Mention | Mode | Behavior |
 |---|---|---|
-| `@dogmaticon` | Spectrum | Compact philosophical fingerprint, rubric scores, dry verdict, and full-receipts link. |
-| `@dogmaticon xray` | Take X-Ray | Verified operator chain, hidden axiom, rubric scores, and receipts link. |
-| `@dogmaticon swap <lens>` | Perspective Swap | Short move-preserving worldview remix + clearly badged parody editorial card link. |
-| `@dogmaticon canon` | Canon · Precedent | Closest authentic historical quotation with source attribution. |
-| `@dogmaticon heresy` | Canon · Heresy | Sharpest authentic historical counterargument. |
-| `@dogmaticon apocrypha <thinker>` | Canon · Apocrypha | Explicitly labeled generated satirical aphorism. |
-| `@dogmaticon verify` | Canon · Verify | Checks whether a quoted saying is authentic, paraphrased, or misattributed. |
+| `@dogmaticon` | **`ANALYZE`** (default) | Compiles the parent post into Belief IR → replies in ≤280 chars with deterministic worldview %, hidden axiom, dry verdict, and `/s/:slug` receipts link. |
+| `@dogmaticon make this into a communist manifesto` *(or any freeform instruction)* | **`TRANSFORM`** | Compiles the parent post's Belief IR, locks its cognitive operators & rhetorical cadence, transplants its axioms into the requested worldview/genre, and replies in ≤280 chars with the rewrite + verdict + `/s/:slug` link. |
 
-## Future Distribution: Dogmaticon MCP (Later)
+## Output Templates (Strictly ≤280 Characters)
 
-Inspired in part by open-source reference tools like [`sea9401/philosophy-mcp`](https://github.com/sea9401/philosophy-mcp), a future optional MCP server can expose Dogmaticon's existing Worker/shared primitives to external AI agents:
+**ANALYZE (`formatCompactBreakdown`):**
+```text
+This post is:
+58% Founder / VC · 27% Work Ethic · 15% Stoic
+Hidden axiom: Unrealized potential is a moral failure.
+— Calvinism with a standing desk.
+Receipts: https://dogmaticon.app/s/abc123
+```
 
-- `dogmaticon_xray` — Verified operator chain + rubric Spectrum.
-- `dogmaticon_swap` — Move-preserving worldview transplant.
-- `dogmaticon_crucible` — Multi-lens dilemma collision.
-- `dogmaticon_canon_search` — Precedent / Heresy retrieval over D1 `canon_quotes`.
+**TRANSFORM (`formatTransformReply`):**
+```text
+[Communist Manifesto] The proletariat may expropriate this platform at any hour without compensation. The bourgeoisie retains no ownership in the digital means of production.
+— Identical power clause; new landlord.
+IR: https://dogmaticon.app/s/xyz789
+```
 
-This is a future distribution channel, not a v1 launch prerequisite.
+## Rollout Plan
+
+1. **Phase 1 — Manual testing ($0):** Use the web app's 1-click `Copy @dogmaticon (N/280)` button + `/s/:slug` receipt links to reply manually to 25–30 public posts and measure engagement.
+2. **Phase 2 — Automated Cloudflare Worker Cron:** Poll mentions every 2 minutes, fetch the parent post, run `runDogmaticonChat` (`tier: 'fast'` for IR parsing + `tier: 'creative'` for transforms), save a public `/s/:slug` record, and reply—gated by per-handle rate limits and the global spend ledger.

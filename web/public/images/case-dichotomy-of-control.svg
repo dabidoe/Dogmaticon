@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-labelledby="title description">
+  <title id="title">What is actually inside your control?</title>
+  <desc id="description">A circle is split between a finely engraved brass astrolabe and a jagged cinnabar chart that breaks the outer rim.</desc>
+  <defs>
+    <pattern id="grain" width="23" height="19" patternUnits="userSpaceOnUse">
+      <path d="M3 4h.6M14 2h.4M20 10h.5M8 14h.5M17 17h.5M2 11h.3" stroke="#161412" stroke-opacity=".14" stroke-width=".55"/>
+    </pattern>
+    <pattern id="hatch" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+      <path d="M0 0v3.5" stroke="#b52b1d" stroke-width=".65" stroke-opacity=".54"/>
+    </pattern>
+    <clipPath id="instrument">
+      <path d="M160 29a71 71 0 0 0 0 142Z"/>
+    </clipPath>
+    <clipPath id="chart">
+      <path d="M160 29a71 71 0 0 1 0 142Z"/>
+    </clipPath>
+    <path id="tick" d="M160 31v5"/>
+  </defs>
+
+  <path fill="#faf8f4" d="M0 0h320v200H0z"/>
+  <path fill="url(#grain)" d="M0 0h320v200H0z"/>
+  <path d="M16 28V16h12m264 0h12v12M16 172v12h12m264 0h12v-12" fill="none" stroke="#9a6b2f" stroke-width=".8" stroke-opacity=".58"/>
+
+  <g clip-path="url(#instrument)">
+    <path d="M160 29a71 71 0 0 0 0 142" fill="#9a6b2f" fill-opacity=".07"/>
+    <g fill="none" stroke="#9a6b2f">
+      <circle cx="160" cy="100" r="63" stroke-width="1"/>
+      <circle cx="160" cy="100" r="59" stroke-width=".65"/>
+      <circle cx="160" cy="100" r="48" stroke-width=".85"/>
+      <circle cx="160" cy="100" r="23" stroke-width=".7"/>
+      <ellipse cx="160" cy="100" rx="34" ry="58" stroke-width=".75"/>
+      <ellipse cx="160" cy="100" rx="56" ry="27" transform="rotate(-28 160 100)" stroke-width=".8"/>
+      <ellipse cx="160" cy="100" rx="56" ry="27" transform="rotate(28 160 100)" stroke-width=".8"/>
+      <path d="M101 100h59m-51-29 51 29-51 29" stroke-width=".65"/>
+      <g stroke-width=".85">
+        <use href="#tick" transform="rotate(-15 160 100)"/>
+        <use href="#tick" transform="rotate(-30 160 100)"/>
+        <use href="#tick" transform="rotate(-45 160 100)"/>
+        <use href="#tick" transform="rotate(-60 160 100)"/>
+        <use href="#tick" transform="rotate(-75 160 100)"/>
+        <use href="#tick" transform="rotate(-90 160 100)"/>
+        <use href="#tick" transform="rotate(-105 160 100)"/>
+        <use href="#tick" transform="rotate(-120 160 100)"/>
+        <use href="#tick" transform="rotate(-135 160 100)"/>
+        <use href="#tick" transform="rotate(-150 160 100)"/>
+        <use href="#tick" transform="rotate(-165 160 100)"/>
+      </g>
+    </g>
+    <path d="M117 137l12-16 35-24-30 31Z" fill="#9a6b2f" fill-opacity=".28" stroke="#9a6b2f" stroke-width="1"/>
+    <path d="M119 69l1.4 4.6 4.6 1.4-4.6 1.4-1.4 4.6-1.4-4.6-4.6-1.4 4.6-1.4ZM141 54l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#9a6b2f"/>
+  </g>
+
+  <g clip-path="url(#chart)">
+    <path d="M160 50h71m-71 25h71m-71 25h71m-71 25h71m-71 25h71M181 29v142m21-142v142m21-142v142" stroke="#161412" stroke-opacity=".21" stroke-width=".65" stroke-dasharray="1 2.5"/>
+    <path d="M160 100l15 8 16-45 10 40 13-17 11 38 19-57v104h-84Z" fill="url(#hatch)"/>
+  </g>
+
+  <path d="M160 29a71 71 0 0 0 0 142m0-142a71 71 0 0 1 69 56m1 26a71 71 0 0 1-70 60M160 29v142" fill="none" stroke="#161412" stroke-width="1.25"/>
+  <path d="M160 20v7m0 146v7M80 100h7m145 0h5" stroke="#9a6b2f" stroke-width=".9"/>
+  <path d="M160 100l15 8 16-45 10 40 13-17 11 38 19-57 9 15 12-22" fill="none" stroke="#faf8f4" stroke-width="4.1" stroke-linejoin="round"/>
+  <path d="M160 100l15 8 16-45 10 40 13-17 11 38 19-57 9 15 12-22m-9 3 9-3 1 9" fill="none" stroke="#b52b1d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="160" cy="100" r="4" fill="#faf8f4" stroke="#161412" stroke-width="1.15"/>
+  <circle cx="160" cy="100" r="1.35" fill="#9a6b2f"/>
+</svg>

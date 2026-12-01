@@ -20,18 +20,61 @@ function escapeHtml(str) {
 export function buildOgMetadata(record, { baseUrl = 'https://dogmaticon.app' } = {}) {
   const cleanBase = String(baseUrl || 'https://dogmaticon.app').replace(/\/+$/, '');
 
+  const defaultImage = `${cleanBase}/images/og-default.png`;
+
   if (!record || record.visibility !== 'public') {
     return {
       isPublic: false,
-      title: 'Dogmaticon — Remix the architecture of belief.',
-      description: 'Expose how arguments actually work, verify every cited span, and remix worldviews without losing the speaker’s cognitive style.',
+      title: 'Dogmaticon — What if belief systems were programmable?',
+      description: 'Compile any post into a structured Belief IR, see its deterministic worldview breakdown, and transform its axioms without losing its logic.',
       url: cleanBase,
-      image: null,
+      image: defaultImage,
       robots: 'noindex, nofollow',
     };
   }
 
   const shareUrl = `${cleanBase}/s/${encodeURIComponent(record.slug)}`;
+
+  if (record.kind === 'editorial_case') {
+    const img = record.ogImage ? `${cleanBase}${record.ogImage}` : defaultImage;
+    return {
+      isPublic: true,
+      title: `${record.title} | Dogmaticon`,
+      description: String(record.description || '').slice(0, 200),
+      url: shareUrl,
+      image: img,
+      robots: 'index, follow',
+    };
+  }
+
+  if (record.kind === 'belief' && record.ir) {
+    const mixStr = (record.worldviewMix?.matches || [])
+      .map((m) => `${m.percent}% ${m.name}`)
+      .join(' · ');
+    const desc = [mixStr, record.ir.verdict || record.ir.summary].filter(Boolean).join(' — ');
+    return {
+      isPublic: true,
+      title: `${record.ir.title || record.title} | Dogmaticon`,
+      description: (desc || 'Verified Belief IR and deterministic worldview mix on Dogmaticon.').slice(0, 200),
+      url: shareUrl,
+      image: defaultImage,
+      robots: 'index, follow',
+    };
+  }
+
+  if (record.kind === 'transform' && record.transform) {
+    const lens = record.transform.targetLens || 'Transform';
+    const desc = record.transform.transformedText || record.transform.verdict || 'Move-preserving worldview transform on Dogmaticon.';
+    return {
+      isPublic: true,
+      title: `[${lens}] ${record.title} | Dogmaticon`,
+      description: desc.slice(0, 200),
+      url: shareUrl,
+      image: defaultImage,
+      robots: 'index, follow',
+    };
+  }
+
   if (record.kind === 'swap' && record.swap) {
     const archetype = record.swap.parodyIdentity?.archetypeTitle || record.title;
     const desc = record.swap.dogmaticonVerdict

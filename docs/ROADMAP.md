@@ -1,27 +1,26 @@
 # Dogmaticon Roadmap
 
-**Guiding principle:** *Ship an amusing, genuinely interesting intellectual toy — part philosophical laboratory, part rhetorical analysis engine, part eccentric dogma robot — not an enterprise philosophy platform.*
-
-Free and open source. No subscriptions, no mandatory accounts, no paid quotation APIs, and no unnecessary infrastructure.
+**Guiding principle:** *Ship a sharp, verifiable, genuinely funny intellectual instrument—part ideological nutrition label, part move-preserving satire engine, part open-source belief compiler.*
 
 ---
 
-## Now (v1 Launch)
+## Now (v2 — Live Web Playground & Bot Core)
 
-- **Perspective Swap:** Move-preserving worldview transplants with deterministic quote-span verification and unmistakably badged satirical editorial cards.
-- **Take X-Ray + Rubric Spectrum:** 12-operator dissection separating verified textual evidence from inferred assumptions, scored strictly on deterministic ratios and explicit `1–5` rubric scales (zero arbitrary percentages).
-- **Decision Crucible:** Collide 2–3 incompatible philosophical frameworks against real-world or absurdly trivial dilemmas without therapist-slop averaging.
-- **Curated `$0` Gallery:** Entertaining examples well beyond left-vs-right politics (*LinkedIn Hustle → Epicureanism*, *Silicon Valley AI Manifesto → Amish Traditionalism*, *HOA Regulations → Anarchism*, *Marcus Aurelius → VC*, *Diogenes → LinkedIn*, *Achilles → Corporate HR*, *Napoleon → Marxist-Leninist*, *Reply-All Crucible*, plus *Chamath → DemSoc* and *Red ⇄ Blue*).
-- **Dogmaticon Identity & Editorial Cards:** Byzantine automaton / mechanical monk mascot & dryly pompous verdict voice, 1200×675 downloadable PNG cards, private-by-default persistence, and global daily/monthly inference spending caps.
+- **Conversational Belief Compiler (`/`):** Drop text, public links (including X/Twitter oEmbed), or screenshots → compile to **Belief IR v1** with deterministic Unicode quote-span verification.
+- **Deterministic Worldview Mix:** `"This post is: 55% Founder-VC · 30% Stoic · 15% Work Ethic"` computed deterministically from 18 canonical values + 12 cognitive operators against editable worldview models (`web/shared/worldviews.js`).
+- **2-Mode Bot Core (`ANALYZE` + `TRANSFORM`):**
+  - Default = `ANALYZE` (worldview mix + hidden axiom + dry verdict + `/s/:slug` receipt, strictly ≤280 chars).
+  - Freeform instruction = `TRANSFORM` (*"make this into a communist manifesto"*, *"rewrite as Corporate HR"*) returning a structured card + ≤280-char social reply.
+- **Built-in Guide (`/docs`) & Admin Telemetry (`/admin`):** Deep-linked operator/value/worldview badges, Firebase Google sign-in gate (3 free anonymous runs), tiered LLM routing (`Jev` fast tier + `Meta Muse` creative tier), and hard spend caps.
 
-## Next (v1.1 Lightweight Extensions)
+## Next (v2.1 — `@dogmaticon` Social Bot Rollout)
 
-- **The Canon (`Precedent`, `Heresy`, `Apocrypha`):** *"Humanity has probably said this before."* Seed 2,000–5,000 vetted public-domain philosophical quotations into the **existing Cloudflare D1 database** (`web/migrations/0002_canon_quotes.sql` + SQLite `FTS5` text/tag index) with strict provenance badges (`authentic | paraphrase | disputed | apocrypha_parody`). See [The Canon](canon.md).
-- **Manual `@dogmaticon` Reply Testing:** Publish and evaluate real social reply cards manually before building any social platform automation.
+- **Phase 1 — Manual "Wizard of Oz" Validation ($0):** Run `@dogmaticon` manually on 25–30 real posts using the web app's 1-click ≤280-char replies + `/s/:slug` OG cards to measure which format resonates most (`ANALYZE` vs `TRANSFORM`).
+- **Phase 2 — Automated Bot Worker:** Add a Cloudflare Worker Cron poller (`*/2 * * * *`) for Bluesky (free ATProto API) and/or X API v2 mentions that routes bare `@dogmaticon` → `ANALYZE` and `@dogmaticon <instruction>` → `TRANSFORM`.
+- **Public Receipt Pages (`/s/:slug`):** Render full interactive Belief IR + Transform cards directly when visitors click a bot receipt link.
 
-## Later (Optional Experiments — Not Launch Prerequisites)
+## Later (Optional Extensions)
 
-- **`@dogmaticon` Social Bot Commands:** `@dogmaticon`, `xray`, `swap`, `canon`, `heresy`, `apocrypha`, `verify`. See [Social Commands & Character](social-commands.md).
-- **The Mirror:** Interactive dilemmas mapping a user's own reasoning moves and philosophical tendencies.
-- **Reasoning-Aware Quotation Retrieval:** Lightweight semantic retrieval over D1 Canon only if inexpensive and demonstrably better than `FTS5` + tags.
-- **Dogmaticon MCP Server:** Expose argument X-Ray, axiom extraction, Perspective Swap, Canon retrieval, and Crucible collision as an MCP server for external AI agents.
+- **The Canon (`Precedent`, `Heresy`, `Apocrypha`):** Seed 2,000–5,000 vetted public-domain philosophical quotes into D1 `FTS5` (`web/migrations/0002_canon_quotes.sql`). See [The Canon](canon.md).
+- **Expanded Worldview Models:** Community PRs adding Marxist/Communist, Populist Right, Managerial/HR, and Religious worldview vectors to `web/shared/worldviews.js`.
+- **Dogmaticon MCP Server:** Expose `dogmaticon_analyze` and `dogmaticon_transform` to external AI agents.

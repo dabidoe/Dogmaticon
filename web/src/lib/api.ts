@@ -237,6 +237,8 @@ export async function postChat(
     currentIr?: BeliefIr | null;
     currentMix?: WorldviewMix | null;
     forceParse?: boolean;
+    transformInstruction?: string;
+    visibility?: 'private' | 'public';
   },
   byok: ByokSettings,
 ): Promise<ChatResponse> {
@@ -255,7 +257,11 @@ export async function postChat(
       (data as { code?: string })?.code || null,
     );
   }
-  return data as ChatResponse;
+  const typed = data as ChatResponse;
+  if (typed.slug && typed.accessToken) {
+    saveRecordToken(typed.slug, typed.accessToken);
+  }
+  return typed;
 }
 
 export async function fetchAdminOverview(adminSecret = ''): Promise<AdminOverview> {

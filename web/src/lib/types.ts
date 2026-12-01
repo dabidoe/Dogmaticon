@@ -197,7 +197,11 @@ export interface DogmaticonRecord {
   analysis?: XrayAnalysis;
   spectrum?: SpectrumPayload;
   crucible?: CruciblePayload;
-  socialReply: SocialReplyBundle;
+  ir?: BeliefIr | null;
+  worldviewMix?: WorldviewMix | null;
+  transform?: TransformResult | null;
+  compactReply?: string | null;
+  socialReply?: SocialReplyBundle;
   modelUsed?: string | null;
 }
 
@@ -292,6 +296,10 @@ export interface WorldviewMatch {
 
 export interface WorldviewMix {
   method: string;
+  fitStrength?: 'strong' | 'moderate' | 'weak' | 'none';
+  signalEngine?: string;
+  ironyFlag?: boolean;
+  ironyProb?: number;
   matches: WorldviewMatch[];
   note: string;
 }
@@ -318,12 +326,30 @@ export interface MeStatus {
   quota: QuotaStatus;
 }
 
+export interface TransformResult {
+  instruction: string;
+  targetLens: string;
+  transformedText: string;
+  keptOperators: string[];
+  axiomFlip: {
+    from: string;
+    to: string;
+  } | null;
+  fractureNote: string | null;
+  verdict: string | null;
+}
+
 export interface ChatResponse {
-  mode: 'parse' | 'followup';
+  mode: 'parse' | 'transform' | 'followup';
   reply: string;
   ir: BeliefIr | null;
   worldviewMix: WorldviewMix | null;
+  transform?: TransformResult | null;
   compactReply: string | null;
+  slug?: string | null;
+  accessToken?: string | null;
+  visibility?: 'private' | 'public' | null;
+  shareUrl?: string | null;
   suggestedFollowups: string[];
   model: string | null;
   usage: {

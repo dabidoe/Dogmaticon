@@ -30,7 +30,10 @@ import {
 } from '../shared/gallery.js';
 import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js';
 import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
+import { formatCompactBreakdown, formatTransformReply } from '../shared/beliefIr.js';
 import { createLlmCompleter, extractByokConfig } from './llm.js';
+import { createJevClient } from './jev.js';
+import { createD1BotStore, createMemoryBotStore, runScheduledBotPoll } from './bot.js';
 import { runPerspectiveSwap } from './swap.js';
 import { runTakeXray } from './xray.js';
 import { runDecisionCrucible } from './crucible.js';
@@ -162,7 +165,7 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     const byok = extractByokConfig(c.req.raw.headers);
     const clientIp = getClientIp(c);
-    const { budgetStore, usageStore } = getStores(c.env);
+    const { budgetStore, recordStore, usageStore } = getStores(c.env);
     const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
     const { anonFreeLimit, userDailyLimit } = resolveAuthQuotaLimits(c.env);
     const dayKey = new Date().toISOString().slice(0, 10);
@@ -222,6 +225,9 @@ export function createApp({
         env: c.env,
         byok,
       });
+      const jev = byok
+        ? null
+        : createJevClient({ env: c.env, fetch: fetchImpl || globalThis.fetch });
       const result = await runDogmaticonChat(
         {
           message: body?.message || '',
@@ -231,12 +237,60 @@ export function createApp({
           currentIr: body?.currentIr || null,
           currentMix: body?.currentMix || null,
           forceParse: Boolean(body?.forceParse),
+          transformInstruction: body?.transformInstruction || '',
         },
         {
           llmComplete,
+          jev,
           fetch: fetchImpl || globalThis.fetch,
         },
       );
+
+      // Persist structured analyses & transforms so every run has a real `/s/:slug` receipt link
+      let savedRecord = null;
+      let compactReply = result.compactReply;
+      const baseUrl = getBaseUrl(c);
+      if (result.mode === 'parse' && result.ir) {
+        const title = result.ir.title || 'Belief Analysis';
+        const slug = slugifyTitle(title);
+        const visibility = normalizeVisibility(body?.visibility); // defaults to 'private'
+        const shareUrl = `${baseUrl}/s/${slug}`;
+        compactReply = formatCompactBreakdown(result.ir, result.worldviewMix, { shareUrl });
+        savedRecord = await recordStore.create({
+          slug,
+          kind: 'belief',
+          visibility,
+          title,
+          category: 'community',
+          payload: {
+            ir: result.ir,
+            worldviewMix: result.worldviewMix,
+            compactReply,
+            modelUsed: result.model,
+          },
+        }).catch(() => null);
+      } else if (result.mode === 'transform' && result.transform) {
+        const baseTitle = result.ir?.title || body?.currentIr?.title || 'Passage';
+        const title = `${baseTitle} → ${result.transform.targetLens}`.slice(0, 110);
+        const slug = slugifyTitle(title);
+        const visibility = normalizeVisibility(body?.visibility); // defaults to 'private'
+        const shareUrl = `${baseUrl}/s/${slug}`;
+        compactReply = formatTransformReply(result.transform, { shareUrl });
+        savedRecord = await recordStore.create({
+          slug,
+          kind: 'transform',
+          visibility,
+          title,
+          category: 'community',
+          payload: {
+            ir: result.ir || body?.currentIr || null,
+            worldviewMix: result.worldviewMix || body?.currentMix || null,
+            transform: result.transform,
+            compactReply,
+            modelUsed: result.model,
+          },
+        }).catch(() => null);
+      }
 
       const promptTokens = Number(result.usage?.prompt_tokens || 0);
       const completionTokens = Number(result.usage?.completion_tokens || 0);
@@ -247,7 +301,7 @@ export function createApp({
         uid: auth.user?.uid || null,
         email: auth.user?.email || null,
         ipHash,
-        endpoint: result.mode === 'parse' ? 'chat:parse' : 'chat:followup',
+        endpoint: `chat:${result.mode || 'followup'}`,
         model: result.model || null,
         promptTokens,
         completionTokens,
@@ -267,7 +321,12 @@ export function createApp({
         reply: result.reply,
         ir: result.ir,
         worldviewMix: result.worldviewMix,
-        compactReply: result.compactReply,
+        transform: result.transform || null,
+        compactReply,
+        slug: savedRecord?.slug || null,
+        accessToken: savedRecord?.accessToken || null,
+        visibility: savedRecord?.visibility || null,
+        shareUrl: savedRecord ? `${baseUrl}/s/${savedRecord.slug}` : null,
         suggestedFollowups: result.suggestedFollowups,
         model: result.model,
         usage: result.usage,
@@ -689,9 +748,36 @@ export function createApp({
     });
   });
 
+  const EDITORIAL_OG_CASES = {
+    'software-terms': {
+      slug: 'software-terms',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Who gets to pull the plug?',
+      description: 'Software Terms of Service vs. Communist Manifesto: identical unilateral revocation grammar, flipped premise.',
+      ogImage: '/images/og-software-terms.png',
+    },
+    'slow-tax': {
+      slug: 'slow-tax',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'When does rest become a moral debt?',
+      description: 'High-agency hustle advice vs. Epicurean Garden: same slow-tax ledger, opposite axioms.',
+      ogImage: '/images/og-default.png',
+    },
+    'dichotomy-of-control': {
+      slug: 'dichotomy-of-control',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'How close is an emperor to a Sand Hill Road memo?',
+      description: 'Marcus Aurelius vs. Founder / VC: same dichotomy of control, priced in equity.',
+      ogImage: '/images/og-default.png',
+    },
+  };
+
   app.get('/s/:slug', async (c) => {
     const slug = String(c.req.param('slug') || '').trim();
-    const curated = findCuratedBySlug(slug);
+    const curated = EDITORIAL_OG_CASES[slug] || findCuratedBySlug(slug);
     let record = curated;
 
     if (!record) {
@@ -738,4 +824,22 @@ export function createApp({
 }
 
 const app = createApp();
-export default app;
+const defaultMemoryBudget = createMemoryBudgetStore();
+const defaultMemoryRecords = createMemoryRecordStore();
+const defaultMemoryBot = createMemoryBotStore();
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event, env, ctx) {
+    const work = runScheduledBotPoll(env, {
+      budgetStore: env?.DB ? createD1BudgetStore(env.DB) : defaultMemoryBudget,
+      recordStore: env?.DB ? createD1RecordStore(env.DB) : defaultMemoryRecords,
+      botStore: env?.DB ? createD1BotStore(env.DB) : defaultMemoryBot,
+    });
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(work);
+    } else {
+      await work;
+    }
+  },
+};

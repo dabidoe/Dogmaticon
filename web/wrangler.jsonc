@@ -9,21 +9,26 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/s/*"]
   },
+  "triggers": {
+    "crons": ["*/2 * * * *"]
+  },
   "vars": {
+    "JEV_MODEL": "jev-1.14.0",
+    "MUSE_TEXT_MODEL": "muse-ember-1.0",
     "GLOBAL_DAILY_BUDGET_CENTS": "200",
     "GLOBAL_MONTHLY_BUDGET_CENTS": "1500",
     "IP_DAILY_LIMIT": "5",
     "ANON_FREE_LIMIT": "3",
     "USER_DAILY_LIMIT": "20",
-    "PUBLIC_BASE_URL": "https://dogmaticon.app"
-  }
-  // Uncomment after creating the D1 database on Cloudflare:
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "dogmaticon",
-  //     "database_id": "REPLACE_WITH_D1_DATABASE_ID",
-  //     "migrations_dir": "migrations"
-  //   }
-  // ]
+    "BOT_HANDLE_DAILY_LIMIT": "3",
+    "PUBLIC_BASE_URL": "https://dogmaticon.davebaereastridge.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dogmaticon",
+      "database_id": "800a9526-1c85-42f5-9ef7-032c9a16e6a1",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

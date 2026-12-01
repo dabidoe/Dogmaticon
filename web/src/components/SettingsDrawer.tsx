@@ -32,14 +32,14 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[1px]">
-      <div className="w-full max-w-md rounded-sm border border-[#e7e2d8] bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#efeae0] px-5 py-4">
-          <h2 className="font-editorial text-lg text-[#1c1917]">Free runs &amp; API key</h2>
+      <div className="w-full max-w-md rounded-none border border-[#e4e4e7] bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#e4e4e7] px-5 py-4">
+          <h2 className="font-editorial text-lg text-[#0a0a0a]">Free runs &amp; API key</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="text-[#78716c] hover:text-[#1c1917]"
+            className="text-[#71717a] hover:text-[#0a0a0a]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -47,26 +47,26 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
 
         <div className="space-y-5 p-5 text-sm">
           {budget && (
-            <div className="rounded-sm bg-[#faf8f4] p-4 text-xs">
+            <div className="rounded-none bg-[#f4f4f5] p-4 text-xs">
               <div className="mb-2 flex items-center justify-between">
-                <span className="font-medium text-[#1c1917]">Free runs</span>
+                <span className="font-medium text-[#0a0a0a]">Free runs</span>
                 <span className={budget.hostedInferenceAvailable ? 'text-emerald-800' : 'text-[#b91c1c]'}>
                   {budget.hostedInferenceAvailable ? 'Available' : 'Used up'}
                 </span>
               </div>
-              <p className="text-sm font-medium text-[#1c1917]">
+              <p className="text-sm font-medium text-[#0a0a0a]">
                 {budget.ipRemaining === null
                   ? `Up to ${budget.ipDailyLimit} free runs a day.`
                   : `${budget.ipRemaining} of ${budget.ipDailyLimit} free runs left today.`}
               </p>
-              <p className="mt-2.5 leading-relaxed text-[#78716c]">
+              <p className="mt-2.5 leading-relaxed text-[#71717a]">
                 Worked examples are always free. Need more? Add your own API key below.
               </p>
             </div>
           )}
 
           <form onSubmit={handleSave} className="space-y-3.5">
-            <p className="text-xs leading-relaxed text-[#57534e]">
+            <p className="text-xs leading-relaxed text-[#3f3f46]">
               Optional: paste your own Meta Muse, OpenAI, OpenRouter, or xAI key to bypass hosted quotas. Stored only in
               your browser’s <code className="font-mono text-[11px]">localStorage</code> and never logged server-side.
             </p>
@@ -78,7 +78,7 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder="Paste provider API key (optional)"
-                className="w-full rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#1c1917]"
+                className="w-full rounded-none border border-[#e4e4e7] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#0a0a0a]"
               />
             </div>
 
@@ -90,7 +90,7 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder="https://api.meta.ai/v1"
-                  className="w-full rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#1c1917]"
+                  className="w-full rounded-none border border-[#e4e4e7] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#0a0a0a]"
                 />
               </div>
               <div>
@@ -100,7 +100,7 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                   placeholder="muse-ember-1.0"
-                  className="w-full rounded-sm border border-[#e7e2d8] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#1c1917]"
+                  className="w-full rounded-none border border-[#e4e4e7] bg-white px-3 py-2 font-mono text-xs outline-none focus:border-[#0a0a0a]"
                 />
               </div>
             </div>
@@ -109,7 +109,7 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
               <button
                 type="button"
                 onClick={handleClear}
-                className="text-xs text-[#78716c] hover:text-[#b91c1c]"
+                className="text-xs text-[#71717a] hover:text-[#b91c1c]"
               >
                 Clear saved key
               </button>
@@ -117,13 +117,13 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-sm border border-[#e7e2d8] px-3 py-1.5 text-xs text-[#44403c] hover:border-[#1c1917]"
+                  className="rounded-none border border-[#e4e4e7] px-3 py-1.5 text-xs text-[#44403c] hover:border-[#0a0a0a]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-sm bg-[#1c1917] px-4 py-1.5 text-xs font-medium text-[#faf8f4] hover:bg-[#b91c1c]"
+                  className="rounded-none bg-[#0a0a0a] px-4 py-1.5 text-xs font-medium text-[#f4f4f5] hover:bg-[#b91c1c]"
                 >
                   Save
                 </button>

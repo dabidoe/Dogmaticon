@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-labelledby="title description">
+  <title id="title">Who gets to shame your rest?</title>
+  <desc id="description">An alarm clock set to 4:15 balances on a narrow beam against an engraved olive sprig.</desc>
+  <defs>
+    <pattern id="grain" width="23" height="19" patternUnits="userSpaceOnUse">
+      <path d="M3 4h.6M14 2h.4M20 10h.5M8 14h.5M17 17h.5M2 11h.3" stroke="#161412" stroke-opacity=".14" stroke-width=".55"/>
+    </pattern>
+    <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <path d="M0 0v3" stroke="#9a6b2f" stroke-width=".7" stroke-opacity=".65"/>
+    </pattern>
+  </defs>
+
+  <path fill="#faf8f4" d="M0 0h320v200H0z"/>
+  <path fill="url(#grain)" d="M0 0h320v200H0z"/>
+  <path d="M16 28V16h12m264 0h12v12M16 172v12h12m264 0h12v-12" fill="none" stroke="#9a6b2f" stroke-width=".8" stroke-opacity=".58"/>
+
+  <g stroke="#161412" stroke-linejoin="round">
+    <path d="M90 134l-6 15h9l8-12m24 0 8 12h9l-6-15m-54-72 9 10m43 0 9-10" fill="none" stroke-width="1.35"/>
+    <path d="M70 65c-2-9 6-20 16-20 4 0 7 2 9 4Zm85 0c2-9-6-20-16-20-4 0-7 2-9 4Z" fill="url(#hatch)" stroke-width="1.1"/>
+    <path d="M107 52h11m-5.5 0v11" fill="none" stroke-width="1.2"/>
+    <circle cx="112.5" cy="102" r="40" fill="url(#hatch)" stroke-width="1.45"/>
+    <circle cx="112.5" cy="102" r="35.5" fill="#faf8f4" stroke-width="1"/>
+    <circle cx="112.5" cy="102" r="32" fill="none" stroke="#9a6b2f" stroke-width=".7"/>
+    <path d="M112.5 71v5m0 52v5m-31-31h5m52 0h5" fill="none" stroke-width="1.2"/>
+    <path d="M97 75l1.7 2.9m27.6 48.2 1.7 2.9M85.5 86.5l2.9 1.7m48.2 27.6 2.9 1.7m-54 0 2.9-1.7m48.2-27.6 2.9-1.7M97 129l1.7-2.9m27.6-48.2 1.7-2.9" fill="none" stroke-width=".75"/>
+    <path d="M112.5 102l14 9.5m-14-9.5h23" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="112.5" cy="102" r="2.6" fill="#b52b1d" stroke="none"/>
+  </g>
+
+  <g stroke="#9a6b2f" stroke-linejoin="round">
+    <path d="M194 147c24-17 45-42 64-80" fill="none" stroke-width="1.4"/>
+    <g fill="#9a6b2f" fill-opacity=".13" stroke-width="1">
+      <path d="M208 135c-16-3-24-14-25-27 14 6 23 14 25 27Z"/>
+      <path d="M211 132c14-11 33-9 46-1-16 6-31 7-46 1Z"/>
+      <path d="M224 120c-15-9-19-24-15-37 10 10 16 23 15 37Z"/>
+      <path d="M230 112c14-14 32-16 47-12-12 11-30 16-47 12Z"/>
+      <path d="M240 99c-11-10-12-24-7-37 8 11 10 24 7 37Z"/>
+      <path d="M245 91c10-15 23-21 38-20-9 13-21 21-38 20Z"/>
+      <path d="M254 76c-1-14 6-25 19-31-2 13-8 24-19 31Z"/>
+    </g>
+    <path d="M208 135l-21-23m24 20 38 0m-25-12-13-31m19 23 39-10m-29-3-6-31m11 23 31-17m-22 2 15-26" fill="none" stroke-width=".7"/>
+    <path d="M195 117l-1 5m5 0-1 5m3-5 4 1m16 7 5 2m0 2 6-2m1-3 7 3m-26-34-2 5m5 1-2 4m5 1-1 5m22-6 4 2m3-5 6 2m3-4 6 1m-27-26-3 5m5 2-3 4m20-4 4 1m1-5 5 1m-4-23 0 5m3-10v5" fill="none" stroke-width=".6" stroke-opacity=".8"/>
+    <path d="M228 116q5-2 10 0" fill="none" stroke-width=".85"/>
+    <ellipse cx="241" cy="119" rx="3.8" ry="5.1" transform="rotate(-40 241 119)" fill="#9a6b2f" fill-opacity=".8" stroke-width=".6"/>
+  </g>
+
+  <path d="M61 150h219m-212 3h205" stroke="#161412" stroke-width="1.2"/>
+  <path d="M163 154l-14 20h28Z" fill="#b52b1d" fill-opacity=".13" stroke="#b52b1d" stroke-width="1.1"/>
+  <path d="M158 171l5-8 5 8" fill="none" stroke="#b52b1d" stroke-width=".75"/>
+  <path d="M134 175h58" stroke="#9a6b2f" stroke-width=".8" stroke-opacity=".65"/>
+</svg>

@@ -16,6 +16,15 @@ import { CANONICAL_VALUE_MAP, VALID_VALUE_KEYS, WORLDVIEWS } from './worldviews.
 
 export const BELIEF_IR_VERSION = '1.0.0';
 
+export const SCORING_CONFIG = {
+  valueWeight: 0.85,
+  operatorWeight: 0.15,
+  minValueCosineForOpBonus: 0.05,
+  abstentionFloor: 0.18,
+  strongFitThreshold: 0.45,
+  moderateFitThreshold: 0.28,
+};
+
 function cleanStr(v, max = 320) {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
@@ -212,12 +221,13 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
       ? matchedOperators.length / Math.max(irOps.size, 2)
       : 0;
 
-    // Only count operator bonus when value alignment isn't strongly negative
-    const rawScore = valueCosine > -0.05
-      ? Math.max(0, valueCosine) * 0.8 + Math.min(1, opScore) * 0.2
+    // Only count operator bonus when value alignment is meaningfully positive
+    const rawScore = valueCosine > SCORING_CONFIG.minValueCosineForOpBonus
+      ? valueCosine * SCORING_CONFIG.valueWeight + Math.min(1, opScore) * SCORING_CONFIG.operatorWeight
       : 0;
 
-    if (rawScore > 0.05) {
+    // Abstention floor: reject weak noise so low-fit passages don't inflate to 100%
+    if (rawScore >= SCORING_CONFIG.abstentionFloor) {
       matchedValues.sort((a, b) => b.contribution - a.contribution);
       scored.push({
         id: wv.id,
@@ -237,10 +247,14 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
   if (!top.length) {
     return {
       method: 'deterministic_value_operator_cosine_v1',
+      fitStrength: 'none',
       matches: [],
       note: 'No strong positive alignment with current worldview models.',
     };
   }
+
+  const bestRaw = top[0].rawScore;
+  const fitStrength = bestRaw >= 0.45 ? 'strong' : bestRaw >= 0.28 ? 'moderate' : 'weak';
 
   // Normalize top 3 raw scores to integer percentages summing to 100
   const totalRaw = top.reduce((acc, m) => acc + m.rawScore, 0);
@@ -261,38 +275,120 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
 
   return {
     method: 'deterministic_value_operator_cosine_v1',
+    fitStrength,
     matches,
-    note: 'Computed deterministically from canonical value alignment (80%) and cognitive operator overlap (20%).',
+    note: 'Computed deterministically from canonical value alignment (85%) and cognitive operator overlap (15%).',
+  };
+}
+
+function trimToBudget(str, maxLen) {
+  const s = String(str || '').trim();
+  if (s.length <= maxLen) return s;
+  if (maxLen <= 1) return s.slice(0, maxLen);
+  return `${s.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+/**
+ * Format a compact `@dogmaticon` social-ready summary strictly within `maxChars` (default 280).
+ */
+export function formatCompactBreakdown(ir, mix, { shareUrl = null, maxChars = 280 } = {}) {
+  const header = 'This post is:';
+  const mixLine = mix?.matches?.length
+    ? mix.matches.map((m) => `${m.percent}% ${m.name}`).join(' · ')
+    : null;
+  const hidden = (ir?.axioms || []).find((a) => a.provenance === 'reconstructed_assumption') || ir?.axioms?.[0];
+  const footer = shareUrl ? `Receipts: ${shareUrl}` : null;
+
+  // Assemble with strict character budgeting (never exceed 280 chars for X/Twitter)
+  const coreLines = [header];
+  if (mixLine) coreLines.push(mixLine);
+
+  const reservedFooter = footer ? footer.length + 1 : 0;
+  let current = coreLines.join('\n');
+
+  if (hidden?.claim) {
+    const budgetForAxiom = maxChars - current.length - reservedFooter - 1;
+    if (budgetForAxiom > 24) {
+      const prefix = 'Hidden axiom: ';
+      const claimText = trimToBudget(hidden.claim, budgetForAxiom - prefix.length);
+      current = `${current}\n${prefix}${claimText}`;
+    }
+  }
+
+  if (ir?.verdict) {
+    const budgetForVerdict = maxChars - current.length - reservedFooter - 1;
+    if (budgetForVerdict > 20) {
+      const verdictText = trimToBudget(ir.verdict, budgetForVerdict - 2);
+      current = `${current}\n— ${verdictText}`;
+    }
+  }
+
+  if (footer) {
+    const remaining = maxChars - footer.length - 1;
+    if (current.length > remaining) {
+      current = trimToBudget(current, remaining);
+    }
+    current = `${current}\n${footer}`;
+  }
+
+  return trimToBudget(current, maxChars);
+}
+
+/**
+ * Normalize a structured TRANSFORM result (e.g. "make this into a communist manifesto").
+ */
+export function normalizeTransformResult(raw = {}, instruction = '') {
+  const keptOperators = (Array.isArray(raw.keptOperators) ? raw.keptOperators : [])
+    .map((op) => String(op || '').trim().toUpperCase())
+    .filter((op) => VALID_OPERATOR_IDS.has(op))
+    .slice(0, 4);
+
+  const axiomFlipRaw = raw.axiomFlip || {};
+  const from = cleanStr(axiomFlipRaw.from || axiomFlipRaw.original, 180);
+  const to = cleanStr(axiomFlipRaw.to || axiomFlipRaw.swapped, 180);
+
+  return {
+    instruction: cleanStr(instruction, 160) || 'Perspective Transform',
+    targetLens: cleanStr(raw.targetLens, 80) || cleanStr(instruction, 80) || 'Transformed Worldview',
+    transformedText: cleanStr(raw.transformedText || raw.rewritten || raw.text, 600) || '',
+    keptOperators,
+    axiomFlip: from || to ? { from: from || 'Original premise', to: to || 'Transplanted premise' } : null,
+    fractureNote: cleanStr(raw.fractureNote, 220) || null,
+    verdict: cleanStr(raw.verdict, 180) || null,
   };
 }
 
 /**
- * Format a compact `@dogmaticon` social-ready summary from a Belief IR + worldview mix.
+ * Format a compact `@dogmaticon` TRANSFORM reply strictly within `maxChars` (default 280).
  */
-export function formatCompactBreakdown(ir, mix) {
-  const lines = ['This post is:'];
-  if (mix?.matches?.length) {
-    const mixStr = mix.matches.map((m) => `${m.percent}% ${m.name}`).join(' · ');
-    lines.push(`• ${mixStr}`);
+export function formatTransformReply(transform, { shareUrl = null, maxChars = 280 } = {}) {
+  const body = String(transform?.transformedText || '').trim();
+  const tag = transform?.targetLens ? `[${transform.targetLens}]` : '[Transform]';
+  const footerParts = [];
+  if (transform?.verdict) footerParts.push(`— ${transform.verdict}`);
+  if (shareUrl) footerParts.push(shareUrl);
+
+  const linkLine = shareUrl ? `IR: ${shareUrl}` : '';
+  const reservedLink = linkLine ? linkLine.length + 1 : 0;
+
+  // Give the transformed text priority so the joke/insight lands cleanly
+  const maxBody = Math.max(80, maxChars - reservedLink - tag.length - 3);
+  let out = `${tag} ${trimToBudget(body, maxBody)}`;
+
+  if (transform?.verdict) {
+    const verdictBudget = maxChars - out.length - reservedLink - 3;
+    if (verdictBudget > 22) {
+      out = `${out}\n— ${trimToBudget(transform.verdict, verdictBudget)}`;
+    }
   }
-  const promoted = (ir?.values || []).filter((v) => v.polarity === 'promote').slice(0, 3);
-  const sub = (ir?.values || []).filter((v) => v.polarity === 'subordinate').slice(0, 2);
-  if (promoted.length || sub.length) {
-    const parts = [
-      ...promoted.map((v) => `↑ ${v.label}`),
-      ...sub.map((v) => `↓ ${v.label}`),
-    ];
-    lines.push(`• Values: ${parts.join(', ')}`);
+
+  if (linkLine) {
+    const remaining = maxChars - linkLine.length - 1;
+    if (out.length > remaining) {
+      out = trimToBudget(out, remaining);
+    }
+    out = `${out}\n${linkLine}`;
   }
-  const hidden = (ir?.axioms || []).find((a) => a.provenance === 'reconstructed_assumption') || ir?.axioms?.[0];
-  if (hidden) {
-    lines.push(`• Hidden axiom: "${hidden.claim}"`);
-  }
-  if (ir?.operators?.length) {
-    lines.push(`• Moves: ${ir.operators.map((o) => o.op).join(' → ')}`);
-  }
-  if (ir?.verdict) {
-    lines.push(`— ${ir.verdict}`);
-  }
-  return lines.join('\n');
+
+  return trimToBudget(out, maxChars);
 }

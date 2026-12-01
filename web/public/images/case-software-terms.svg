@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200" role="img" aria-labelledby="title description">
+  <title id="title">Who gets to pull the plug?</title>
+  <desc id="description">A geometric brass key crosses a redacted contract and points toward a single cinnabar toggle.</desc>
+  <defs>
+    <pattern id="grain" width="23" height="19" patternUnits="userSpaceOnUse">
+      <path d="M3 4h.6M14 2h.4M20 10h.5M8 14h.5M17 17h.5M2 11h.3" stroke="#161412" stroke-opacity=".14" stroke-width=".55"/>
+    </pattern>
+    <pattern id="hatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0v3.2" stroke="#9a6b2f" stroke-width=".8" stroke-opacity=".58"/>
+    </pattern>
+    <path id="key" fill-rule="evenodd" d="M-22-10-12-21H12L22-10v20L12 21h-24l-10-11ZM-12-6v12l6 6H6l6-6V-6l-6-6H-6ZM22-5h95v21h-10V7H96v8H85V5H22Z"/>
+  </defs>
+
+  <path fill="#faf8f4" d="M0 0h320v200H0z"/>
+  <path fill="url(#grain)" d="M0 0h320v200H0z"/>
+  <path d="M16 28V16h12m264 0h12v12M16 172v12h12m264 0h12v-12" fill="none" stroke="#9a6b2f" stroke-width=".8" stroke-opacity=".58"/>
+
+  <g transform="rotate(-5 111 98)">
+    <path d="M51 39h103l24 24v101H51Z" fill="url(#hatch)" stroke="#9a6b2f" stroke-width=".7" opacity=".65"/>
+    <path d="M45 33h103l24 24v101H45Z" fill="#faf8f4" stroke="#161412" stroke-width="1.15"/>
+    <path d="M148 33v24h24" fill="none" stroke="#161412" stroke-width=".9"/>
+    <path d="M148 33l24 24h-24Z" fill="url(#hatch)"/>
+    <path d="M57 55h49m-49 4h32m-32 21h99m-99 8h46m12 0h41m-99 14h99m-99 15h93m-93 19h62" fill="none" stroke="#161412" stroke-opacity=".55" stroke-width=".75"/>
+    <path d="M57 73h58v4H57zM74 95h69v4H74zM57 110h49v4H57z" fill="#161412"/>
+    <path d="M58 146h11m-5-5v10" fill="none" stroke="#b52b1d" stroke-width=".7"/>
+  </g>
+
+  <g transform="translate(136 67) rotate(-13)" stroke-linejoin="round">
+    <use href="#key" fill="#faf8f4" stroke="#faf8f4" stroke-width="4.8"/>
+    <use href="#key" fill="#9a6b2f" fill-opacity=".24" stroke="#9a6b2f" stroke-width="1.65"/>
+    <path d="M-22 2v8l10 11h24l10-11V2h-10v4l-6 6H-6l-6-6V2ZM22 1h95v15h-10V7H96v8H85V5H22Z" fill="url(#hatch)"/>
+    <path d="M-18-8-10-17H10l8 9M26-1h86" fill="none" stroke="#9a6b2f" stroke-width=".8"/>
+    <circle cx="17.5" cy="4" r="1" fill="#9a6b2f"/>
+  </g>
+
+  <path d="M248 68v25l-12 12" fill="none" stroke="#b52b1d" stroke-width=".9" stroke-dasharray="2 3"/>
+  <g transform="translate(204 107)">
+    <path d="M3 4h65l7 7v36l-7 7H3l-7-7V11Z" fill="url(#hatch)" stroke="#9a6b2f" stroke-width=".7"/>
+    <path d="M0 0h65l7 7v36l-7 7H0l-7-7V7Z" fill="#faf8f4" stroke="#161412" stroke-width="1.25"/>
+    <rect x="6" y="14" width="54" height="22" rx="11" fill="#b52b1d" fill-opacity=".12" stroke="#b52b1d" stroke-width="1.15"/>
+    <circle cx="18" cy="25" r="3.2" fill="none" stroke="#b52b1d" stroke-width=".9"/>
+    <circle cx="49" cy="25" r="8.3" fill="#b52b1d"/>
+    <path d="M49 21v8" stroke="#faf8f4" stroke-width="1.25"/>
+    <path d="M0 8h4M-1 42h4m59-34h4m-4 34h4" stroke="#161412" stroke-width=".75"/>
+  </g>
+</svg>

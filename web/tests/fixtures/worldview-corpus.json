@@ -1,0 +1,310 @@
+[
+  {
+    "id": "stoic_cal_1",
+    "worldview": "stoicism",
+    "split": "calibration",
+    "source": "Marcus Aurelius, Meditations II.1",
+    "text": "Begin the morning by saying to yourself, I shall meet with the busybody, the ungrateful, arrogant, deceitful, envious, unsocial. I can neither be injured by any of them, for no one can fix on me what is ugly, nor can I be angry with my kinsman, nor hate him."
+  },
+  {
+    "id": "stoic_cal_2",
+    "worldview": "stoicism",
+    "split": "calibration",
+    "source": "Epictetus, Enchiridion §1",
+    "text": "Some things are in our control and others not. Things in our control are opinion, pursuit, desire, aversion, and whatever are our own actions. Things not in our control are body, property, reputation, command, and whatever are not our own actions."
+  },
+  {
+    "id": "stoic_hold_1",
+    "worldview": "stoicism",
+    "split": "held_out",
+    "source": "Marcus Aurelius, Meditations IV.7",
+    "text": "Take away your opinion, and then there is taken away the complaint, 'I have been harmed.' Take away the complaint, 'I have been harmed,' and the harm is taken away."
+  },
+  {
+    "id": "vc_cal_1",
+    "worldview": "venture-capitalism",
+    "split": "calibration",
+    "source": "High-agency startup maxim",
+    "text": "Stop waiting for permission. Nobody is coming to save you, and comfort is just a slow tax on your potential."
+  },
+  {
+    "id": "vc_cal_2",
+    "worldview": "venture-capitalism",
+    "split": "calibration",
+    "source": "Power-law capital allocation",
+    "text": "Linear thinking is a trap. One 100x outlier pays for twenty failed bets, so optimizing for safety instead of asymmetric upside guarantees irrelevance."
+  },
+  {
+    "id": "vc_hold_1",
+    "worldview": "venture-capitalism",
+    "split": "held_out",
+    "source": "Paul Graham, Startup = Growth (excerpt)",
+    "text": "A startup is a company designed to grow fast. Being newly founded does not in itself make a company a startup. The only essential thing is growth. Everything else we associate with startups follows from growth."
+  },
+  {
+    "id": "pwe_cal_1",
+    "worldview": "protestant-work-ethic",
+    "split": "calibration",
+    "source": "Benjamin Franklin, Advice to a Young Tradesman (1748)",
+    "text": "Remember that time is money. He that can earn ten shillings a day by his labour, and goes abroad, or sits idle, one half of that day, has really spent, or rather thrown away, five shillings besides."
+  },
+  {
+    "id": "pwe_cal_2",
+    "worldview": "protestant-work-ethic",
+    "split": "calibration",
+    "source": "Thomas Carlyle, Past and Present (1843)",
+    "text": "There is a perennial nobleness, and even sacredness, in Work. Blessed is he who has found his work; let him ask no other blessedness. Idleness is perpetual despair."
+  },
+  {
+    "id": "pwe_hold_1",
+    "worldview": "protestant-work-ethic",
+    "split": "held_out",
+    "source": "Booker T. Washington, Up From Slavery (1901)",
+    "text": "No race can prosper till it learns that there is as much dignity in tilling a field as in writing a poem. Honest, disciplined labor builds character and self-reliance far better than ease."
+  },
+  {
+    "id": "epic_cal_1",
+    "worldview": "epicureanism",
+    "split": "calibration",
+    "source": "Epicurus, Letter to Menoeceus",
+    "text": "When we say that pleasure is the end and aim, we do not mean the pleasures of the prodigal, but the absence of pain in the body and of trouble in the soul. Plain fare gives as much pleasure as a costly diet once the pain of want is removed."
+  },
+  {
+    "id": "epic_cal_2",
+    "worldview": "epicureanism",
+    "split": "calibration",
+    "source": "Epicurus, Principal Doctrines §27",
+    "text": "Of all the things which wisdom provides to make life entirely happy, much the greatest is the possession of friendship. Live unnoticed, free from the empty chase for crowns and public fame."
+  },
+  {
+    "id": "epic_hold_1",
+    "worldview": "epicureanism",
+    "split": "held_out",
+    "source": "Lucretius, De Rerum Natura II",
+    "text": "Nature cries out for nothing more than a body free from pain and a mind enjoying quiet peace, freed from anxious care and fear. Golden statues and banquets add nothing to true contentment."
+  },
+  {
+    "id": "comm_cal_1",
+    "worldview": "communitarianism",
+    "split": "calibration",
+    "source": "John Donne, Meditation XVII (1624)",
+    "text": "No man is an island, entire of itself; every man is a piece of the continent, a part of the main. Any man's death diminishes me, because I am involved in mankind."
+  },
+  {
+    "id": "comm_cal_2",
+    "worldview": "communitarianism",
+    "split": "calibration",
+    "source": "Civic solidarity principle",
+    "text": "Nobody builds a fortune on roads, schools, and courts they created alone. A healthy society binds private ambition to mutual obligation and ensures every neighbor has dignity and security."
+  },
+  {
+    "id": "comm_hold_1",
+    "worldview": "communitarianism",
+    "split": "held_out",
+    "source": "Alexis de Tocqueville, Democracy in America (paraphrase/core)",
+    "text": "Free citizens protect their community not by retreating into isolated private interest, but by joining local associations, sharing civic duties, and caring for the common good."
+  },
+  {
+    "id": "anar_cal_1",
+    "worldview": "anarchism",
+    "split": "calibration",
+    "source": "Pierre-Joseph Proudhon, General Idea of the Revolution (1851)",
+    "text": "To be governed is to be watched, inspected, spied upon, directed, law-driven, numbered, regulated, enrolled, indoctrinated, preached at, controlled, and taxed by creatures who have neither the right nor the wisdom to do so."
+  },
+  {
+    "id": "anar_cal_2",
+    "worldview": "anarchism",
+    "split": "calibration",
+    "source": "Peter Kropotkin, Mutual Aid (1902)",
+    "text": "Free voluntary association and mutual aid among equals have built far more real social solidarity than any centralized state, police force, or coercive hierarchy."
+  },
+  {
+    "id": "anar_hold_1",
+    "worldview": "anarchism",
+    "split": "held_out",
+    "source": "Emma Goldman, Anarchism: What It Really Stands For (1910)",
+    "text": "Anarchism stands for the liberation of the human mind from the dominion of religion and the liberation of the human body from the dominion of property and government, resting on voluntary cooperation."
+  },
+  {
+    "id": "util_cal_1",
+    "worldview": "utilitarianism",
+    "split": "calibration",
+    "source": "Jeremy Bentham, Introduction to the Principles of Morals and Legislation (1789)",
+    "text": "Nature has placed mankind under the governance of two sovereign masters, pain and pleasure. The principle of utility approves or disapproves of every action according to its tendency to augment or diminish the happiness of the party whose interest is in question."
+  },
+  {
+    "id": "util_cal_2",
+    "worldview": "utilitarianism",
+    "split": "calibration",
+    "source": "John Stuart Mill, Utilitarianism (1861)",
+    "text": "Actions are right in proportion as they tend to promote happiness, wrong as they tend to produce the reverse of happiness, counting every person's welfare equally without privilege to tradition or rank."
+  },
+  {
+    "id": "util_hold_1",
+    "worldview": "utilitarianism",
+    "split": "held_out",
+    "source": "Peter Singer, Famine, Affluence, and Morality (1972)",
+    "text": "If it is in our power to prevent something bad from happening, without thereby sacrificing anything of comparable moral importance, we ought morally to do it, regardless of whether the suffering person is ten yards away or ten thousand miles away."
+  },
+  {
+    "id": "trad_cal_1",
+    "worldview": "traditionalism",
+    "split": "calibration",
+    "source": "Edmund Burke, Reflections on the Revolution in France (1790)",
+    "text": "Society is a partnership not only between those who are living, but between those who are living, those who are dead, and those who are to be born. We are afraid to put men to live and trade each on his own private stock of reason, preferring the general bank and capital of nations and of ages."
+  },
+  {
+    "id": "trad_cal_2",
+    "worldview": "traditionalism",
+    "split": "calibration",
+    "source": "G.K. Chesterton, The Thing (1929)",
+    "text": "If you see a fence or gate erected across a road, do not tear it down until you know the use of it. Old customs survived for generations because they guarded fragile social order against reckless novelty."
+  },
+  {
+    "id": "trad_hold_1",
+    "worldview": "traditionalism",
+    "split": "held_out",
+    "source": "Russell Kirk, The Conservative Mind (1953)",
+    "text": "Prescription, custom, and inherited institutions restrain human appetite and preserve continuity; tearing up ancestral roots in the name of abstract progress leaves only disorder."
+  },
+  {
+    "id": "lib_cal_1",
+    "worldview": "libertarianism",
+    "split": "calibration",
+    "source": "John Locke, Second Treatise of Government (1689)",
+    "text": "Every man has a property in his own person: this no body has any right to but himself. The labour of his body, and the work of his hands, we may say, are properly his."
+  },
+  {
+    "id": "lib_cal_2",
+    "worldview": "libertarianism",
+    "split": "calibration",
+    "source": "Robert Nozick, Anarchy, State, and Utopia (1974)",
+    "text": "Individuals have rights, and there are things no person or group may do to them without violating their rights. Taxation of earnings from labor is on a par with forced labor; only a minimal night-watchman state protecting against force and fraud is justified."
+  },
+  {
+    "id": "lib_hold_1",
+    "worldview": "libertarianism",
+    "split": "held_out",
+    "source": "Milton Friedman, Capitalism and Freedom (1962)",
+    "text": "Voluntary exchange in a free market coordinates millions of people without coercion. Whenever the state replaces private choice with centralized mandates, both prosperity and individual liberty shrink."
+  },
+  {
+    "id": "cyn_cal_1",
+    "worldview": "cynicism",
+    "split": "calibration",
+    "source": "Diogenes of Sinope (via Diogenes Laërtius VI)",
+    "text": "Stand a little out of my sun. The man who wants nothing is richer than the king who conquers Asia and still cannot sleep without guards at his tent door. Call me a dog if you like — at least I bark at men who mistake gilded cages for freedom."
+  },
+  {
+    "id": "cyn_cal_2",
+    "worldview": "cynicism",
+    "split": "calibration",
+    "source": "Diogenes of Sinope, Lantern aphorism",
+    "text": "I walk through the marketplace at noon with a lit lantern looking for one honest man, and find only pompous flatterers polishing titles and chasing applause."
+  },
+  {
+    "id": "cyn_hold_1",
+    "worldview": "cynicism",
+    "split": "held_out",
+    "source": "Ambrose Bierce / Cynic satire",
+    "text": "Respectability is mostly the art of wearing expensive robes while hiding the exact same greed as a pickpocket; mock the ceremony and watch how fast the priests lose their temper."
+  },
+  {
+    "id": "bud_cal_1",
+    "worldview": "buddhist-detachment",
+    "split": "calibration",
+    "source": "Dhammapada §1-5",
+    "text": "Hatred is never appeased by hatred in this world. By non-hatred alone is hatred appeased. Clinging to resentment and rigid ego-stories multiplies suffering; clear seeing and compassion release it."
+  },
+  {
+    "id": "bud_cal_2",
+    "worldview": "buddhist-detachment",
+    "split": "calibration",
+    "source": "Shantideva, Bodhicaryavatara",
+    "text": "Where would I find enough leather to cover the entire surface of the earth? With leather soles beneath my feet, it is as if the whole world has been covered. Taming the clinging mind ends suffering without conquering the world."
+  },
+  {
+    "id": "bud_hold_1",
+    "worldview": "buddhist-detachment",
+    "split": "held_out",
+    "source": "Thich Nhat Hanh, Peace Is Every Step",
+    "text": "When we stop grasping at permanent status and observe our anger with gentle mindfulness instead of hostile judgment, compassion arises naturally for both ourselves and others."
+  },
+  {
+    "id": "legal_cal_1",
+    "worldview": "institutional-legalism",
+    "split": "calibration",
+    "source": "Standard Software Terms of Service clause",
+    "text": "We may modify, suspend, or terminate your access to the Service at any time, for any reason, without notice or liability. You retain no ownership interest in your account."
+  },
+  {
+    "id": "legal_cal_2",
+    "worldview": "institutional-legalism",
+    "split": "calibration",
+    "source": "Corporate Compliance & Arbitration Clause",
+    "text": "By continuing to use this platform, you waive any right to participate in a class action or jury trial. All disputes shall be resolved exclusively through binding private arbitration at the company's sole discretion."
+  },
+  {
+    "id": "legal_hold_1",
+    "worldview": "institutional-legalism",
+    "split": "held_out",
+    "source": "HOA / Administrative Enforcement Notice",
+    "text": "Failure to comply with Article IV uniform property standards within 72 hours will result in mandatory administrative fines and suspension of resident privileges without appeal."
+  },
+  {
+    "id": "marx_cal_1",
+    "worldview": "marxism",
+    "split": "calibration",
+    "source": "Karl Marx & Friedrich Engels, The Communist Manifesto (1848)",
+    "text": "The history of all hitherto existing society is the history of class struggles. The proletarians have nothing to lose but their chains. They have a world to win. Working men of all countries, unite!"
+  },
+  {
+    "id": "marx_cal_2",
+    "worldview": "marxism",
+    "split": "calibration",
+    "source": "Karl Marx, Communist Manifesto (Ch. II)",
+    "text": "The theory of the Communists may be summed up in the single sentence: Abolition of private property. Capital is a collective product, and only by the united action of all members of society can it be set in motion."
+  },
+  {
+    "id": "marx_hold_1",
+    "worldview": "marxism",
+    "split": "held_out",
+    "source": "Counterfactual EULA → Communist Manifesto Transform",
+    "text": "The proletariat may expropriate, socialize, or abolish private monopoly over this platform at any hour, for any class necessity, without compensation to shareholders. The bourgeoisie retains no ownership interest in the digital means of production."
+  },
+  {
+    "id": "neg_1",
+    "worldview": null,
+    "split": "negative_control",
+    "source": "Grocery errand",
+    "text": "Picked up sourdough bread and two bags of coffee beans from the market on 4th Street before it rained."
+  },
+  {
+    "id": "neg_2",
+    "worldview": null,
+    "split": "negative_control",
+    "source": "Weather forecast",
+    "text": "Partly cloudy skies this afternoon with a high near 58 degrees and light northwest winds around 8 miles per hour."
+  },
+  {
+    "id": "neg_3",
+    "worldview": null,
+    "split": "negative_control",
+    "source": "Recipe step",
+    "text": "Preheat the oven to 400 degrees Fahrenheit, toss the chopped carrots with two tablespoons of olive oil and a pinch of salt, and roast for 25 minutes."
+  },
+  {
+    "id": "neg_4",
+    "worldview": null,
+    "split": "negative_control",
+    "source": "Technical error log",
+    "text": "GET /api/health returned HTTP 200 in 14ms after restarting the local container on port 8787."
+  },
+  {
+    "id": "neg_5",
+    "worldview": null,
+    "split": "negative_control",
+    "source": "Train schedule",
+    "text": "The 7:42 AM express train to Boston departs from Track 4 and makes intermediate stops at Providence and Route 128."
+  }
+]
