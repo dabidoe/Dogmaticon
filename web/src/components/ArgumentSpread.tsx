@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, Globe, Lock } from 'lucide-react';
+import { ArrowRight, Check, Copy, Globe, Lock } from 'lucide-react';
 import { scoreWorldviewMix } from '../../shared/beliefIr.js';
 import { formatStructuredAnalysisCard } from '../../shared/voice.js';
 import type { BeliefIr, TransformResult, WorldviewMix, VerifiedSpan, XrayAnalysis } from '../lib/types';
+import { formatFitBand, getPlainOperator } from '../lib/plainTerms';
 import { AnalysisTerm } from './AnalysisTerm';
 import { ArgumentStructure, sourceExcerpt } from './ArgumentStructure';
 import { OPERATOR_MAP, verifyQuoteSpan } from '../../shared/schema.js';
@@ -130,7 +131,7 @@ export function ArgumentSpread({
   onOpenMethod,
 }: ArgumentSpreadProps) {
   const [activeSpanId, setActiveSpanId] = useState<string | null>(spanPairs[0]?.id || null);
-  const [showWhy, setShowWhy] = useState(false);
+  const [activeTab, setActiveTab] = useState<'breakdown' | 'trace'>('breakdown');
   const [showJson, setShowJson] = useState(false);
   const [excludedKeys, setExcludedKeys] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
@@ -393,18 +394,23 @@ export function ArgumentSpread({
                 Rewrite · {transform.targetLens}
               </span>
               {transform.keptOperators.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1">
-                  {transform.keptOperators.map((op) => (
-                    <button
-                      key={op}
-                      type="button"
-                      onClick={() => onOpenMethod?.(`op-${op}`)}
-                      className="rounded-none bg-[#e4e4e7] px-1.5 py-0.5 font-mono text-[10px] text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-white"
-                      title={`Inspect ${op} in Method`}
-                    >
-                      {op}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {transform.keptOperators.map((op) => {
+                    const plain = getPlainOperator(op, OPERATOR_MAP[op]?.label, OPERATOR_MAP[op]?.shortDesc);
+                    return (
+                      <span
+                        key={op}
+                        className="rounded-sm border border-[#e4e4e7] bg-[#fafafa] px-2 py-0.5 text-[11px] text-[#3f3f46]"
+                      >
+                        <AnalysisTerm
+                          definition={plain.explainer}
+                          subnote={`Kept move · ${plain.formalLabel} (${op})`}
+                        >
+                          {plain.label}
+                        </AnalysisTerm>
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -421,17 +427,38 @@ export function ArgumentSpread({
             <div aria-live="polite" className="min-w-0">
               {activePair ? (
                 <div className="text-sm leading-relaxed">
-                  <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <AnalysisTerm definition={OPERATOR_MAP[activePair.operator]?.shortDesc || activePair.operator}>
-                      <span className="bg-[#0a0a0a] px-1.5 py-0.5 font-mono text-[10px] text-[#f4f4f5]">{activePair.operator}</span>
-                    </AnalysisTerm>
-                    {onOpenMethod && (
-                      <button type="button" aria-label={`Read ${activePair.operator} in Method`} onClick={() => onOpenMethod(`op-${activePair.operator}`)} className="text-xs text-[#0044cc]">↗</button>
-                    )}
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
-                      Verbatim phrase → Rewrite counterpart
-                    </span>
-                  </div>
+                  {(() => {
+                    const plain = getPlainOperator(
+                      activePair.operator,
+                      OPERATOR_MAP[activePair.operator]?.label,
+                      OPERATOR_MAP[activePair.operator]?.shortDesc,
+                    );
+                    return (
+                      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                        <span className="rounded-sm bg-[#f4f4f5] px-2 py-0.5 text-xs font-medium text-[#0a0a0a]">
+                          <AnalysisTerm
+                            definition={plain.explainer}
+                            subnote={`Formal name: ${plain.formalLabel} (${activePair.operator})`}
+                          >
+                            {plain.label}
+                          </AnalysisTerm>
+                        </span>
+                        {onOpenMethod && (
+                          <button
+                            type="button"
+                            aria-label={`Read ${plain.formalLabel} in Method`}
+                            onClick={() => onOpenMethod(`op-${activePair.operator}`)}
+                            className="text-xs text-[#71717a] hover:text-[#0044cc]"
+                          >
+                            ↗
+                          </button>
+                        )}
+                        <span className="text-[11px] text-[#71717a]">
+                          Original phrase → Rewrite counterpart
+                        </span>
+                      </div>
+                    );
+                  })()}
                   <p className="text-[#0a0a0a]">{activePair.note}</p>
                 </div>
               ) : (
@@ -455,143 +482,365 @@ export function ArgumentSpread({
         </section>
       )}
 
-      <ArgumentStructure ir={ir} analysis={analysis} excerpt={renderExcerpt} onOpenMethod={onOpenMethod} />
-      {argumentActions && <div className="space-y-6 py-6">{argumentActions}</div>}
-      {!displaySeam && ir?.verdict && (
-        <details className="border-b border-[#e4e4e7] py-4 text-sm text-[#3f3f46]">
-          <summary className="cursor-pointer text-xs font-medium">Where the seam shows</summary>
-          <p className="mt-2 border-l-2 border-[#0044cc] pl-3 font-reading text-base italic">{ir.verdict}</p>
-        </details>
-      )}
-
-      {/* Collapsible "Why this match?" Evidence & Uncertainty Panel */}
-      {ir && (
-        <section className="py-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Clean 2-tab separation: readable Breakdown vs. under-the-hood Traditions & Trace */}
+      {ir ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e4e7]">
+          <div className="flex items-center gap-6" role="tablist" aria-label="Analysis views">
             <button
               type="button"
-              onClick={() => setShowWhy((v) => !v)}
-              aria-expanded={showWhy}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0a0a0a] hover:text-[#0044cc]"
+              role="tab"
+              aria-selected={activeTab === 'breakdown'}
+              onClick={() => setActiveTab('breakdown')}
+              className={`border-b-2 py-3 text-sm font-medium transition ${
+                activeTab === 'breakdown'
+                  ? 'border-[#0a0a0a] text-[#0a0a0a]'
+                  : 'border-transparent text-[#71717a] hover:text-[#0a0a0a]'
+              }`}
             >
-              {showWhy ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-              Worldview affinities
+              Breakdown
             </button>
-
             <button
               type="button"
-              onClick={() => onOpenMethod?.('scoring')}
-              className="font-mono text-[11px] text-[#71717a] underline decoration-[#e4e4e7] underline-offset-2 hover:text-[#0a0a0a]"
+              role="tab"
+              aria-selected={activeTab === 'trace'}
+              onClick={() => setActiveTab('trace')}
+              className={`border-b-2 py-3 text-sm font-medium transition ${
+                activeTab === 'trace'
+                  ? 'border-[#0a0a0a] text-[#0a0a0a]'
+                  : 'border-transparent text-[#71717a] hover:text-[#0a0a0a]'
+              }`}
             >
-              Read scoring method →
+              Dogmas &amp; Trace
             </button>
           </div>
 
-          {showWhy && (
-            <div className="mt-4 grid gap-6 border-t border-[#e4e4e7] pt-4 md:grid-cols-12">
-              {/* Left: Worldview Alignment Bars (honest about relative share vs raw fit) */}
-              <div className="md:col-span-6">
-                <div className="mb-2 flex items-center justify-between text-xs text-[#71717a]">
-                  <span className="font-medium text-[#3f3f46]">Suggested worldview fits</span>
-                  <span className="tabular-nums">
-                    {liveMix?.signalEngine ? `Signals: ${liveMix.signalEngine}` : '85% values · 15% moves'}
-                  </span>
+          {onOpenMethod && (
+            <button
+              type="button"
+              onClick={() => onOpenMethod('scoring')}
+              className="text-xs text-[#71717a] transition hover:text-[#0a0a0a]"
+            >
+              How this is measured →
+            </button>
+          )}
+        </div>
+      ) : null}
+
+      {activeTab === 'breakdown' && (
+        <>
+          <ArgumentStructure ir={ir} analysis={analysis} excerpt={renderExcerpt} onOpenMethod={onOpenMethod} />
+          {!displaySeam && ir?.verdict && (
+            <aside className="border-t border-[#f4f4f5] py-5">
+              <div className="text-xs font-semibold uppercase tracking-[0.06em] text-[#71717a]">
+                Takeaway
+              </div>
+              <p className="mt-1.5 border-l-2 border-[#0044cc] pl-3.5 font-reading text-base italic leading-relaxed text-[#27272a]">
+                {ir.verdict}
+              </p>
+            </aside>
+          )}
+          {argumentActions && <div className="space-y-6 border-t border-[#e4e4e7] py-6">{argumentActions}</div>}
+        </>
+      )}
+
+      {activeTab === 'trace' && ir && (
+        <section className="space-y-7 py-6" aria-label="Traditions and trace">
+          {liveMix?.composition && (
+            <div className="rounded-sm border border-[#e4e4e7] bg-[#fafafa] px-4 py-3.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717a]">
+                <AnalysisTerm
+                  definition="A plain-language summary placing this passage against our 20 base traditions, plus any extra or diverging core traits."
+                >
+                  Compositional read
+                </AnalysisTerm>
+              </div>
+              <p className="mt-1 text-base font-medium leading-snug text-[#0a0a0a]">
+                {liveMix.composition.summary}
+              </p>
+              {(liveMix.composition.extraTraits.length > 0 || liveMix.composition.divergentTraits.length > 0) && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                  {liveMix.composition.extraTraits.map((t) => (
+                    <span
+                      key={t.key}
+                      className={`rounded-sm border px-2 py-0.5 text-[11px] font-medium ${
+                        t.polarity === 'promote'
+                          ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
+                          : 'border-rose-200 bg-rose-50/70 text-rose-950'
+                      }`}
+                    >
+                      + {t.label} {t.polarity === 'promote' ? '↑' : '↓'}
+                    </span>
+                  ))}
+                  {liveMix.composition.divergentTraits.map((d) => (
+                    <span
+                      key={d.key}
+                      className="rounded-sm border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-medium text-rose-900"
+                    >
+                      diverges on {d.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="grid gap-8 md:grid-cols-12">
+            {/* Left: Closest Echoes (emerald) */}
+            <div className="md:col-span-7 space-y-6">
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-emerald-800">
+                    <AnalysisTerm
+                      definition="Belief systems or philosophies whose value hierarchy lines up with this passage — plus the exact shared values and moves."
+                    >
+                      Closest dogmas
+                    </AnalysisTerm>
+                  </h2>
+                  {liveMix?.signalEngine && (
+                    <span className="font-mono text-[11px] text-[#71717a] tabular-nums">
+                      {liveMix.signalEngine}
+                    </span>
+                  )}
                 </div>
 
                 {liveMix && liveMix.matches.length > 0 ? (
                   <div className="space-y-3">
-                    {liveMix.isWeakMatch && liveMix.diagnosticNote && (
-                      <div className="border-l-2 border-[#0a0a0a] bg-[#f4f4f5] px-2.5 py-1.5 font-mono text-[11px] text-[#3f3f46]">
-                        {liveMix.diagnosticNote}
-                      </div>
+                    {liveMix.isWeakMatch && (
+                      <p className="border-l-2 border-[#d4d4d8] bg-[#fafafa] px-3 py-2 text-xs leading-relaxed text-[#52525b]">
+                        No strong match in our reference library — showing the closest loose echoes below.
+                      </p>
                     )}
-                    {liveMix.matches.map((m) => (
-                      <div key={m.id}>
-                        <div className="mb-1 flex items-baseline justify-between text-xs">
-                          <button
-                            type="button"
-                            onClick={() => onOpenMethod?.(`wv-${m.id}`)}
-                            className="font-medium text-[#0a0a0a] underline decoration-[#e4e4e7] underline-offset-2 hover:decoration-[#0a0a0a]"
-                          >
-                            {m.name}
-                          </button>
-                          <span className="font-mono text-[11px] text-[#71717a]">
-                            <strong className="text-[#0a0a0a]">{m.percent}%</strong> share · raw {m.rawScore.toFixed(2)}
-                          </span>
+                    {liveMix.matches.map((m) => {
+                      const band = formatFitBand(m.rawScore);
+                      const pips = Math.max(1, Math.min(5, Math.round(m.rawScore * 5.5)));
+                      return (
+                        <div
+                          key={m.id}
+                          className="rounded-sm border border-[#e4e4e7] bg-white p-3.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onOpenMethod?.(`wv-${m.id}`)}
+                              className="text-sm font-semibold text-[#0a0a0a] underline decoration-[#d4d4d8] underline-offset-2 hover:decoration-[#0a0a0a]"
+                            >
+                              {m.name}
+                            </button>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-xs font-medium ${
+                                  m.rawScore >= 0.48
+                                    ? 'text-emerald-800'
+                                    : m.rawScore >= 0.28
+                                      ? 'text-[#3f3f46]'
+                                      : 'text-[#71717a]'
+                                }`}
+                              >
+                                {band.label}
+                              </span>
+                              <span
+                                className="inline-flex items-center gap-0.5"
+                                title={`Direct fit ${m.rawScore.toFixed(2)} of 1.00`}
+                              >
+                                {[1, 2, 3, 4, 5].map((dot) => (
+                                  <span
+                                    key={dot}
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                      dot <= pips ? 'bg-emerald-600' : 'bg-[#e4e4e7]'
+                                    }`}
+                                  />
+                                ))}
+                              </span>
+                            </div>
+                          </div>
+
+                          {(m.matchedValues?.length > 0 || m.matchedOperators?.length > 0) && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                              <span className="text-[#71717a]">Shares:</span>
+                              {m.matchedValues.map((mv) => (
+                                <span
+                                  key={mv.key}
+                                  className={`rounded-sm px-1.5 py-0.5 text-[11px] font-medium ${
+                                    mv.polarity === 'promote'
+                                      ? 'bg-emerald-50 text-emerald-900'
+                                      : 'bg-rose-50 text-rose-900'
+                                  }`}
+                                >
+                                  {mv.polarity === 'promote' ? '↑' : '↓'} {mv.label}
+                                </span>
+                              ))}
+                              {m.matchedOperators.map((op) => {
+                                const plain = getPlainOperator(op, OPERATOR_MAP[op]?.label, OPERATOR_MAP[op]?.shortDesc);
+                                return (
+                                  <span
+                                    key={op}
+                                    className="rounded-sm bg-[#f4f4f5] px-1.5 py-0.5 text-[11px] text-[#3f3f46]"
+                                  >
+                                    {plain.label}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {m.clashingValues && m.clashingValues.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-rose-800">
+                              <span className="text-[#71717a]">Pulls apart on:</span>
+                              {m.clashingValues.map((cv) => (
+                                <span key={cv.key} className="font-medium">
+                                  {cv.label}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden bg-[#e4e4e7]">
-                          <div
-                            className="h-full bg-[#0a0a0a] transition-all"
-                            style={{ width: `${Math.min(100, Math.round(m.rawScore * 100))}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                    <p className="text-[11px] text-[#71717a]">
-                      Bar width shows <AnalysisTerm definition="Cosine similarity of the value signals, adjusted by cognitive operator overlap."><strong>absolute fit</strong></AnalysisTerm> (0–1 cosine + move overlap); percentages are relative shares of the top matches above the 0.18 floor.
-                    </p>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#71717a]">
-                    {liveMix?.note || 'No worldview cleared the 0.18 alignment floor.'}
+                  <p className="text-sm text-[#71717a]">
+                    No tradition in our library cleared the match floor for this passage.
                   </p>
                 )}
               </div>
 
-              {/* Right: Interactive Value Signals (toggle any disputed signal to recompute locally!) */}
-              <div className="md:col-span-6">
-                <div className="mb-2 flex items-center justify-between text-xs text-[#71717a]">
-                  <span className="font-medium text-[#3f3f46]">Value signals (click to exclude)</span>
-                  {excludedKeys.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setExcludedKeys([])}
-                      className="underline hover:text-[#0a0a0a]"
+              {/* Sharpest Foil (Most Opposed Tradition) */}
+              {liveMix?.opposites && liveMix.opposites.length > 0 && (
+                <div>
+                  <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.06em] text-rose-800">
+                    <AnalysisTerm
+                      definition="The tradition whose value hierarchy most directly inverts this passage — often the sharpest premise to test in a swap."
                     >
-                      Reset ({excludedKeys.length} excluded)
-                    </button>
-                  )}
+                      Sharpest foil (most opposed)
+                    </AnalysisTerm>
+                  </h2>
+                  <div className="space-y-2.5">
+                    {liveMix.opposites.map((opp) => (
+                      <div
+                        key={opp.id}
+                        className="rounded-sm border border-rose-200/80 bg-rose-50/35 p-3.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onOpenMethod?.(`wv-${opp.id}`)}
+                            className="text-sm font-semibold text-rose-950 underline decoration-rose-300 underline-offset-2 hover:decoration-rose-900"
+                          >
+                            {opp.name}
+                          </button>
+                          {onTryAnotherPremise && (
+                            <button
+                              type="button"
+                              onClick={onTryAnotherPremise}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#0044cc] hover:underline"
+                            >
+                              Swap a premise
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-[#52525b]">
+                          {opp.tagline}
+                        </p>
+                        {opp.clashingValues.length > 0 && (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className="text-[#71717a]">Clashes on:</span>
+                            {opp.clashingValues.map((cv) => (
+                              <span
+                                key={cv.key}
+                                className="rounded-sm border border-rose-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-rose-900"
+                              >
+                                {cv.label} ({cv.traditionPolarity === 'promote' ? 'foil prizes' : 'foil pushes down'})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+              )}
+            </div>
+
+            {/* Right: Interactive Value Signals (color-coded emerald/rose toggles) */}
+            <div className="md:col-span-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#71717a]">
+                  <AnalysisTerm
+                    definition="Click any value below to cross it out and see how the echoes and sharpest foil shift without it."
+                  >
+                    Test value sensitivity
+                  </AnalysisTerm>
+                </h2>
+                {excludedKeys.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setExcludedKeys([])}
+                    className="text-xs text-[#0044cc] hover:underline"
+                  >
+                    Reset ({excludedKeys.length} excluded)
+                  </button>
+                )}
+              </div>
+              {ir.values.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
                   {ir.values.map((v) => {
                     const excluded = excludedKeys.includes(v.key);
+                    const isPromote = v.polarity === 'promote';
                     return (
                       <button
                         key={v.key}
                         type="button"
                         onClick={() => toggleExcluded(v.key)}
-                        className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs transition ${
+                        className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium transition ${
                           excluded
                             ? 'border-[#e4e4e7] bg-transparent text-[#a1a1aa] line-through'
-                            : v.polarity === 'promote'
-                              ? 'border-[#d4d4d8] bg-[#f4f4f5] text-[#0a0a0a] hover:border-[#0a0a0a]'
-                              : 'border-[#e4e4e7] bg-white text-[#52525b] hover:border-[#0a0a0a] hover:text-[#0a0a0a]'
+                            : isPromote
+                              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 hover:border-emerald-500'
+                              : 'border-rose-200 bg-rose-50/70 text-rose-950 hover:border-rose-500'
                         }`}
                         aria-pressed={!excluded}
-                        title="Click to toggle this signal and recompute fit locally"
+                        title="Click to exclude this value and recompute echoes locally"
                       >
-                        <span>{v.polarity === 'promote' ? '↑' : '↓'}</span>
+                        <span className={excluded ? '' : isPromote ? 'text-emerald-700' : 'text-rose-700'}>
+                          {isPromote ? '↑' : '↓'}
+                        </span>
                         <span>{v.label}</span>
                         <span className="font-mono text-[10px] opacity-70">{v.weight.toFixed(2)}</span>
                       </button>
                     );
                   })}
                 </div>
+              ) : (
+                <p className="text-sm text-[#71717a]">No value signals recorded.</p>
+              )}
 
-              </div>
+              {ir.verification && ir.verification.totalSpans > 0 && (
+                <p className="mt-5 text-xs text-[#71717a]">
+                  Quote check:{' '}
+                  <span className="font-mono text-[#18181b]">
+                    {ir.verification.verifiedSpans}/{ir.verification.totalSpans}
+                  </span>{' '}
+                  excerpts verified character-for-character against the source.
+                </p>
+              )}
             </div>
-          )}
+          </div>
+
+          <details
+            className="border-t border-[#e4e4e7] pt-4 text-xs text-[#3f3f46]"
+            onToggle={(event) => setShowJson(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer font-mono text-[#52525b] hover:text-[#0a0a0a]">
+              Raw structured output (JSON)
+            </summary>
+            {showJson && (
+              <pre className="mt-3 max-h-72 overflow-auto rounded-sm bg-[#0a0a0a] p-3.5 font-mono text-[11px] text-[#e4e4e7]">
+                {JSON.stringify({ ir, worldviewMix: liveMix }, null, 2)}
+              </pre>
+            )}
+          </details>
         </section>
-      )}
-      {ir && (
-        <details className="border-t border-[#e4e4e7] py-4 text-xs text-[#3f3f46]" onToggle={(event) => setShowJson(event.currentTarget.open)}>
-          <summary className="cursor-pointer font-mono">Inspect Belief IR JSON</summary>
-          {showJson && (
-            <pre className="mt-2 max-h-64 overflow-auto bg-[#0a0a0a] p-3 font-mono text-[11px] text-[#e4e4e7]">
-              {JSON.stringify({ ir, worldviewMix: liveMix }, null, 2)}
-            </pre>
-          )}
-        </details>
       )}
     </article>
   );

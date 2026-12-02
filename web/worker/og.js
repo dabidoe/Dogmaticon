@@ -25,8 +25,8 @@ export function buildOgMetadata(record, { baseUrl = 'https://dogmaticon.app' } =
   if (!record || record.visibility !== 'public') {
     return {
       isPublic: false,
-      title: 'Dogmaticon — What if belief systems were programmable?',
-      description: 'Compile any post into a structured Belief IR, see its deterministic worldview breakdown, and transform its axioms without losing its logic.',
+      title: 'Dogmaticon — See the assumptions inside any argument.',
+      description: 'Separate what’s stated from what’s smuggled in—then swap one premise to see what survives.',
       url: cleanBase,
       image: defaultImage,
       robots: 'noindex, nofollow',

@@ -77,14 +77,22 @@
 
 .analysis-definition {
   display: none;
-  border-left: 2px solid #0044cc;
-  margin-top: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  background: #f4f4f5;
-  color: #27272a;
-  font: 0.75rem/1.5 system-ui, sans-serif;
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: min(17rem, 78vw);
+  border: 1px solid #d4d4d8;
+  border-radius: 3px;
+  padding: 0.5rem 0.65rem;
+  background: #ffffff;
+  box-shadow: 0 6px 20px -6px rgba(10, 10, 10, 0.14);
+  font-family: 'IBM Plex Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
+  white-space: normal;
 }
 
 .analysis-definition[data-open="true"] {
@@ -94,13 +102,5 @@
 @media (hover: hover) {
   .analysis-term:hover .analysis-definition[data-open="false"] {
     display: block;
-    position: absolute;
-    top: 100%;
-    inset-inline-start: 0;
-    z-index: 10;
-    width: max-content;
-    max-width: min(15rem, 75vw);
-    border: 1px solid #0044cc;
-    background: white;
   }
 }

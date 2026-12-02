@@ -198,11 +198,13 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
   const irNorm = Math.sqrt(irNormSq) || 1;
 
   const scored = [];
+  const opposed = [];
   for (const wv of worldviews) {
     const wvVals = wv.values || {};
     let dot = 0;
     let wvNormSq = 0;
     const matchedValues = [];
+    const clashingValues = [];
 
     for (const [k, wvWeight] of Object.entries(wvVals)) {
       wvNormSq += wvWeight * wvWeight;
@@ -215,6 +217,14 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
             label: CANONICAL_VALUE_MAP[k]?.label || k,
             polarity: irVec[k] >= 0 ? 'promote' : 'subordinate',
             contribution: Number(contrib.toFixed(3)),
+          });
+        } else if (contrib < 0) {
+          clashingValues.push({
+            key: k,
+            label: CANONICAL_VALUE_MAP[k]?.label || k,
+            passagePolarity: irVec[k] >= 0 ? 'promote' : 'subordinate',
+            traditionPolarity: wvWeight >= 0 ? 'promote' : 'subordinate',
+            conflict: Number(Math.abs(contrib).toFixed(3)),
           });
         }
       }
@@ -233,6 +243,8 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
       ? valueCosine * SCORING_CONFIG.valueWeight + Math.min(1, opScore) * SCORING_CONFIG.operatorWeight
       : 0;
 
+    clashingValues.sort((a, b) => b.conflict - a.conflict);
+
     // Abstention floor: reject weak noise so low-fit passages don't inflate to 100%
     if (rawScore >= SCORING_CONFIG.abstentionFloor) {
       matchedValues.sort((a, b) => b.contribution - a.contribution);
@@ -244,18 +256,32 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
         tagline: wv.tagline,
         rawScore: Number(rawScore.toFixed(4)),
         matchedValues: matchedValues.slice(0, 4),
+        clashingValues: clashingValues.slice(0, 3),
         matchedOperators,
+      });
+    } else if (valueCosine <= -SCORING_CONFIG.abstentionFloor && clashingValues.length > 0) {
+      opposed.push({
+        id: wv.id,
+        name: wv.name,
+        shortName: wv.shortName,
+        color: wv.color,
+        tagline: wv.tagline,
+        oppositionScore: Number(Math.abs(valueCosine).toFixed(4)),
+        clashingValues: clashingValues.slice(0, 4),
       });
     }
   }
 
   scored.sort((a, b) => b.rawScore - a.rawScore);
+  opposed.sort((a, b) => b.oppositionScore - a.oppositionScore);
+  const topOpposites = opposed.slice(0, 2);
   const top = scored.slice(0, 3);
   if (!top.length) {
     return {
       method: 'deterministic_value_operator_cosine_v1',
       fitStrength: 'none',
       matches: [],
+      opposites: topOpposites,
       note: 'No strong positive alignment with current worldview models.',
     };
   }
@@ -288,12 +314,65 @@ export function scoreWorldviewMix(ir, worldviews = WORLDVIEWS) {
     matches[0].percent += (100 - sum);
   }
 
+  // Build a deterministic compositional summary ("Reads like X, with Y core traits")
+  const primaryMatch = matches[0];
+  const primaryModel = worldviews.find((w) => w.id === primaryMatch.id);
+  const primaryVals = primaryModel?.values || {};
+  const secondaryMatch =
+    matches[1] &&
+    matches[1].rawScore >= SCORING_CONFIG.moderateFitThreshold &&
+    primaryMatch.rawScore - matches[1].rawScore <= 0.14
+      ? matches[1]
+      : null;
+
+  const extraTraits = irValues
+    .filter((v) => v.weight >= 0.55 && !(v.key in primaryVals))
+    .slice(0, 3)
+    .map((v) => ({
+      key: v.key,
+      label: CANONICAL_VALUE_MAP[v.key]?.label || v.label || v.key,
+      polarity: v.polarity,
+    }));
+
+  const divergentTraits = (primaryMatch.clashingValues || []).slice(0, 2);
+
+  const compParts = [];
+  if (secondaryMatch) {
+    compParts.push(`Reads like ${primaryMatch.name} blended with ${secondaryMatch.name}`);
+  } else {
+    compParts.push(`Reads like ${primaryMatch.name}`);
+  }
+  const traitNotes = [];
+  if (extraTraits.length > 0) {
+    traitNotes.push(
+      `with ${extraTraits.map((t) => `${t.label} ${t.polarity === 'promote' ? '↑' : '↓'}`).join(', ')}`,
+    );
+  }
+  if (divergentTraits.length > 0) {
+    traitNotes.push(
+      `pulling away on ${divergentTraits.map((t) => t.label).join(', ')}`,
+    );
+  }
+  const composition = {
+    baseId: primaryMatch.id,
+    baseName: primaryMatch.name,
+    secondaryId: secondaryMatch?.id || null,
+    secondaryName: secondaryMatch?.name || null,
+    extraTraits,
+    divergentTraits,
+    summary: traitNotes.length > 0
+      ? `${compParts[0]} — ${traitNotes.join('; ')}.`
+      : `${compParts[0]}.`,
+  };
+
   return {
     method: 'deterministic_value_operator_cosine_v1',
     fitStrength,
     isWeakMatch,
     diagnosticNote,
+    composition,
     matches,
+    opposites: topOpposites,
     note: 'Computed deterministically from canonical value alignment (85%) and cognitive operator overlap (15%).',
   };
 }

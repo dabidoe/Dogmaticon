@@ -31,9 +31,14 @@ export function CasesView({
     }
   };
 
+  const orderedCases = [
+    ...EDITORIAL_CASES.filter((c) => Boolean(c.plateImage)),
+    ...EDITORIAL_CASES.filter((c) => !c.plateImage),
+  ];
+
   const visibleCases = filter === 'all'
-    ? EDITORIAL_CASES
-    : EDITORIAL_CASES.filter((c) => c.category === filter);
+    ? orderedCases
+    : orderedCases.filter((c) => c.category === filter);
 
   return (
     <div className="mx-auto w-full max-w-5xl py-10">
@@ -74,7 +79,7 @@ export function CasesView({
       <div className="divide-y divide-[#e4e4e7]">
         {visibleCases.map((c) => (
           <article key={c.slug} className="grid gap-6 py-8 md:grid-cols-12">
-            {/* Deadpan Engineering Plate */}
+            {/* Plate or Typographic Specimen Card */}
             <div className="md:col-span-4">
               <a
                 href={`/s/${c.slug}`}
@@ -83,16 +88,31 @@ export function CasesView({
                   e.preventDefault();
                   onNavigate(`/s/${c.slug}`);
                 }}
-                className="block border border-[#e4e4e7] bg-white p-2 hover:border-[#0a0a0a]"
+                className="block border border-[#e4e4e7] bg-white p-3 hover:border-[#0a0a0a]"
               >
-                <img
-                  src={c.plateImage}
-                  alt={c.plateCaption}
-                  className="aspect-[3/2] w-full bg-white object-contain"
-                />
-                <div className="mt-2 border-t border-[#e4e4e7] pt-1.5 font-mono text-[10px] text-[#71717a]">
-                  {c.plateCaption}
-                </div>
+                {c.plateImage ? (
+                  <>
+                    <img
+                      src={c.plateImage}
+                      alt={c.plateCaption || c.headline}
+                      className="aspect-[3/2] w-full bg-white object-contain"
+                    />
+                    {c.plateCaption && (
+                      <div className="mt-2 border-t border-[#e4e4e7] pt-1.5 font-mono text-[10px] text-[#71717a]">
+                        {c.plateCaption}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex aspect-[3/2] flex-col justify-between bg-[#fafafa] p-3.5">
+                    <p className="line-clamp-4 font-reading text-sm leading-relaxed text-[#0a0a0a]">
+                      “{c.sourceText}”
+                    </p>
+                    <div className="border-t border-[#e4e4e7] pt-2 font-mono text-[10px] text-[#71717a]">
+                      {c.sourceAuthor} · {c.transform.targetLens}
+                    </div>
+                  </div>
+                )}
               </a>
             </div>
 

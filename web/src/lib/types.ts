@@ -278,6 +278,24 @@ export interface BeliefIr {
   };
 }
 
+export interface WorldviewClash {
+  key: string;
+  label: string;
+  passagePolarity: 'promote' | 'subordinate';
+  traditionPolarity: 'promote' | 'subordinate';
+  conflict: number;
+}
+
+export interface WorldviewOpposite {
+  id: string;
+  name: string;
+  shortName: string;
+  color: string;
+  tagline: string;
+  oppositionScore: number;
+  clashingValues: WorldviewClash[];
+}
+
 export interface WorldviewMatch {
   id: string;
   name: string;
@@ -292,7 +310,22 @@ export interface WorldviewMatch {
     polarity: 'promote' | 'subordinate';
     contribution: number;
   }>;
+  clashingValues?: WorldviewClash[];
   matchedOperators: string[];
+}
+
+export interface WorldviewComposition {
+  baseId: string;
+  baseName: string;
+  secondaryId: string | null;
+  secondaryName: string | null;
+  extraTraits: Array<{
+    key: string;
+    label: string;
+    polarity: 'promote' | 'subordinate';
+  }>;
+  divergentTraits: WorldviewClash[];
+  summary: string;
 }
 
 export interface WorldviewMix {
@@ -303,7 +336,9 @@ export interface WorldviewMix {
   signalEngine?: string;
   ironyFlag?: boolean;
   ironyProb?: number;
+  composition?: WorldviewComposition | null;
   matches: WorldviewMatch[];
+  opposites?: WorldviewOpposite[];
   note: string;
 }
 
