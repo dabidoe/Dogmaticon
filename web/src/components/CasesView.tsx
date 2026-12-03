@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Check, Link2 } from 'lucide-react';
 import { EDITORIAL_CASES, type CaseCategory } from '../content/cases';
 
 type FilterId = 'all' | CaseCategory;
@@ -20,6 +20,14 @@ export function CasesView({
   onNavigate: (path: string) => void;
 }) {
   const [filter, setFilter] = useState<FilterId>(() => initialFilter());
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+
+  const copyShareLink = (slug: string) => {
+    const url = `${window.location.origin}/s/${slug}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedSlug(slug);
+    window.setTimeout(() => setCopiedSlug((cur) => (cur === slug ? null : cur)), 1800);
+  };
 
   const applyFilter = (next: FilterId) => {
     setFilter(next);
@@ -148,6 +156,13 @@ export function CasesView({
                   “{c.sourceText}”
                 </p>
 
+                <div className="mt-2.5 border-l-2 border-[#0044cc] bg-[#fafafa] px-3 py-2 text-sm text-[#18181b]">
+                  <span className="mr-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#0044cc]">
+                    {c.transform.targetLens}:
+                  </span>
+                  “{c.transform.transformedText}”
+                </div>
+
                 {/* Quantified worldview mix */}
                 <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px]">
                   {c.worldviewMix.matches.map((m) => (
@@ -174,19 +189,39 @@ export function CasesView({
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e4e4e7] pt-3">
-                <span className="text-xs italic text-[#3f3f46]">“{c.ir.verdict}”</span>
-                <a
-                  href={`/s/${c.slug}`}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                    e.preventDefault();
-                    onNavigate(`/s/${c.slug}`);
-                  }}
-                  className="inline-flex items-center gap-1 font-mono text-xs text-[#0044cc] hover:underline"
-                >
-                  Inspect full spread
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </a>
+                <span className="text-xs italic text-[#3f3f46]">“{c.transform.verdict || c.ir.verdict}”</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => copyShareLink(c.slug)}
+                    className="inline-flex items-center gap-1 font-mono text-xs text-[#52525b] hover:text-[#0a0a0a]"
+                    title={`Copy shareable link /s/${c.slug}`}
+                  >
+                    {copiedSlug === c.slug ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#0044cc]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-3.5 w-3.5" />
+                        Share link
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href={`/s/${c.slug}`}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                      e.preventDefault();
+                      onNavigate(`/s/${c.slug}`);
+                    }}
+                    className="inline-flex items-center gap-1 font-mono text-xs text-[#0044cc] hover:underline"
+                  >
+                    Inspect full spread
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           </article>

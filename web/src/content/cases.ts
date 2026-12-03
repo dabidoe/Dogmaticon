@@ -1176,6 +1176,1148 @@ export const EDITORIAL_CASES: EditorialCase[] = [
       verdict: 'Same dichotomy of control, priced in equity.',
     },
   }),
+
+  // ── LIVE-COMPILED QUOTES & PREMISE SWAPS (Jev + Muse) ─────────────────────
+  buildCase({
+    "slug": "stand-out-of-my-sun",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 06",
+    "headline": "Diogenes, rebranded as a luxury real-estate founder",
+    "dek": "Diogenes tells Alexander that needing nothing beats conquering Asia. Keep the exact wealth-inversion grammar and hand it to a founder pitching asset ownership.",
+    "sourceLabel": "Diogenes of Sinope · Lives of the Eminent Philosophers",
+    "sourceAuthor": "Diogenes of Sinope (via Diogenes Laërtius)",
+    "provenanceNote": "Public-domain paraphrase of Diogenes to Alexander the Great; rewritten as a luxury real-estate / founder pitch.",
+    "sourceText": "Stand a little out of my sun. The man who wants nothing is richer than the king who conquers Asia and still cannot sleep without guards at his tent door.",
+    "premiseQuestion": "What makes someone genuinely rich?",
+    "premiseFrom": "True richness consists in needing nothing and being free from dependence",
+    "premiseTo": "True richness consists in owning everything, maximizing assets, and eliminating dependence on others",
+    "seamNote": "Diogenes’s ascetic mic-drop flips cleanly into founder-bro asset maximalism once \"needing nothing\" becomes \"owning the sun.\"",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "REVALUE",
+        "originalPhrase": "The man who wants nothing is richer than the king who conquers Asia and still cannot sleep without guards at his tent door.",
+        "rewritePhrase": "Step into your sun.",
+        "note": "The aphoristic brevity clashes with the pitch's need for relentless benefit-stacking and valuation hype."
+      }
+    ],
+    "rawIr": {
+      "title": "Wanting Nothing Exceeds Imperial Riches",
+      "summary": "The passage asserts that contentment without wants constitutes greater true richness than imperial conquest and power, assuming freedom from need is the measure of wealth.",
+      "verdict": "A Diogenes-like inversion: needing nothing outranks conquering Asia and sleeping guarded.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "The man who wants nothing is richer than the king who conquers Asia and still cannot sleep without guards at his tent door.",
+          "provenance": "explicit_in_text",
+          "quote": "The man who wants nothing is richer than the king who conquers Asia and still cannot sleep without guards at his tent door."
+        },
+        {
+          "id": "a2",
+          "claim": "True richness consists in needing nothing and being free from dependence, rather than in possessing territory or power.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        }
+      ],
+      "values": [
+        {
+          "key": "ambition",
+          "polarity": "subordinate",
+          "weight": 0.99,
+          "quote": null
+        },
+        {
+          "key": "comfort",
+          "polarity": "promote",
+          "weight": 0.94,
+          "quote": null
+        },
+        {
+          "key": "growth",
+          "polarity": "subordinate",
+          "weight": 0.89,
+          "quote": null
+        },
+        {
+          "key": "virtue",
+          "polarity": "promote",
+          "weight": 0.87,
+          "quote": null
+        },
+        {
+          "key": "autonomy",
+          "polarity": "promote",
+          "weight": 0.82,
+          "quote": null
+        },
+        {
+          "key": "security",
+          "polarity": "subordinate",
+          "weight": 0.56,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "REVALUE",
+          "target": "Richness and imperial conquest",
+          "effect": "Inverts evaluative polarity: wantlessness is elevated above conquering Asia as true wealth.",
+          "quote": "The man who wants nothing is richer than the king who conquers Asia"
+        },
+        {
+          "op": "ABSTRACT",
+          "target": "core premise",
+          "effect": "instance x → universal principle P",
+          "quote": null
+        },
+        {
+          "op": "DECOUPLE",
+          "target": "core premise",
+          "effect": "(A → B) → contested + qualified alternative",
+          "quote": null
+        },
+        {
+          "op": "PERSPECTIVE_SHIFT",
+          "target": "core premise",
+          "effect": "view(self) → view(other/cosmos)",
+          "quote": null
+        },
+        {
+          "op": "DEPENDENCY_TRACE",
+          "target": "The conquering king's sleep and security",
+          "effect": "Shows imperial power still depends on guards, unlike the man who wants nothing.",
+          "quote": "still cannot sleep without guards at his tent door"
+        }
+      ],
+      "constraints": [
+        "reject(conquest_as_true_richness)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Founder / VC",
+      "targetLens": "Founder / VC",
+      "transformedText": "Step into your sun. The man who owns it all is richer than the ascetic who wants nothing and still cannot scale without permission at his gate.",
+      "keptOperators": [
+        "REVALUE",
+        "ABSTRACT",
+        "DECOUPLE",
+        "PERSPECTIVE_SHIFT"
+      ],
+      "axiomFlip": {
+        "from": "True richness consists in needing nothing and being free from dependence",
+        "to": "True richness consists in owning everything, maximizing assets, and eliminating dependence on others"
+      },
+      "fractureNote": "The aphoristic brevity clashes with the pitch's need for relentless benefit-stacking and valuation hype.",
+      "verdict": "Asceticism, rebranded as a liquidity problem, remains predictably unmonetizable."
+    }
+  }),
+
+  buildCase({
+    "slug": "into-the-woods",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 07",
+    "headline": "Thoreau’s Walden, now with WiFi and an HRV ring",
+    "dek": "Thoreau retreats to the woods to strip life down to essentials. Keep the deliberate-living architecture and hand it to a 5am biohacker newsletter.",
+    "sourceLabel": "Henry David Thoreau · Walden (1854)",
+    "sourceAuthor": "Henry David Thoreau",
+    "provenanceNote": "Public domain (Walden, Chapter 2); rewritten as a hyper-optimized biohacking & productivity newsletter.",
+    "sourceText": "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.",
+    "plateImage": "/images/plates/plate-walden-biohacker.png",
+    "plateCaption": "FIG. 07 — Deliberate solitude, retrofitted with satellite WiFi and biomarker tracking.",
+    "premiseQuestion": "What does it mean to live deliberately?",
+    "premiseFrom": "Dying having not lived is failure; learn from essential facts of life",
+    "premiseTo": "Dying having not optimized is failure; learn from essential metrics of life",
+    "seamNote": "The monastic urgency of Walden maps straight onto biohacker optimization—same fear of a wasted life, now measured in sleep scores.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "ABSTRACT",
+        "originalPhrase": "I went to the woods because I wished to live deliberately",
+        "rewritePhrase": "I quit the feed and went to the woods—well, a cabin with WiFi—to live deliberately: cold plunge at 5am, HRV tracked, front only the essential KPIs, and learn what my data had to teach, not find on my deathbed I never optimized.",
+        "note": "Thoreau's slow, contemplative cadence clashes with biohacker urgency, turning solitude into a testable growth hack."
+      }
+    ],
+    "rawIr": {
+      "title": "Deliberate Living in the Woods",
+      "summary": "The speaker went to the woods to live deliberately, confront essential facts, and avoid dying without having lived, assuming an unexamined life is not a lived life.",
+      "verdict": "A retreat to the woods is presented as a deliberate test of whether life has truly been lived.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "The speaker went to the woods because he wished to live deliberately.",
+          "provenance": "explicit_in_text",
+          "quote": "I went to the woods because I wished to live deliberately"
+        },
+        {
+          "id": "a2",
+          "claim": "The speaker wanted to front only the essential facts of life and learn what life had to teach.",
+          "provenance": "explicit_in_text",
+          "quote": "to front only the essential facts of life, and see if I could not learn what it had to teach"
+        },
+        {
+          "id": "a3",
+          "claim": "Dying and discovering that he had not lived is a failure to be avoided.",
+          "provenance": "explicit_in_text",
+          "quote": "not, when I came to die, discover that I had not lived"
+        }
+      ],
+      "values": [
+        {
+          "key": "agency",
+          "polarity": "promote",
+          "weight": 1,
+          "quote": null
+        },
+        {
+          "key": "truth",
+          "polarity": "promote",
+          "weight": 0.79,
+          "quote": null
+        },
+        {
+          "key": "autonomy",
+          "polarity": "promote",
+          "weight": 0.76,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "ABSTRACT",
+          "target": "A trip to the woods",
+          "effect": "Elevates a concrete retreat into a general principle of deliberate living",
+          "quote": "I went to the woods because I wished to live deliberately"
+        },
+        {
+          "op": "DEPENDENCY_TRACE",
+          "target": "core premise",
+          "effect": "X → X depends_on Y",
+          "quote": null
+        }
+      ],
+      "constraints": [
+        "reject(unexamined_life)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Productivity Bro",
+      "targetLens": "Productivity Bro",
+      "transformedText": "I quit the feed and went to the woods—well, a cabin with WiFi—to live deliberately: cold plunge at 5am, HRV tracked, front only the essential KPIs, and learn what my data had to teach, not find on my deathbed I never optimized.",
+      "keptOperators": [
+        "ABSTRACT",
+        "DEPENDENCY_TRACE"
+      ],
+      "axiomFlip": {
+        "from": "Dying having not lived is failure; learn from essential facts of life",
+        "to": "Dying having not optimized is failure; learn from essential metrics of life"
+      },
+      "fractureNote": "Thoreau's slow, contemplative cadence clashes with biohacker urgency, turning solitude into a testable growth hack.",
+      "verdict": "A Walden rebranded as a morning routine, now with better biomarkers and worse humility."
+    }
+  }),
+
+  buildCase({
+    "slug": "gaze-into-the-abyss",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 08",
+    "headline": "Nietzsche’s abyss, rewritten as a Corporate HR policy",
+    "dek": "Nietzsche warns that fighting monsters turns you into one. Keep the reciprocal-contamination logic and route it through a psychological-safety memo.",
+    "sourceLabel": "Friedrich Nietzsche · Beyond Good and Evil (§146)",
+    "sourceAuthor": "Friedrich Nietzsche",
+    "provenanceNote": "Public domain (Helen Zimmern / Walter Kaufmann); rewritten as a Corporate HR workplace compliance & culture memo.",
+    "sourceText": "Whoever fights monsters should see to it that in the process he does not become a monster. And if you gaze long enough into an abyss, the abyss will gaze back into you.",
+    "premiseQuestion": "What happens when you confront dysfunction directly?",
+    "premiseFrom": "Confronting monsters reciprocally transforms the observer",
+    "premiseTo": "Managing conflict reciprocally contaminates the manager unless detached and aligned",
+    "seamNote": "Nietzsche’s warning about moral contamination translates straight into HR’s insistence on detached, brand-safe neutrality.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "ABSTRACT",
+        "originalPhrase": "Whoever fights monsters should see to it that in the process he does not become a monster.",
+        "rewritePhrase": "Whoever manages workplace conflict risks absorbing it.",
+        "note": "The Nietzschean warning against self-transformation clashes with HR's demand for neutral, scalable emotional labor."
+      }
+    ],
+    "rawIr": {
+      "title": "Monsters And The Abyss",
+      "summary": "Fighting monsters risks transforming the fighter into one, and prolonged gazing into the abyss makes the abyss gaze back, assuming confrontation is mutually transformative.",
+      "verdict": "A compact warning that monster-hunting, like abyss-gazing, trades the observer for the observed.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "Whoever fights monsters risks becoming a monster in the process.",
+          "provenance": "explicit_in_text",
+          "quote": "Whoever fights monsters should see to it that in the process he does not become a monster."
+        },
+        {
+          "id": "a2",
+          "claim": "Gazing long enough into an abyss causes the abyss to gaze back into the gazer.",
+          "provenance": "explicit_in_text",
+          "quote": "if you gaze long enough into an abyss, the abyss will gaze back into you."
+        },
+        {
+          "id": "a3",
+          "claim": "Confronting or observing something monstrous can reciprocally transform the observer.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        }
+      ],
+      "values": [
+        {
+          "key": "virtue",
+          "polarity": "promote",
+          "weight": 1,
+          "quote": null
+        },
+        {
+          "key": "agency",
+          "polarity": "promote",
+          "weight": 0.83,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "ABSTRACT",
+          "target": "core premise",
+          "effect": "instance x → universal principle P",
+          "quote": null
+        },
+        {
+          "op": "DEPENDENCY_TRACE",
+          "target": "Fighting monsters",
+          "effect": "Makes becoming a monster depend on the process of fighting",
+          "quote": "Whoever fights monsters should see to it that in the process he does not become a monster."
+        },
+        {
+          "op": "PERSPECTIVE_SHIFT",
+          "target": "The abyss",
+          "effect": "Reframes the abyss from object observed to observer gazing back",
+          "quote": "if you gaze long enough into an abyss, the abyss will gaze back into you."
+        }
+      ],
+      "constraints": [
+        "warn_against_self_transformation_when_fighting_monsters",
+        "warn_against_reciprocal_gaze_with_abyss"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Corporate HR",
+      "targetLens": "Corporate HR",
+      "transformedText": "Whoever manages workplace conflict risks absorbing it. Stare long enough at toxicity, and toxicity will stare back — align your brand, protect psychological safety, stay neutral.",
+      "keptOperators": [
+        "ABSTRACT",
+        "DEPENDENCY_TRACE",
+        "PERSPECTIVE_SHIFT"
+      ],
+      "axiomFlip": {
+        "from": "Confronting monsters reciprocally transforms the observer",
+        "to": "Managing conflict reciprocally contaminates the manager unless detached and aligned"
+      },
+      "fractureNote": "The Nietzschean warning against self-transformation clashes with HR's demand for neutral, scalable emotional labor.",
+      "verdict": "A Nietzsche aphorism, rebranded as a psychological safety KPI."
+    }
+  }),
+
+  buildCase({
+    "slug": "ask-not-equity",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 09",
+    "headline": "JFK’s inaugural address, repurposed as a seed-stage offer letter",
+    "dek": "Kennedy reverses the direction of civic obligation in one chiasmus. Keep the exact rhetorical inversion and hand it to a founder recruiting unpaid overtime.",
+    "sourceLabel": "John F. Kennedy · Inaugural Address (1961)",
+    "sourceAuthor": "John F. Kennedy",
+    "provenanceNote": "Public domain (U.S. Presidential Inaugural Address, Jan 20, 1961); rewritten as a seed-stage startup founder recruiting an unpaid intern.",
+    "sourceText": "And so, my fellow Americans: ask not what your country can do for you—ask what you can do for your country.",
+    "plateImage": "/images/plates/plate-ask-not-equity.png",
+    "plateCaption": "FIG. 09 — Civic chiasmus converted into a cap-table balance scale.",
+    "premiseQuestion": "Who owes sacrifice to whom?",
+    "premiseFrom": "Citizens should act for their country rather than expect state provision.",
+    "premiseTo": "Employees should sacrifice pay and overtime for the startup rather than expect fair compensation.",
+    "seamNote": "The same patriotic inversion that inspires citizens turns darkly funny the second \"country\" becomes \"our cap table.\"",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "PERSPECTIVE_SHIFT",
+        "originalPhrase": "ask not what your country can do for you—ask what you can do for your country",
+        "rewritePhrase": "And so, my fellow equity holders: ask not what our seed-stage startup can pay you—ask what unpaid nights and low salary you can build for our cap table.",
+        "note": "The civic-duty cadence clashes with venture extraction, recasting exploitation as heroic mission."
+      }
+    ],
+    "rawIr": {
+      "title": "Citizen Duty Over National Provision",
+      "summary": "The passage reframes Americans from recipients of national action to agents responsible for national service, assuming civic obligation takes precedence over expectation of state provision.",
+      "verdict": "A crisp inversion of civic expectation, cleverly shifting the burden from country to citizen without arguing its case.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "Citizens can and should act for their country rather than expect their country to act for them.",
+          "provenance": "explicit_in_text",
+          "quote": "ask not what your country can do for you—ask what you can do for your country"
+        }
+      ],
+      "values": [
+        {
+          "key": "agency",
+          "polarity": "promote",
+          "weight": 1,
+          "quote": null
+        },
+        {
+          "key": "duty",
+          "polarity": "promote",
+          "weight": 1,
+          "quote": null
+        },
+        {
+          "key": "community",
+          "polarity": "promote",
+          "weight": 0.93,
+          "quote": null
+        },
+        {
+          "key": "virtue",
+          "polarity": "promote",
+          "weight": 0.9,
+          "quote": null
+        },
+        {
+          "key": "solidarity",
+          "polarity": "promote",
+          "weight": 0.76,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "PERSPECTIVE_SHIFT",
+          "target": "The proper subject of action between citizen and country",
+          "effect": "Reframes the civic relationship from country-as-provider to citizen-as-provider",
+          "quote": "ask not what your country can do for you—ask what you can do for your country"
+        },
+        {
+          "op": "REVALUE",
+          "target": "Civic expectation of receiving from the country",
+          "effect": "Transforms passive receipt into active duty as the valued civic stance",
+          "quote": "ask what you can do for your country"
+        }
+      ],
+      "constraints": [
+        "reject(passive_recipient_expectation_of_state_provision)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Startup Founder",
+      "targetLens": "Startup Founder",
+      "transformedText": "And so, my fellow equity holders: ask not what our seed-stage startup can pay you—ask what unpaid nights and low salary you can build for our cap table.",
+      "keptOperators": [
+        "PERSPECTIVE_SHIFT",
+        "REVALUE"
+      ],
+      "axiomFlip": {
+        "from": "Citizens should act for their country rather than expect state provision.",
+        "to": "Employees should sacrifice pay and overtime for the startup rather than expect fair compensation."
+      },
+      "fractureNote": "The civic-duty cadence clashes with venture extraction, recasting exploitation as heroic mission.",
+      "verdict": "Patriotism repurposed as payroll policy; inspiring, if you ignore the rent."
+    }
+  }),
+
+  buildCase({
+    "slug": "born-free-in-chains",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 10",
+    "headline": "Rousseau’s Social Contract, trapped in a $9.99/mo subscription",
+    "dek": "Rousseau opens with the paradox of universal bondage and illusory mastery. Keep the exact cadence and aim it at SaaS lock-in and auto-renewal.",
+    "sourceLabel": "Jean-Jacques Rousseau · The Social Contract (1762)",
+    "sourceAuthor": "Jean-Jacques Rousseau",
+    "provenanceNote": "Public domain (G.D.H. Cole translation); rewritten as an angry tech user raging against SaaS subscriptions and App Store lock-in.",
+    "sourceText": "Man is born free, and everywhere he is in chains. One thinks himself the master of others, and still remains a greater slave than they.",
+    "plateImage": "/images/plates/plate-born-free-saas.png",
+    "plateCaption": "FIG. 10 — Free download intake coupled to perpetual recurring-billing hardware.",
+    "premiseQuestion": "When does access turn into captivity?",
+    "premiseFrom": "Man is born free, mastery is illusion",
+    "premiseTo": "Software is rented, ownership is illusion",
+    "seamNote": "Rousseau’s Enlightenment indictment of political chains fits modern software rental almost syllable for syllable.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "REVALUE",
+        "originalPhrase": "Man is born free",
+        "rewritePhrase": "We download the app free, and everywhere we're in chains.",
+        "note": "The Rousseauian apostrophe strains against the petty, platform-specific fury of subscription rot."
+      }
+    ],
+    "rawIr": {
+      "title": "Born Free, Chained Everywhere",
+      "summary": "Man is naturally free yet socially enslaved, and even the self-styled master remains a greater slave; this assumes freedom is a natural birthright corrupted by social relations and that perceived mastery does not equal freedom.",
+      "verdict": "A crisp paradox: natural liberty persists, social chains dominate, and mastery is only slavery in costume.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "Man is born free.",
+          "provenance": "explicit_in_text",
+          "quote": "Man is born free"
+        },
+        {
+          "id": "a2",
+          "claim": "Man is everywhere in chains.",
+          "provenance": "explicit_in_text",
+          "quote": "everywhere he is in chains"
+        },
+        {
+          "id": "a3",
+          "claim": "One who thinks himself master of others remains a greater slave than they.",
+          "provenance": "explicit_in_text",
+          "quote": "One thinks himself the master of others, and still remains a greater slave than they"
+        },
+        {
+          "id": "a4",
+          "claim": "Freedom at birth is natural and chains are socially imposed, not innate.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        },
+        {
+          "id": "a5",
+          "claim": "Self-perceived mastery is an illusion that does not produce actual freedom.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        }
+      ],
+      "values": [
+        {
+          "key": "autonomy",
+          "polarity": "promote",
+          "weight": 0.97,
+          "quote": null
+        },
+        {
+          "key": "equality",
+          "polarity": "promote",
+          "weight": 0.84,
+          "quote": null
+        },
+        {
+          "key": "ambition",
+          "polarity": "subordinate",
+          "weight": 0.75,
+          "quote": null
+        },
+        {
+          "key": "agency",
+          "polarity": "promote",
+          "weight": 0.74,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "REVALUE",
+          "target": "Mastery",
+          "effect": "Inverts mastery from a position of freedom into a greater form of slavery",
+          "quote": "still remains a greater slave than they"
+        },
+        {
+          "op": "ABSTRACT",
+          "target": "Man in chains",
+          "effect": "Elevates a concrete condition into a universal paradox of human nature",
+          "quote": "Man is born free, and everywhere he is in chains"
+        },
+        {
+          "op": "DECOUPLE",
+          "target": "Mastery and freedom",
+          "effect": "Breaks the taken-for-granted link between being master of others and being free",
+          "quote": "One thinks himself the master of others, and still remains a greater slave than they"
+        },
+        {
+          "op": "PERSPECTIVE_SHIFT",
+          "target": "The self-styled master",
+          "effect": "Reframes his self-assessment from his own vantage to an external assessment of his bondage",
+          "quote": "One thinks himself the master of others"
+        }
+      ],
+      "constraints": [
+        "reject(equating_perceived_mastery_with_freedom)",
+        "reject(assuming_social_chains_are_natural)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Open-Source Radical",
+      "targetLens": "Open-Source Radical",
+      "transformedText": "We download the app free, and everywhere we're in chains. You think you own the software, and still pay rent on it forever — a greater slave than the pirate.",
+      "keptOperators": [
+        "REVALUE",
+        "ABSTRACT",
+        "DECOUPLE",
+        "PERSPECTIVE_SHIFT"
+      ],
+      "axiomFlip": {
+        "from": "Man is born free, mastery is illusion",
+        "to": "Software is rented, ownership is illusion"
+      },
+      "fractureNote": "The Rousseauian apostrophe strains against the petty, platform-specific fury of subscription rot.",
+      "verdict": "Liberty, now with auto-renewal and no refund policy."
+    }
+  }),
+
+  buildCase({
+    "slug": "chestertons-fence",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 11",
+    "headline": "Chesterton’s Fence, demolished by a Move-Fast accelerationist",
+    "dek": "Chesterton argues you must understand a rule before removing it. Keep the exact reform-vs-deform structure and invert the burden of proof.",
+    "sourceLabel": "G.K. Chesterton · The Thing (1929)",
+    "sourceAuthor": "G.K. Chesterton",
+    "provenanceNote": "Public domain (The Thing: Why I Am a Catholic, 1929); rewritten as a \"move fast and break things\" e/acc accelerationist manifesto.",
+    "sourceText": "In the matter of reforming things, as distinct from deforming them, there is one plain and simple principle: never take a fence down until you know the reason why it was put up.",
+    "plateImage": "/images/plates/plate-chesterton-fence.png",
+    "plateCaption": "FIG. 11 — Legacy fence removal prior to subsurface load inspection.",
+    "premiseQuestion": "Should legacy constraints be understood before they are removed?",
+    "premiseFrom": "Reforming things is distinct from deforming them; never take a fence down until you know the reason why it was put up.",
+    "premiseTo": "Preserving things is deforming progress; tear every fence down immediately, because unknown reasons are legacy cowardice.",
+    "seamNote": "Flipping Chesterton’s caution into accelerationist demolition exposes how both sides treat the unknown as their trump card.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "DEPENDENCY_TRACE",
+        "originalPhrase": "In the matter of reforming things, as distinct from deforming them",
+        "rewritePhrase": "In the matter of shipping things, not preserving them, one plain principle: tear every fence down now.",
+        "note": "The Chestertonian cadence of patient caution clashes with accelerationism's demand for reckless, immediate demolition."
+      }
+    ],
+    "rawIr": {
+      "title": "Chesterton's Fence Principle",
+      "summary": "Reforming should be distinguished from deforming, and no fence should be removed until the reason for its existence is known.",
+      "verdict": "A prudent reformer's maxim: understand a fence's purpose before dismantling it.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "Reforming things is distinct from deforming them.",
+          "provenance": "explicit_in_text",
+          "quote": "In the matter of reforming things, as distinct from deforming them"
+        },
+        {
+          "id": "a2",
+          "claim": "A fence was put up for some reason.",
+          "provenance": "explicit_in_text",
+          "quote": "you know the reason why it was put up"
+        },
+        {
+          "id": "a3",
+          "claim": "The reason for a fence's existence is knowable.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        }
+      ],
+      "values": [
+        {
+          "key": "order",
+          "polarity": "promote",
+          "weight": 0.99,
+          "quote": null
+        },
+        {
+          "key": "tradition",
+          "polarity": "promote",
+          "weight": 0.95,
+          "quote": null
+        },
+        {
+          "key": "truth",
+          "polarity": "promote",
+          "weight": 0.84,
+          "quote": null
+        },
+        {
+          "key": "agency",
+          "polarity": "promote",
+          "weight": 0.66,
+          "quote": null
+        },
+        {
+          "key": "security",
+          "polarity": "promote",
+          "weight": 0.63,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "DEPENDENCY_TRACE",
+          "target": "Removing a fence",
+          "effect": "Makes removal depend on prior knowledge of the reason it was put up",
+          "quote": "never take a fence down until you know the reason why it was put up"
+        },
+        {
+          "op": "ABSTRACT",
+          "target": "The fencing decision",
+          "effect": "Elevates a concrete fence case into a plain and simple general principle of reform",
+          "quote": "there is one plain and simple principle"
+        },
+        {
+          "op": "DECOMPOSE",
+          "target": "Reforming versus deforming",
+          "effect": "Splits two conflated modes of change into distinct categories to be judged separately",
+          "quote": "reforming things, as distinct from deforming them"
+        }
+      ],
+      "constraints": [
+        "reject(taking_down_fence(until_known(reason_why_put_up)))"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Tech Accelerationist",
+      "targetLens": "Tech Accelerationist",
+      "transformedText": "In the matter of shipping things, not preserving them, one plain principle: tear every fence down now. Never wait to learn why it was put up — that delay is just legacy cowardice.",
+      "keptOperators": [
+        "DEPENDENCY_TRACE",
+        "ABSTRACT",
+        "DECOMPOSE"
+      ],
+      "axiomFlip": {
+        "from": "Reforming things is distinct from deforming them; never take a fence down until you know the reason why it was put up.",
+        "to": "Preserving things is deforming progress; tear every fence down immediately, because unknown reasons are legacy cowardice."
+      },
+      "fractureNote": "The Chestertonian cadence of patient caution clashes with accelerationism's demand for reckless, immediate demolition.",
+      "verdict": "Chesterton built fences to think about; Silicon Valley builds them to sprint through."
+    }
+  }),
+
+  buildCase({
+    "slug": "in-the-long-run",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 12",
+    "headline": "Keynes’s \"in the long run,\" inverted by a Longtermist EA",
+    "dek": "Keynes mocks economists who ignore present storms for distant equilibrium. Keep the temporal-horizon rebuke and invert which century counts.",
+    "sourceLabel": "John Maynard Keynes · A Tract on Monetary Reform (1923)",
+    "sourceAuthor": "John Maynard Keynes",
+    "provenanceNote": "Public domain (1923); rewritten as an Effective Altruist / Longtermist arguing that trillions of future digital lives outweigh present comfort.",
+    "sourceText": "The long run is a misleading guide to current affairs. In the long run we are all dead. Economists set themselves too easy, too useless a task if in tempestuous seasons they can only tell us that when the storm is long past the ocean is flat again.",
+    "premiseQuestion": "Should we optimize for the present storm or the distant future?",
+    "premiseFrom": "The long run is a misleading guide to current affairs.",
+    "premiseTo": "The present is trivial compared to the next million years of expected value.",
+    "seamNote": "Keynes and the longtermist use the exact same time-horizon dismissal—pointing in opposite directions on the calendar.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "PERSPECTIVE_SHIFT",
+        "originalPhrase": "The long run is a misleading guide to current affairs.",
+        "rewritePhrase": "The present is a misleading guide.",
+        "note": "Keynes's mortal, storm-bound cadence clashes with longtermism's serene calculus of unborn billions."
+      }
+    ],
+    "rawIr": {
+      "title": "Long Run Masks Present",
+      "summary": "Claims long-run equilibrium is irrelevant to present policy because agents die before it arrives, assuming economists should guide current affairs rather than describe eventual outcomes.",
+      "verdict": "A fine scold of complacent theory, though death in the long run excuses no bad short-run thinking either.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "The long run is a misleading guide to current affairs.",
+          "provenance": "explicit_in_text",
+          "quote": "The long run is a misleading guide to current affairs."
+        },
+        {
+          "id": "a2",
+          "claim": "In the long run everyone is dead.",
+          "provenance": "explicit_in_text",
+          "quote": "In the long run we are all dead."
+        },
+        {
+          "id": "a3",
+          "claim": "Economists set themselves too easy, too useless a task if in tempestuous seasons they can only say the ocean is flat after the storm.",
+          "provenance": "explicit_in_text",
+          "quote": "Economists set themselves too easy, too useless a task if in tempestuous seasons they can only tell us that when the storm is long past the ocean is flat again."
+        },
+        {
+          "id": "a4",
+          "claim": "Economic theory ought to be useful for current, turbulent conditions, not merely eventually true.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        }
+      ],
+      "values": [
+        {
+          "key": "agency",
+          "polarity": "promote",
+          "weight": 0.87,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "PERSPECTIVE_SHIFT",
+          "target": "Long-run welfare evaluation",
+          "effect": "Reframes the long run from human mortality vantage, making eventual flatness irrelevant to the dead",
+          "quote": "In the long run we are all dead."
+        },
+        {
+          "op": "DECOUPLE",
+          "target": "Long-run analysis as guide to current affairs",
+          "effect": "Contests the taken-for-granted relevance of long-run equilibrium for present decisions",
+          "quote": "The long run is a misleading guide to current affairs."
+        },
+        {
+          "op": "REVALUE",
+          "target": "Economists' long-run task",
+          "effect": "Inverts its value from legitimate science to too easy and useless",
+          "quote": "Economists set themselves too easy, too useless a task"
+        }
+      ],
+      "constraints": [
+        "reject(long_run_as_current_guide)",
+        "reject(eventual_equilibrium_as_sufficient_guidance)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Longtermist EA",
+      "targetLens": "Longtermist EA",
+      "transformedText": "The present is a misleading guide. In the long run, almost everyone who will ever live is unborn. Altruists aim too low if in tempestuous seasons they mourn today while a million future years lie flat with expected value.",
+      "keptOperators": [
+        "PERSPECTIVE_SHIFT",
+        "DECOUPLE",
+        "REVALUE"
+      ],
+      "axiomFlip": {
+        "from": "The long run is a misleading guide to current affairs.",
+        "to": "The present is trivial compared to the next million years of expected value."
+      },
+      "fractureNote": "Keynes's mortal, storm-bound cadence clashes with longtermism's serene calculus of unborn billions.",
+      "verdict": "Keynes lamented the long run; the longtermist calmly mortgages it."
+    }
+  }),
+
+  buildCase({
+    "slug": "what-doesnt-kill-you",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 13",
+    "headline": "Nietzsche’s school of war, audited by an insurance actuary",
+    "dek": "Nietzsche treats survivable harm as character-forging strength. Keep the non-fatal-shock formula and pass it to an OSHA risk table.",
+    "sourceLabel": "Friedrich Nietzsche · Twilight of the Idols (1888)",
+    "sourceAuthor": "Friedrich Nietzsche",
+    "provenanceNote": "Public domain (Maxims and Arrows §8); rewritten as a cautious corporate insurance actuary & workplace safety officer.",
+    "sourceText": "Out of life’s school of war—what does not kill me makes me stronger.",
+    "plateImage": "/images/plates/plate-actuary-nietzsche.png",
+    "plateCaption": "FIG. 13 — Non-fatal impact event reclassified under actuarial exposure metrics.",
+    "premiseQuestion": "Does survivable harm build strength or compound liability?",
+    "premiseFrom": "What does not kill a person makes them stronger.",
+    "premiseTo": "What does not kill a person creates compounding liability.",
+    "seamNote": "One premise swap turns heroic resilience into an underwriting nightmare: surviving an incident just raises next year’s premium.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "ABSTRACT",
+        "originalPhrase": "life’s school of war",
+        "rewritePhrase": "From the ledger of near-misses—what does not kill you compounds: incident reports, exposure hours, audit findings, and payouts.",
+        "note": "The aphoristic, heroic cadence clashes with actuarial risk-aversion, which forbids celebrating survivable harm."
+      }
+    ],
+    "rawIr": {
+      "title": "Survival Strengthens Through Suffering",
+      "summary": "The passage asserts that non-fatal hardship strengthens a person, assuming life is adversarial training and survival itself is beneficial.",
+      "verdict": "A bracing aphorism, not a law: survival ennobles only those it does not deform.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "Life is a school of war.",
+          "provenance": "explicit_in_text",
+          "quote": "life’s school of war"
+        },
+        {
+          "id": "a2",
+          "claim": "What does not kill a person makes them stronger.",
+          "provenance": "explicit_in_text",
+          "quote": "what does not kill me makes me stronger"
+        },
+        {
+          "id": "a3",
+          "claim": "Non-fatal adversity is net beneficial rather than damaging.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        }
+      ],
+      "values": [
+        {
+          "key": "growth",
+          "polarity": "promote",
+          "weight": 0.87,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "ABSTRACT",
+          "target": "Surviving particular hardships",
+          "effect": "Elevates a concrete survival outcome into a universal principle of strengthening",
+          "quote": "Out of life’s school of war—what does not kill me makes me stronger."
+        },
+        {
+          "op": "REVALUE",
+          "target": "Non-fatal suffering",
+          "effect": "Flips hardship from purely damaging to strengthening and educative",
+          "quote": "what does not kill me makes me stronger"
+        },
+        {
+          "op": "DEPENDENCY_TRACE",
+          "target": "core premise",
+          "effect": "X → X depends_on Y",
+          "quote": null
+        },
+        {
+          "op": "PERSPECTIVE_SHIFT",
+          "target": "Life",
+          "effect": "Reframes life from ordinary experience to a martial training ground",
+          "quote": "life’s school of war"
+        }
+      ],
+      "constraints": [
+        "reject(claiming_all_survivable_harm_strengthens)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Insurance Actuary",
+      "targetLens": "Insurance Actuary",
+      "transformedText": "From the ledger of near-misses—what does not kill you compounds: incident reports, exposure hours, audit findings, and payouts.",
+      "keptOperators": [
+        "ABSTRACT",
+        "REVALUE",
+        "DEPENDENCY_TRACE",
+        "PERSPECTIVE_SHIFT"
+      ],
+      "axiomFlip": {
+        "from": "What does not kill a person makes them stronger.",
+        "to": "What does not kill a person creates compounding liability."
+      },
+      "fractureNote": "The aphoristic, heroic cadence clashes with actuarial risk-aversion, which forbids celebrating survivable harm.",
+      "verdict": "Statistically sound, poetically inadmissible."
+    }
+  }),
+
+  buildCase({
+    "slug": "shortness-of-life",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 14",
+    "headline": "Seneca on wasting time, hijacked by an Epicurean quiet-quitter",
+    "dek": "Seneca argues life is long enough if wisely invested in high achievement. Keep his exact ledger of wasted hours and flip what counts as waste.",
+    "sourceLabel": "Seneca · On the Shortness of Life (c. 49 AD)",
+    "sourceAuthor": "Seneca the Younger",
+    "provenanceNote": "Public-domain translation (John W. Basore); rewritten as an Epicurean quiet-quitter defending naps, long lunches, and doing less.",
+    "sourceText": "It is not that we have a short time to live, but that we waste a lot of it. Life is long enough, and a sufficiently generous amount has been given to us for the highest achievements if it were all well invested.",
+    "premiseQuestion": "What counts as wasting a human life?",
+    "premiseFrom": "Life is long enough if well invested for highest achievements",
+    "premiseTo": "Life is ruined by investing every hour instead of enjoying lunch and naps",
+    "seamNote": "Seneca’s Stoic time-audit and the quiet-quitter’s defense of long lunches share the same indictment—they only disagree on what ruins the day.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "DECOUPLE",
+        "originalPhrase": "we waste a lot of it",
+        "rewritePhrase": "It is not that we have a short time to live, but that we ruin a lot of it trying to invest it.",
+        "note": "Seneca's productivity cadence clashes with Epicurean pleasure because the original rhythm still builds toward achievement, not rest."
+      }
+    ],
+    "rawIr": {
+      "title": "Life Long Enough If Well Invested",
+      "summary": "The passage rejects the idea that life is too short, arguing instead that wasted time is the problem. It assumes life provides a sufficiently generous amount for the highest achievements if properly invested.",
+      "verdict": "Seneca reverses the usual complaint: the deficit is not in time, but in its spending.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "We waste a lot of our short time to live",
+          "provenance": "explicit_in_text",
+          "quote": "we waste a lot of it"
+        },
+        {
+          "id": "a2",
+          "claim": "Life is long enough for the highest achievements",
+          "provenance": "explicit_in_text",
+          "quote": "Life is long enough"
+        },
+        {
+          "id": "a3",
+          "claim": "A sufficiently generous amount of life has been given to us if it were all well invested",
+          "provenance": "explicit_in_text",
+          "quote": "a sufficiently generous amount has been given to us for the highest achievements if it were all well invested"
+        }
+      ],
+      "values": [
+        {
+          "key": "agency",
+          "polarity": "promote",
+          "weight": 0.98,
+          "quote": null
+        },
+        {
+          "key": "ambition",
+          "polarity": "promote",
+          "weight": 0.77,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "DECOUPLE",
+          "target": "The taken-for-granted link between a short life and unfulfilled achievement",
+          "effect": "Marks that link as false; the cause is waste, not brevity",
+          "quote": "but that we waste a lot of it"
+        },
+        {
+          "op": "REVALUE",
+          "target": "core premise",
+          "effect": "val(X) → val′(X)",
+          "quote": null
+        },
+        {
+          "op": "NEGATE",
+          "target": "The claim that we have a short time to live",
+          "effect": "Flips the polarity from scarcity of time to waste of time",
+          "quote": "It is not that we have a short time to live"
+        },
+        {
+          "op": "DEPENDENCY_TRACE",
+          "target": "The possibility of the highest achievements",
+          "effect": "Shows achievement depends on good investment of life, not on more life",
+          "quote": "for the highest achievements if it were all well invested"
+        }
+      ],
+      "constraints": [
+        "reject(explaining_unfulfillment_by_life's_shortness)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Epicurean Quiet-Quitter",
+      "targetLens": "Epicurean Quiet-Quitter",
+      "transformedText": "It is not that we have a short time to live, but that we ruin a lot of it trying to invest it. Life is short enough, and lunch, naps, and pleasure have been given enough to savor if we stop optimizing every hour.",
+      "keptOperators": [
+        "DECOUPLE",
+        "REVALUE",
+        "NEGATE",
+        "DEPENDENCY_TRACE"
+      ],
+      "axiomFlip": {
+        "from": "Life is long enough if well invested for highest achievements",
+        "to": "Life is ruined by investing every hour instead of enjoying lunch and naps"
+      },
+      "fractureNote": "Seneca's productivity cadence clashes with Epicurean pleasure because the original rhythm still builds toward achievement, not rest.",
+      "verdict": "An ancient lecture on time management, recast as permission to log off for lunch."
+    }
+  }),
+
+  buildCase({
+    "slug": "work-is-the-curse",
+    "category": "cross-pollination",
+    "issueNumber": "CLASSIC 15",
+    "headline": "Oscar Wilde’s epigram, pushed through a LinkedIn KPI dashboard",
+    "dek": "Wilde celebrates useless art and mocks labor. Keep his punchy tripartite verdict and invert it into a stern Protestant Work Ethic sermon.",
+    "sourceLabel": "Oscar Wilde · Attributed Epigram (c. 1890)",
+    "sourceAuthor": "Oscar Wilde",
+    "provenanceNote": "Classic epigram attributed to Oscar Wilde; rewritten as a stern Protestant Work Ethic / grindset sermon.",
+    "sourceText": "Work is the curse of the drinking classes. Nothing that is worth knowing can be taught, and all art is quite useless.",
+    "premiseQuestion": "Does worth require measurable usefulness?",
+    "premiseFrom": "Worth is incompatible with usefulness and formal instruction",
+    "premiseTo": "Worth is proven only by usefulness, instruction, and measurable ROI",
+    "seamNote": "Wilde’s dandyish dismissal of utility and the grindset sermon are mirror-image absolutisms about ROI.",
+    "spanPairs": [
+      {
+        "id": "p1",
+        "operator": "REVALUE",
+        "originalPhrase": "Work is the curse of the drinking classes.",
+        "rewritePhrase": "Work is God's blessing, not a curse.",
+        "note": "The aphoristic, idle cadence clashes with the sermon’s relentless call to grind, measure, and optimize every hour."
+      }
+    ],
+    "rawIr": {
+      "title": "Work, Teaching, Useless Art",
+      "summary": "The passage asserts work curses drinking classes, worthwhile knowledge cannot be taught, and art is useless, assuming drinkers are a distinct class and value excludes utility and teachability.",
+      "verdict": "A Wildean provocation inverting respectability, pedagogy, and aesthetic utility into a compact paradox.",
+      "axioms": [
+        {
+          "id": "a1",
+          "claim": "Work is a curse for the drinking classes.",
+          "provenance": "explicit_in_text",
+          "quote": "Work is the curse of the drinking classes."
+        },
+        {
+          "id": "a2",
+          "claim": "Nothing worth knowing can be taught.",
+          "provenance": "explicit_in_text",
+          "quote": "Nothing that is worth knowing can be taught"
+        },
+        {
+          "id": "a3",
+          "claim": "All art is quite useless.",
+          "provenance": "explicit_in_text",
+          "quote": "all art is quite useless"
+        },
+        {
+          "id": "a4",
+          "claim": "Worth and value are incompatible with usefulness and formal instruction.",
+          "provenance": "reconstructed_assumption",
+          "quote": null
+        }
+      ],
+      "values": [
+        {
+          "key": "beauty",
+          "polarity": "subordinate",
+          "weight": 0.76,
+          "quote": null
+        },
+        {
+          "key": "duty",
+          "polarity": "subordinate",
+          "weight": 0.75,
+          "quote": null
+        },
+        {
+          "key": "agency",
+          "polarity": "subordinate",
+          "weight": 0.71,
+          "quote": null
+        },
+        {
+          "key": "comfort",
+          "polarity": "promote",
+          "weight": 0.57,
+          "quote": null
+        }
+      ],
+      "operators": [
+        {
+          "op": "REVALUE",
+          "target": "Work for drinking classes",
+          "effect": "Reframes toil from virtue to curse",
+          "quote": "Work is the curse of the drinking classes."
+        },
+        {
+          "op": "NEGATE",
+          "target": "Teachability of worthwhile knowledge",
+          "effect": "Flips teachability polarity for valuable knowledge",
+          "quote": "Nothing that is worth knowing can be taught"
+        }
+      ],
+      "constraints": [
+        "reject(utility_as_measure_of_art)",
+        "reject(formal_teaching_as_source_of_worthwhile_knowledge)"
+      ]
+    },
+    "transform": {
+      "instruction": "Rewrite as Protestant Work Ethic",
+      "targetLens": "Protestant Work Ethic",
+      "transformedText": "Work is God's blessing, not a curse. Everything worth knowing can be taught, systematized, and measured. All art must prove its ROI or be cut.",
+      "keptOperators": [
+        "REVALUE",
+        "NEGATE"
+      ],
+      "axiomFlip": {
+        "from": "Worth is incompatible with usefulness and formal instruction",
+        "to": "Worth is proven only by usefulness, instruction, and measurable ROI"
+      },
+      "fractureNote": "The aphoristic, idle cadence clashes with the sermon’s relentless call to grind, measure, and optimize every hour.",
+      "verdict": "A Wilde quip forced through a KPI dashboard, arriving exhausted and monetized."
+    }
+  }),
 ];
 
 export const CORE_CASES = EDITORIAL_CASES.filter((c) => c.category === 'core');

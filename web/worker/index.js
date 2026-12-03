@@ -273,8 +273,8 @@ export function createApp({
         const title = result.ir.title || 'Belief Analysis';
         const slug = slugifyTitle(title);
         const visibility = normalizeVisibility(body?.visibility); // defaults to 'private'
-        const shareUrl = `${baseUrl}/s/${slug}`;
-        compactReply = formatCompactBreakdown(result.ir, result.worldviewMix, { shareUrl });
+        const candidateShareUrl = `${baseUrl}/s/${slug}`;
+        const tentativeCompact = formatCompactBreakdown(result.ir, result.worldviewMix, { shareUrl: candidateShareUrl });
         savedRecord = await recordStore.create({
           slug,
           kind: 'belief',
@@ -284,17 +284,20 @@ export function createApp({
           payload: {
             ir: result.ir,
             worldviewMix: result.worldviewMix,
-            compactReply,
+            compactReply: tentativeCompact,
             modelUsed: result.model,
           },
         }).catch(() => null);
+        compactReply = savedRecord
+          ? tentativeCompact
+          : formatCompactBreakdown(result.ir, result.worldviewMix, { shareUrl: null });
       } else if (result.mode === 'transform' && result.transform) {
         const baseTitle = result.ir?.title || body?.currentIr?.title || 'Passage';
         const title = `${baseTitle} → ${result.transform.targetLens}`.slice(0, 110);
         const slug = slugifyTitle(title);
         const visibility = normalizeVisibility(body?.visibility); // defaults to 'private'
-        const shareUrl = `${baseUrl}/s/${slug}`;
-        compactReply = formatTransformReply(result.transform, { shareUrl });
+        const candidateShareUrl = `${baseUrl}/s/${slug}`;
+        const tentativeCompact = formatTransformReply(result.transform, { shareUrl: candidateShareUrl });
         savedRecord = await recordStore.create({
           slug,
           kind: 'transform',
@@ -305,10 +308,13 @@ export function createApp({
             ir: result.ir || body?.currentIr || null,
             worldviewMix: result.worldviewMix || body?.currentMix || null,
             transform: result.transform,
-            compactReply,
+            compactReply: tentativeCompact,
             modelUsed: result.model,
           },
         }).catch(() => null);
+        compactReply = savedRecord
+          ? tentativeCompact
+          : formatTransformReply(result.transform, { shareUrl: null });
       }
 
       const promptTokens = Number(result.usage?.prompt_tokens || 0);
@@ -970,7 +976,7 @@ export function createApp({
       visibility: 'public',
       title: 'When does rest become a moral debt?',
       description: 'High-agency hustle advice vs. Epicurean Garden: same slow-tax ledger, opposite axioms.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-hustle-epicurus.png',
     },
     'dichotomy-of-control': {
       slug: 'dichotomy-of-control',
@@ -978,6 +984,150 @@ export function createApp({
       visibility: 'public',
       title: 'How close is an emperor to a Sand Hill Road memo?',
       description: 'Marcus Aurelius vs. Founder / VC: same dichotomy of control, priced in equity.',
+      ogImage: '/images/plates/plate-stoic-vc.png',
+    },
+    'nothing-to-hide': {
+      slug: 'nothing-to-hide',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'When does privacy become a confession?',
+      description: '“If you have nothing to hide, you have nothing to fear”—examined and premise-swapped on Dogmaticon.',
+      ogImage: '/images/plates/plate-nothing-to-hide.png',
+    },
+    'were-a-family': {
+      slug: 'were-a-family',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Importing family duty into an at-will contract',
+      description: '“We’re like a family here”—same loyalty grammar, flipped premise on Dogmaticon.',
+      ogImage: '/images/plates/plate-were-a-family.png',
+    },
+    'market-has-spoken': {
+      slug: 'market-has-spoken',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'When a price signal becomes a moral verdict',
+      description: '“The market has spoken”—examined and premise-swapped on Dogmaticon.',
+      ogImage: '/images/plates/plate-market-spoken.png',
+    },
+    'unexamined-life': {
+      slug: 'unexamined-life',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Socrates, if he had a newsletter and a seed fund',
+      description: 'The unmonetized life is not worth shipping. Same uncompromising daily audit; traded the agora for a podcast mic.',
+      ogImage: '/images/og-default.png',
+    },
+    'feared-than-loved': {
+      slug: 'feared-than-loved',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'How close is Machiavelli to a Corporate HR memo?',
+      description: 'Machiavelli’s Prince rewritten as a Corporate HR Business Partner memo on alignment.',
+      ogImage: '/images/og-default.png',
+    },
+    'butcher-brewer-baker': {
+      slug: 'butcher-brewer-baker',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Adam Smith’s exact sentence, turned into a Marxist manifesto',
+      description: 'Same structural dependency argument, opposite premise on Dogmaticon.',
+      ogImage: '/images/og-default.png',
+    },
+    'power-concedes-nothing': {
+      slug: 'power-concedes-nothing',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Does leverage only apply to politics—or to the self?',
+      description: 'Frederick Douglass’s leverage principle under a premise swap on Dogmaticon.',
+      ogImage: '/images/og-default.png',
+    },
+    'time-is-money': {
+      slug: 'time-is-money',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Benjamin Franklin’s thrift sermon, hijacked by a quiet quitter',
+      description: 'Same hourly ledger, flipped premise on Dogmaticon.',
+      ogImage: '/images/og-default.png',
+    },
+    'stand-out-of-my-sun': {
+      slug: 'stand-out-of-my-sun',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Diogenes, rebranded as a luxury real-estate founder',
+      description: 'Asceticism, rebranded as a liquidity problem, remains predictably unmonetizable.',
+      ogImage: '/images/og-default.png',
+    },
+    'into-the-woods': {
+      slug: 'into-the-woods',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Thoreau’s Walden, now with WiFi and an HRV ring',
+      description: 'A Walden rebranded as a morning routine, now with better biomarkers and worse humility.',
+      ogImage: '/images/plates/plate-walden-biohacker.png',
+    },
+    'gaze-into-the-abyss': {
+      slug: 'gaze-into-the-abyss',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Nietzsche’s abyss, rewritten as a Corporate HR policy',
+      description: 'A Nietzsche aphorism, rebranded as a psychological safety KPI.',
+      ogImage: '/images/og-default.png',
+    },
+    'ask-not-equity': {
+      slug: 'ask-not-equity',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'JFK’s inaugural address, repurposed as a seed-stage offer letter',
+      description: 'Patriotism repurposed as payroll policy; inspiring, if you ignore the rent.',
+      ogImage: '/images/plates/plate-ask-not-equity.png',
+    },
+    'born-free-in-chains': {
+      slug: 'born-free-in-chains',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Rousseau’s Social Contract, trapped in a $9.99/mo subscription',
+      description: 'Liberty, now with auto-renewal and no refund policy.',
+      ogImage: '/images/plates/plate-born-free-saas.png',
+    },
+    'chestertons-fence': {
+      slug: 'chestertons-fence',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Chesterton’s Fence, demolished by a Move-Fast accelerationist',
+      description: 'Chesterton built fences to think about; Silicon Valley builds them to sprint through.',
+      ogImage: '/images/plates/plate-chesterton-fence.png',
+    },
+    'in-the-long-run': {
+      slug: 'in-the-long-run',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Keynes’s “in the long run,” inverted by a Longtermist EA',
+      description: 'Keynes lamented the long run; the longtermist calmly mortgages it.',
+      ogImage: '/images/og-default.png',
+    },
+    'what-doesnt-kill-you': {
+      slug: 'what-doesnt-kill-you',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Nietzsche’s school of war, audited by an insurance actuary',
+      description: 'Statistically sound, poetically inadmissible.',
+      ogImage: '/images/plates/plate-actuary-nietzsche.png',
+    },
+    'shortness-of-life': {
+      slug: 'shortness-of-life',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Seneca on wasting time, hijacked by an Epicurean quiet-quitter',
+      description: 'An ancient lecture on time management, recast as permission to log off for lunch.',
+      ogImage: '/images/og-default.png',
+    },
+    'work-is-the-curse': {
+      slug: 'work-is-the-curse',
+      kind: 'editorial_case',
+      visibility: 'public',
+      title: 'Oscar Wilde’s epigram, pushed through a LinkedIn KPI dashboard',
+      description: 'A Wilde quip forced through a KPI dashboard, arriving exhausted and monetized.',
       ogImage: '/images/og-default.png',
     },
   };

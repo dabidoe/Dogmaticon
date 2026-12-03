@@ -41,7 +41,7 @@ function parseLocation(): RouteState {
   const params = new URLSearchParams(window.location.search);
 
   if (path === '/admin') return { view: 'admin' };
-  if (path === '/cases') return { view: 'cases' };
+  if (path === '/cases' || path === '/examples') return { view: 'cases' };
   if (path === '/dogmas' || path === '/glossary') return { view: 'dogmas', focusId: hash };
   const dogmaMatch = path.match(/^\/dogmas\/([^/]+)$/);
   if (dogmaMatch?.[1]) {
