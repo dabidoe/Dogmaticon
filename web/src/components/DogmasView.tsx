@@ -312,32 +312,42 @@ export function DogmasView({
               >
                 {/* Header */}
                 <div className="border-b border-[#f4f4f5] bg-[#fafafa] px-5 py-3.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#0a0a0a]">
-                      {wv.name}
-                    </h2>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {wv.operators.map((op) => {
-                        const plain = getPlainOperator(op, OPERATOR_MAP[op]?.label, OPERATOR_MAP[op]?.shortDesc);
-                        return (
-                          <span key={op} className="analysis-term relative inline-flex">
-                            <span className="cursor-help rounded-sm border border-[#e4e4e7] bg-white px-2 py-0.5 text-[11px] text-[#52525b]">
-                              {plain.label}
-                            </span>
-                            <span role="tooltip" className="analysis-definition" data-open="false">
-                              <span className="block text-[12px] leading-[1.45] text-[#18181b]">
-                                {plain.explainer}
+                  <div className="flex items-start gap-4">
+                    <img
+                      src={`/images/dogmas/${wv.id}.webp`}
+                      alt={wv.name}
+                      loading="lazy"
+                      className="h-16 w-16 shrink-0 rounded-sm border border-[#e4e4e7] bg-white object-contain p-1"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                          {wv.name}
+                        </h2>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {wv.operators.map((op) => {
+                            const plain = getPlainOperator(op, OPERATOR_MAP[op]?.label, OPERATOR_MAP[op]?.shortDesc);
+                            return (
+                              <span key={op} className="analysis-term relative inline-flex">
+                                <span className="cursor-help rounded-sm border border-[#e4e4e7] bg-white px-2 py-0.5 text-[11px] text-[#52525b]">
+                                  {plain.label}
+                                </span>
+                                <span role="tooltip" className="analysis-definition" data-open="false">
+                                  <span className="block text-[12px] leading-[1.45] text-[#18181b]">
+                                    {plain.explainer}
+                                  </span>
+                                  <span className="mt-1 block font-mono text-[10px] text-[#71717a]">
+                                    Signature move · {plain.formalLabel} ({op})
+                                  </span>
+                                </span>
                               </span>
-                              <span className="mt-1 block font-mono text-[10px] text-[#71717a]">
-                                Signature move · {plain.formalLabel} ({op})
-                              </span>
-                            </span>
-                          </span>
-                        );
-                      })}
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <p className="mt-1 text-sm text-[#52525b]">{wv.tagline}</p>
                     </div>
                   </div>
-                  <p className="mt-1 text-sm text-[#52525b]">{wv.tagline}</p>
                 </div>
 
                 {/* Body: Core Premises + Value Hierarchy */}

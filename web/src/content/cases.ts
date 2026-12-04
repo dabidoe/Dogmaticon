@@ -105,6 +105,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
   // ── HISTORICAL BENCHMARKS: Famous arguments under premise swap ──────────────
   buildCase({
     slug: 'unexamined-life',
+    plateImage: '/images/plates/plate-founder-socrates.webp',
+    plateCaption: 'FIG. 01 — Athenian self-examination, retrofitted with podcast mic and seed-fund deck.',
     category: 'cross-pollination',
     issueNumber: 'CLASSIC 01',
     headline: 'Socrates, if he had a newsletter and a seed fund',
@@ -220,6 +222,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     slug: 'feared-than-loved',
+    plateImage: '/images/plates/plate-machiavelli-hr.webp',
+    plateCaption: 'FIG. 02 — Renaissance statecraft, issued a corporate lanyard and alignment rubric.',
     category: 'cross-pollination',
     issueNumber: 'CLASSIC 02',
     headline: 'How close is Machiavelli to a Corporate HR memo?',
@@ -341,6 +345,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     slug: 'butcher-brewer-baker',
+    plateImage: '/images/plates/plate-smith-marx.webp',
+    plateCaption: 'FIG. 03 — Invisible-hand exchange, routed through collective rationing machinery.',
     category: 'cross-pollination',
     issueNumber: 'CLASSIC 03',
     headline: 'Adam Smith’s exact sentence, turned into a Marxist manifesto',
@@ -457,6 +463,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     slug: 'power-concedes-nothing',
+    plateImage: '/images/plates/plate-douglass-leverage.webp',
+    plateCaption: 'FIG. 04 — Structural leverage apparatus; polite petitions excluded from load path.',
     category: 'cross-pollination',
     issueNumber: 'CLASSIC 04',
     headline: 'Does leverage only apply to politics—or to the self?',
@@ -574,6 +582,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     slug: 'time-is-money',
+    plateImage: '/images/plates/plate-franklin-nap.webp',
+    plateCaption: 'FIG. 05 — Hourly thrift ledger suspended indefinitely for afternoon rest.',
     category: 'cross-pollination',
     issueNumber: 'CLASSIC 05',
     headline: 'Benjamin Franklin’s thrift sermon, hijacked by a quiet quitter',
@@ -1180,6 +1190,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
   // ── LIVE-COMPILED QUOTES & PREMISE SWAPS (Jev + Muse) ─────────────────────
   buildCase({
     "slug": "stand-out-of-my-sun",
+    plateImage: '/images/plates/plate-diogenes-realestate.webp',
+    plateCaption: 'FIG. 06 — Ascetic barrel upgraded to monetized rooftop solar equity.',
     "category": "cross-pollination",
     "issueNumber": "CLASSIC 06",
     "headline": "Diogenes, rebranded as a luxury real-estate founder",
@@ -1418,6 +1430,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     "slug": "gaze-into-the-abyss",
+    plateImage: '/images/plates/plate-nietzsche-hr.webp',
+    plateCaption: 'FIG. 08 — Reciprocal abyssal observation under workplace safety compliance.',
     "category": "cross-pollination",
     "issueNumber": "CLASSIC 08",
     "headline": "Nietzsche’s abyss, rewritten as a Corporate HR policy",
@@ -1886,6 +1900,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     "slug": "in-the-long-run",
+    plateImage: '/images/plates/plate-keynes-longtermist.webp',
+    plateCaption: 'FIG. 12 — Temporal horizon optics calibrated past the present storm.',
     "category": "cross-pollination",
     "issueNumber": "CLASSIC 12",
     "headline": "Keynes’s \"in the long run,\" inverted by a Longtermist EA",
@@ -2096,6 +2112,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     "slug": "shortness-of-life",
+    plateImage: '/images/plates/plate-seneca-lunch.webp',
+    plateCaption: 'FIG. 14 — Stoic hourglass tilted horizontal for an unoptimized lunch.',
     "category": "cross-pollination",
     "issueNumber": "CLASSIC 14",
     "headline": "Seneca on wasting time, hijacked by an Epicurean quiet-quitter",
@@ -2206,6 +2224,8 @@ export const EDITORIAL_CASES: EditorialCase[] = [
 
   buildCase({
     "slug": "work-is-the-curse",
+    plateImage: '/images/plates/plate-wilde-kpi.webp',
+    plateCaption: 'FIG. 15 — Aestheticism processed through an automated ROI calculator.',
     "category": "cross-pollination",
     "issueNumber": "CLASSIC 15",
     "headline": "Oscar Wilde’s epigram, pushed through a LinkedIn KPI dashboard",

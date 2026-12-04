@@ -1016,7 +1016,7 @@ export function createApp({
       visibility: 'public',
       title: 'Socrates, if he had a newsletter and a seed fund',
       description: 'The unmonetized life is not worth shipping. Same uncompromising daily audit; traded the agora for a podcast mic.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-founder-socrates.webp',
     },
     'feared-than-loved': {
       slug: 'feared-than-loved',
@@ -1024,7 +1024,7 @@ export function createApp({
       visibility: 'public',
       title: 'How close is Machiavelli to a Corporate HR memo?',
       description: 'Machiavelli’s Prince rewritten as a Corporate HR Business Partner memo on alignment.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-machiavelli-hr.webp',
     },
     'butcher-brewer-baker': {
       slug: 'butcher-brewer-baker',
@@ -1032,7 +1032,7 @@ export function createApp({
       visibility: 'public',
       title: 'Adam Smith’s exact sentence, turned into a Marxist manifesto',
       description: 'Same structural dependency argument, opposite premise on Dogmaticon.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-smith-marx.webp',
     },
     'power-concedes-nothing': {
       slug: 'power-concedes-nothing',
@@ -1040,7 +1040,7 @@ export function createApp({
       visibility: 'public',
       title: 'Does leverage only apply to politics—or to the self?',
       description: 'Frederick Douglass’s leverage principle under a premise swap on Dogmaticon.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-douglass-leverage.webp',
     },
     'time-is-money': {
       slug: 'time-is-money',
@@ -1048,7 +1048,7 @@ export function createApp({
       visibility: 'public',
       title: 'Benjamin Franklin’s thrift sermon, hijacked by a quiet quitter',
       description: 'Same hourly ledger, flipped premise on Dogmaticon.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-franklin-nap.webp',
     },
     'stand-out-of-my-sun': {
       slug: 'stand-out-of-my-sun',
@@ -1056,7 +1056,7 @@ export function createApp({
       visibility: 'public',
       title: 'Diogenes, rebranded as a luxury real-estate founder',
       description: 'Asceticism, rebranded as a liquidity problem, remains predictably unmonetizable.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-diogenes-realestate.webp',
     },
     'into-the-woods': {
       slug: 'into-the-woods',
@@ -1072,7 +1072,7 @@ export function createApp({
       visibility: 'public',
       title: 'Nietzsche’s abyss, rewritten as a Corporate HR policy',
       description: 'A Nietzsche aphorism, rebranded as a psychological safety KPI.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-nietzsche-hr.webp',
     },
     'ask-not-equity': {
       slug: 'ask-not-equity',
@@ -1104,7 +1104,7 @@ export function createApp({
       visibility: 'public',
       title: 'Keynes’s “in the long run,” inverted by a Longtermist EA',
       description: 'Keynes lamented the long run; the longtermist calmly mortgages it.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-keynes-longtermist.webp',
     },
     'what-doesnt-kill-you': {
       slug: 'what-doesnt-kill-you',
@@ -1120,7 +1120,7 @@ export function createApp({
       visibility: 'public',
       title: 'Seneca on wasting time, hijacked by an Epicurean quiet-quitter',
       description: 'An ancient lecture on time management, recast as permission to log off for lunch.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-seneca-lunch.webp',
     },
     'work-is-the-curse': {
       slug: 'work-is-the-curse',
@@ -1128,7 +1128,7 @@ export function createApp({
       visibility: 'public',
       title: 'Oscar Wilde’s epigram, pushed through a LinkedIn KPI dashboard',
       description: 'A Wilde quip forced through a KPI dashboard, arriving exhausted and monetized.',
-      ogImage: '/images/og-default.png',
+      ogImage: '/images/plates/plate-wilde-kpi.webp',
     },
   };
 
