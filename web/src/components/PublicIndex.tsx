@@ -22,10 +22,18 @@ interface ResolvedSwapOption {
   plateImage?: string | null;
 }
 
+const SOURCE_PORTRAIT_BY_SLUG: Record<string, string> = {
+  'unexamined-life': '/images/portraits/socrates.webp',
+  'feared-than-loved': '/images/portraits/machiavelli.webp',
+  'butcher-brewer-baker': '/images/portraits/adam-smith.webp',
+  'power-concedes-nothing': '/images/portraits/frederick-douglass.webp',
+};
+
 interface IndexEntry {
   slug: string;
   title: string;
   sourceLabel: string;
+  sourcePortrait?: string | null;
   sourceText: string;
   hiddenPremise: string | null;
   premiseFrom: string | null;
@@ -258,6 +266,7 @@ const CURATED_ENTRIES: IndexEntry[] = EDITORIAL_CASES.map((c) => {
     slug: c.slug,
     title: c.headline,
     sourceLabel: c.sourceLabel,
+    sourcePortrait: SOURCE_PORTRAIT_BY_SLUG[c.slug] || null,
     sourceText: c.sourceText,
     hiddenPremise: hidden ? trimSnippet(hidden, 165) : null,
     premiseFrom: c.premiseFrom || c.transform?.axiomFlip?.from || null,
@@ -374,22 +383,34 @@ export function PublicIndex({ onNavigate }: { onNavigate: (path: string) => void
                     <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717a]">
                       Original
                     </div>
-                    <p className="font-reading text-[15px] leading-[1.68] text-[#0a0a0a]">
-                      “
-                      {renderDynamicAnnotatedText(
-                        entry.sourceText,
-                        entry.values,
-                        activeKeyForCard,
-                        (key) => setActiveVal(key ? { slug: entry.slug, key } : null),
+                    <div className="mt-2 flex flex-col items-start gap-4 sm:flex-row">
+                      {entry.sourcePortrait && (
+                        <img
+                          src={entry.sourcePortrait}
+                          alt={entry.sourceLabel}
+                          loading="lazy"
+                          className="aspect-square w-24 shrink-0 rounded-sm border border-[#e4e4e7] bg-white object-contain p-1 sm:w-28"
+                        />
                       )}
-                      ”
-                    </p>
-                    {entry.hiddenPremise && (
-                      <p className="mt-3 border-l-2 border-[#e4e4e7] pl-3 text-xs leading-relaxed text-[#52525b]">
-                        <span className="font-semibold text-[#18181b]">Assumes: </span>
-                        {entry.hiddenPremise}
-                      </p>
-                    )}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-reading text-[15px] leading-[1.68] text-[#0a0a0a]">
+                          “
+                          {renderDynamicAnnotatedText(
+                            entry.sourceText,
+                            entry.values,
+                            activeKeyForCard,
+                            (key) => setActiveVal(key ? { slug: entry.slug, key } : null),
+                          )}
+                          ”
+                        </p>
+                        {entry.hiddenPremise && (
+                          <p className="mt-3 border-l-2 border-[#e4e4e7] pl-3 text-xs leading-relaxed text-[#52525b]">
+                            <span className="font-semibold text-[#18181b]">Assumes: </span>
+                            {entry.hiddenPremise}
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Left Panel Analytics: Original Values + Dogmas */}
