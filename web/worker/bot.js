@@ -134,16 +134,23 @@ export function resolveBotMode(env = {}) {
 export function parseBotMention(mentionText, botHandle = 'dogmaticon') {
   const escaped = String(botHandle || 'dogmaticon').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const raw = String(mentionText || '');
-  const mentionRe = new RegExp(`@${escaped}\\b[:,]?\\s*([a-z-]+)?`, 'i');
+  const mentionRe = new RegExp(`@${escaped}\\b[:,]?\\s*([a-z-]+)?(.*)$`, 'i');
   const match = raw.match(mentionRe);
   if (!match) return { action: 'ignore', command: '' };
 
   const cmd = String(match[1] || '').trim().toLowerCase();
+  const rest = String(match[2] || '').trim();
   if (/^(opt-out|optout|stop|unsubscribe)$/.test(cmd)) {
     return { action: 'opt_out', command: cmd };
   }
   if (/^(compile|examine|analyze)$/.test(cmd)) {
     return { action: 'compile', command: cmd };
+  }
+  if (/^(debate|refute|support)$/.test(cmd)) {
+    const asMatch = rest.match(/^(?:this|it)?\s*as\s+([^\n.!?]{2,60})/i);
+    const persona = asMatch ? asMatch[1].trim() : '';
+    const instruction = persona ? `${cmd} as ${persona}` : cmd;
+    return { action: 'debate', command: cmd, persona, instruction };
   }
   return { action: 'ignore', command: cmd };
 }
@@ -468,7 +475,7 @@ export async function handleBotMention(
     await botStore.recordReply({ platform: 'x', mentionId, parentId, authorId, mode: 'opt_out' });
     return { status: 'opted_out', reason: 'user_opted_out' };
   }
-  if (parsed.action !== 'compile') {
+  if (parsed.action !== 'compile' && parsed.action !== 'debate') {
     return { status: 'skipped', reason: 'not_explicit_invocation' };
   }
 
@@ -503,10 +510,11 @@ export async function handleBotMention(
 
   // 8. Check parent-post deduplication cache before calling inference
   const cacheKeyId = parentId || mentionId;
+  const modeKey = parsed.action === 'debate' ? `debate:${parsed.instruction.toLowerCase()}` : 'compile';
   let replyText = null;
   let cached = false;
 
-  const hit = parentId ? await botStore.getParentCache('x', parentId, 'compile') : null;
+  const hit = parentId ? await botStore.getParentCache('x', parentId, modeKey) : null;
   if (hit?.compactReply) {
     replyText = hit.compactReply;
     cached = true;
@@ -525,18 +533,24 @@ export async function handleBotMention(
       }
     }
 
-    // Reuse existing Dogmaticon Belief IR compiler directly
+    // Reuse existing Dogmaticon Belief IR compiler (+ debate/refute/support mode) directly
     const compiled = await runDogmaticonChat(
-      { message: sourceText, forceParse: true },
+      {
+        message: sourceText,
+        forceParse: true,
+        ...(parsed.action === 'debate' ? { transformInstruction: parsed.instruction } : {}),
+      },
       { llmComplete, jevClient },
     );
 
-    replyText = formatXBotReply(compiled.ir, compiled.worldviewMix, { maxChars: 280 });
+    replyText = parsed.action === 'debate'
+      ? String(compiled.compactReply || compiled.reply || '').slice(0, 280)
+      : formatXBotReply(compiled.ir, compiled.worldviewMix, { maxChars: 280 });
     if (parentId) {
       await botStore.setParentCache({
         platform: 'x',
         parentId: cacheKeyId,
-        modeKey: 'compile',
+        modeKey,
         compactReply: replyText,
       });
     }

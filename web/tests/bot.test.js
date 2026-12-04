@@ -179,3 +179,56 @@ test('handleBotMention enforces dry-run, manual-approval, opt-out, loop preventi
   assert.equal(rBudget.status, 'skipped');
   assert.equal(rBudget.reason, 'x_api_budget_exhausted');
 });
+
+
+import { detectDebateInstruction, runDogmaticonChat } from '../worker/chat.js';
+
+test('parseBotMention and detectDebateInstruction support debate / refute / support (with optional "as <persona>")', async () => {
+  assert.deepEqual(detectDebateInstruction('debate'), { stance: 'debate', persona: '', raw: 'debate' });
+  assert.deepEqual(detectDebateInstruction('debate as Diogenes'), { stance: 'debate', persona: 'Diogenes', raw: 'debate as Diogenes' });
+  assert.deepEqual(detectDebateInstruction('refute this'), { stance: 'refute', persona: '', raw: 'refute this' });
+  assert.deepEqual(detectDebateInstruction('refute as Machiavelli'), { stance: 'refute', persona: 'Machiavelli', raw: 'refute as Machiavelli' });
+  assert.deepEqual(detectDebateInstruction('support'), { stance: 'support', persona: '', raw: 'support' });
+  assert.deepEqual(detectDebateInstruction('support as Stoic'), { stance: 'support', persona: 'Stoic', raw: 'support as Stoic' });
+
+  const m1 = parseBotMention('@dogmaticon refute as Diogenes');
+  assert.equal(m1.action, 'debate');
+  assert.equal(m1.command, 'refute');
+  assert.equal(m1.instruction, 'refute as Diogenes');
+
+  const m2 = parseBotMention('@dogmaticon support');
+  assert.equal(m2.action, 'debate');
+  assert.equal(m2.command, 'support');
+  assert.equal(m2.instruction, 'support');
+
+  const res = await runDogmaticonChat(
+    {
+      message: 'refute as Diogenes',
+      currentIr: {
+        title: 'Hustle Maxim',
+        source: { text: 'Work 80 hours a week or stay broke.' },
+        axioms: [{ id: 'a1', claim: 'Overwork is required for worth.', provenance: 'explicit_in_text', quote: 'Work 80 hours a week or stay broke.' }],
+        values: [{ key: 'ambition', polarity: 'promote', weight: 0.9 }],
+        operators: [{ op: 'REVALUE', target: 'rest', effect: 'equates rest with failure' }],
+      },
+      currentMix: { matches: [{ id: 'venture-capitalism', name: 'Founder / VC', percent: 70 }] },
+    },
+    {
+      llmComplete: async () => ({
+        model: 'mock-muse',
+        usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
+        response: JSON.stringify({
+          targetLens: 'Refute: Diogenes',
+          transformedText: 'The man who works 80 hours to buy a bigger cage is still just a well-paid prisoner. Step out of my sun.',
+          keptOperators: ['REVALUE'],
+          axiomFlip: { from: 'Overwork is required for worth.', to: 'Needing less beats earning more.' },
+          fractureNote: 'Grindset equates freedom with accumulation; Cynicism equates it with needing nothing.',
+          verdict: 'Diogenes declines the equity grant.',
+        }),
+      }),
+    },
+  );
+  assert.equal(res.mode, 'transform');
+  assert.equal(res.transform.targetLens, 'Refute: Diogenes');
+  assert.ok(res.compactReply.length <= 280);
+});

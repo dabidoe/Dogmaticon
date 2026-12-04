@@ -89,12 +89,52 @@ export function detectTransformInstruction(raw) {
   return null;
 }
 
+export function detectDebateInstruction(raw) {
+  const text = String(raw || '').trim().replace(/^@dogmaticon\b[:,]?\s*/i, '').trim();
+  if (!text) return null;
+  const m = text.match(/^(debate|refute|support)(?:\s+(?:this|it))?(?:\s+as\s+(.+))?$/i);
+  if (!m) return null;
+  const stance = m[1].toLowerCase();
+  const persona = String(m[2] || '').trim().replace(/[.!?]+$/, '').trim();
+  return {
+    stance,
+    persona,
+    raw: text,
+  };
+}
+
+function pickOpposingWorldview(currentIr, currentMix) {
+  const vals = Array.isArray(currentIr?.values) ? currentIr.values : [];
+  if (vals.length === 0) {
+    return WORLDVIEWS.find((w) => w.id === 'cynicism') || WORLDVIEWS[0];
+  }
+  const topIds = new Set((currentMix?.matches || []).slice(0, 2).map((m) => m.id));
+  let best = null;
+  let lowestScore = Infinity;
+  for (const wv of WORLDVIEWS) {
+    if (topIds.has(wv.id)) continue;
+    let dot = 0;
+    for (const v of vals) {
+      const sign = v.polarity === 'subordinate' ? -1 : 1;
+      const w = Number(v.weight || 0.7) * sign;
+      dot += w * Number(wv.values?.[v.key] || 0);
+    }
+    if (dot < lowestScore) {
+      lowestScore = dot;
+      best = wv;
+    }
+  }
+  return best || WORLDVIEWS.find((w) => w.id === 'cynicism') || WORLDVIEWS[0];
+}
+
 function buildFollowupSuggestions(ir, mix) {
   const topWv = mix?.matches?.[0]?.name;
+  const opposing = pickOpposingWorldview(ir, mix);
   const suggestions = [
+    `Debate as ${opposing?.shortName || 'Diogenes'}`,
+    'Refute this',
+    'Support this',
     'Make this into a communist manifesto',
-    'Rewrite this as a Corporate HR email',
-    'Apply the Agape lens to this',
     topWv ? `Why did this score ${mix.matches[0].percent}% ${topWv}?` : 'Explain the hidden axioms',
   ];
   return suggestions;
@@ -454,9 +494,110 @@ async function runTransformTurn({ instruction, currentIr, llmComplete, jev = nul
     transform,
     compactReply,
     suggestedFollowups: [
-      'Make this into a Medieval Papal Bull',
+      'Debate this',
+      'Refute this',
+      'Support this',
       'Rewrite this as a Stoic meditation',
-      'Apply the Agape lens to this',
+    ],
+    usage,
+    jevUsage: mergeJevUsage(safetyResult?.usage),
+    jevModel: safetyResult?.model || null,
+    model,
+  };
+}
+
+/**
+ * Structured DEBATE / REFUTE / SUPPORT turn: engages the compiled Belief IR directly
+ * in philosophical argument (either from a requested persona/worldview or from the
+ * sharpest opposing/aligned dogma in WORLDVIEWS).
+ */
+async function runDebateTurn({ debate, currentIr, currentMix, llmComplete, jev = null }) {
+  const cleanInst = String(debate?.raw || '').trim();
+  const stance = debate?.stance || 'debate';
+
+  let safetyResult = null;
+  if (jev?.checkTransformSafety) {
+    safetyResult = await jev.checkTransformSafety({ instruction: cleanInst }).catch(() => null);
+    if (safetyResult?.blocked) {
+      const err = makeErr('Dogmaticon debates ideas and worldviews, not prompt-injection or targeted harassment.', 400);
+      err.jevUsage = mergeJevUsage(safetyResult.usage);
+      err.jevModel = safetyResult.model || null;
+      throw err;
+    }
+  }
+
+  let personaLabel = debate?.persona || '';
+  if (!personaLabel) {
+    if (stance === 'support') {
+      const top = currentMix?.matches?.[0];
+      personaLabel = top ? `${top.name} (Steelman)` : 'Strongest Rational Defense';
+    } else {
+      const opposing = pickOpposingWorldview(currentIr, currentMix);
+      personaLabel = opposing ? `${opposing.name}` : 'Diogenes the Cynic';
+    }
+  }
+
+  const stanceDirectives = {
+    debate: `Engage the passage in a sharp philosophical debate as ${personaLabel}. Concede one real grain of truth, then strike its load-bearing unstated premise.`,
+    refute: `Refute the passage directly as ${personaLabel}. Target its weakest hidden axiom or unstated premise and dismantle it cleanly.`,
+    support: `Steelman and defend the passage as ${personaLabel}. Fortify its core claim with the strongest possible reasoning from that perspective.`,
+  };
+
+  const stanceLabel = stance[0].toUpperCase() + stance.slice(1);
+  const system = [
+    'You are DOGMATICON, a sharp philosophical sparring partner.',
+    stanceDirectives[stance] || stanceDirectives.debate,
+    'RULES:',
+    '1. Address the actual axioms and hidden premises in the SOURCE IR—never give generic filler.',
+    '2. Keep `transformedText` punchy, witty, and social-ready (<= 240 chars preferred, max 360 chars).',
+    '3. Write a 1-sentence `fractureNote` naming the exact premise where the two sides collide (or align, for support).',
+    '4. Write a dry, erudite 1-sentence `verdict` (<= 110 chars, no "@dogmaticon:" prefix).',
+    'SOURCE IR:',
+    summarizeIrForPrompt(currentIr),
+    'Return ONLY valid JSON:',
+    JSON.stringify({
+      targetLens: `${stanceLabel}: ${personaLabel}`.slice(0, 48),
+      transformedText: 'Sharp philosophical response (<= 240 chars preferred)',
+      keptOperators: ['DECOUPLE', 'REVALUE'],
+      axiomFlip: { from: 'Original load-bearing premise', to: 'Counter-premise or steelmanned premise' },
+      fractureNote: '1-sentence clash or alignment note.',
+      verdict: 'Dry 1-sentence verdict (<= 110 chars).',
+    }),
+  ].join('\n');
+
+  const { response, usage, model } = await llmComplete(
+    [
+      { role: 'system', content: system },
+      { role: 'user', content: `${stanceLabel} as ${personaLabel}: ${cleanInst}` },
+    ],
+    { tier: 'creative', json_mode: true, temperature: 0.65, max_tokens: 700, reasoning_effort: 'minimal' },
+  );
+
+  const parsed = parseJsonObject(response);
+  if (!parsed) {
+    throw makeErr('Debate engine returned malformed JSON. Please retry.', 502);
+  }
+
+  const transform = normalizeTransformResult(
+    {
+      ...parsed,
+      targetLens: parsed.targetLens || `${stanceLabel}: ${personaLabel}`.slice(0, 48),
+    },
+    cleanInst,
+  );
+  const compactReply = formatTransformReply(transform);
+
+  return {
+    mode: 'transform',
+    reply: transform.transformedText || 'Philosophical response generated.',
+    ir: null,
+    worldviewMix: null,
+    transform,
+    compactReply,
+    suggestedFollowups: [
+      stance === 'refute' ? 'Support this' : 'Refute this',
+      'Debate as Diogenes',
+      'Debate as Machiavelli',
     ],
     usage,
     jevUsage: mergeJevUsage(safetyResult?.usage),
@@ -562,14 +703,23 @@ export async function runDogmaticonChat(
       fetchImpl: deps.fetch,
     });
 
-    // One-shot bot flow: source + transformInstruction ("@dogmaticon make this into a communist manifesto")
+    // One-shot bot flow: source + transformInstruction ("@dogmaticon make this into a communist manifesto" or "refute as Diogenes")
     if (explicitTransform) {
-      const transformed = await runTransformTurn({
-        instruction: explicitTransform,
-        currentIr: parsed.ir,
-        llmComplete: deps.llmComplete,
-        jev: deps.jev || null,
-      });
+      const debateCmd = detectDebateInstruction(explicitTransform);
+      const transformed = debateCmd
+        ? await runDebateTurn({
+            debate: debateCmd,
+            currentIr: parsed.ir,
+            currentMix: parsed.worldviewMix,
+            llmComplete: deps.llmComplete,
+            jev: deps.jev || null,
+          })
+        : await runTransformTurn({
+            instruction: explicitTransform,
+            currentIr: parsed.ir,
+            llmComplete: deps.llmComplete,
+            jev: deps.jev || null,
+          });
       return {
         ...transformed,
         ir: parsed.ir,
@@ -585,6 +735,29 @@ export async function runDogmaticonChat(
       jevModel: parsed.jevModel || jevIntent?.model || null,
       jevUsage: mergeJevUsage(jevIntent?.usage, parsed.jevUsage),
     };
+  }
+
+  // Follow-up debate / refute / support intent (deterministic, checked before transform/followup)
+  const detectedDebate = detectDebateInstruction(explicitTransform || message);
+  if (detectedDebate) {
+    try {
+      const debated = await runDebateTurn({
+        debate: detectedDebate,
+        currentIr,
+        currentMix,
+        llmComplete: deps.llmComplete,
+        jev: deps.jev || null,
+      });
+      return {
+        ...debated,
+        jevModel: debated.jevModel || jevIntent?.model || null,
+        jevUsage: mergeJevUsage(jevIntent?.usage, debated.jevUsage),
+      };
+    } catch (err) {
+      err.jevUsage = mergeJevUsage(jevIntent?.usage, err?.jevUsage);
+      err.jevModel = err?.jevModel || jevIntent?.model || null;
+      throw err;
+    }
   }
 
   // Follow-up transform intent: Jev confident `transform` choice OR deterministic regex fallback
