@@ -336,12 +336,14 @@ export const EDITORIAL_CASES: EditorialCase[] = [
         premiseTo: 'Shared stake and mutual trust outlast any threat of punishment',
         transformedText:
           'It is far safer to be trusted than feared, if one of the two must be lacking. For fear is preserved by a threat of punishment which, owing to the resilience of free people, collapses the moment the grip weakens; but trust preserves you by a shared stake that outlasts any ruler.',
+        plateImage: '/images/plates/plate-machiavelli-solidarity.webp',
       },
       {
         targetLens: 'Agape',
         premiseTo: 'Unconditional mercy breaks cycles of retaliation that coercion only deepens',
         transformedText:
           'It is far braver to love than to intimidate, even when one must be risked. For fear is preserved by a dread of punishment which hardens every heart it binds; but mercy preserves you by a grace that disarms the enemy before the sword is drawn.',
+        plateImage: '/images/plates/plate-machiavelli-agape.webp',
       },
     ],
   }),
@@ -460,6 +462,7 @@ export const EDITORIAL_CASES: EditorialCase[] = [
         premiseTo: 'Shared fate and mutual care sustain communities when market incentives fail',
         transformedText:
           'It is not from the profit motive of the neighbor, the nurse, or the teacher that a town survives its worst week, but from their regard for a shared fate. We address ourselves, not to their invoice but to their solidarity, and never talk to them of our leverage but of our mutual need.',
+        plateImage: '/images/plates/plate-smith-solidarity.webp',
       },
     ],
   }),
@@ -579,6 +582,7 @@ export const EDITORIAL_CASES: EditorialCase[] = [
         premiseTo: 'Geopolitical rivals expand into whatever vacuum a state leaves undefended',
         transformedText:
           'Rivals concede nothing without deterrence. They never did and they never will. Find out just what border a state will quietly leave undefended and you have found out the exact measure of territory which will be taken from them.',
+        plateImage: '/images/plates/plate-douglass-realpolitik.webp',
       },
     ],
   }),
