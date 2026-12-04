@@ -310,18 +310,28 @@ export function DogmasView({
                   isFocused ? 'border-[#0044cc] ring-1 ring-[#0044cc]' : 'border-[#e4e4e7]'
                 }`}
               >
-                {/* Header */}
-                <div className="border-b border-[#f4f4f5] bg-[#fafafa] px-5 py-3.5">
-                  <div className="flex items-start gap-4">
-                    <img
-                      src={`/images/dogmas/${wv.id}.webp`}
-                      alt={wv.name}
-                      loading="lazy"
-                      className="h-16 w-16 shrink-0 rounded-sm border border-[#e4e4e7] bg-white object-contain p-1"
-                    />
-                    <div className="min-w-0 flex-1">
+                {/* Main 2-column specimen layout: Illustration plate + Dogma details */}
+                <div className="grid md:grid-cols-12">
+                  {/* Left: Editorial spot illustration plate */}
+                  <div className="flex flex-col items-center justify-between border-b border-[#f4f4f5] bg-white p-5 md:col-span-3 md:border-b-0 md:border-r">
+                    <div className="flex w-full items-center justify-center">
+                      <img
+                        src={`/images/dogmas/${wv.id}.webp`}
+                        alt={wv.name}
+                        loading="lazy"
+                        className="aspect-square w-full max-w-[176px] object-contain"
+                      />
+                    </div>
+                    <div className="mt-3 w-full border-t border-[#f4f4f5] pt-2 text-center font-mono text-[10px] uppercase tracking-[0.08em] text-[#71717a]">
+                      {DOGMA_CATEGORY_BY_ID[wv.id] || 'dogma'}
+                    </div>
+                  </div>
+
+                  {/* Right: Title, operators, premises, and values */}
+                  <div className="flex flex-col md:col-span-9">
+                    <div className="border-b border-[#f4f4f5] bg-[#fafafa]/70 px-5 py-4">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#0a0a0a]">
+                        <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#0a0a0a]">
                           {wv.name}
                         </h2>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -345,13 +355,11 @@ export function DogmasView({
                           })}
                         </div>
                       </div>
-                      <p className="mt-1 text-sm text-[#52525b]">{wv.tagline}</p>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#52525b]">{wv.tagline}</p>
                     </div>
-                  </div>
-                </div>
 
-                {/* Body: Core Premises + Value Hierarchy */}
-                <div className="grid gap-6 p-5 md:grid-cols-12">
+                    {/* Body: Core Premises + Value Hierarchy */}
+                    <div className="grid flex-1 gap-6 p-5 md:grid-cols-12">
                   <div className="md:col-span-6">
                     <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#71717a]">
                       Core premises
@@ -458,6 +466,8 @@ export function DogmasView({
                         </div>
                       </div>
                     )}
+                  </div>
+                </div>
                   </div>
                 </div>
 
