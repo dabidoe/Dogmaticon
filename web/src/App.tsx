@@ -238,12 +238,12 @@ export default function App() {
             <a
               href="/"
               onClick={navLinkClick('/')}
-              className="inline-flex items-center gap-2.5 text-base font-semibold tracking-[-0.02em] text-[#0a0a0a]"
+              className="inline-flex items-center gap-3 text-lg font-semibold tracking-[-0.025em] text-[#0a0a0a]"
             >
               <img
-                src="/images/dogmaticon-avatar.png"
-                alt=""
-                className="h-7 w-7 rounded-full border border-[#e4e4e7] object-cover"
+                src="/images/dogmaticon-logo.webp"
+                alt="Dogmaticon"
+                className="h-10 w-10 rounded-sm border border-[#e4e4e7] bg-white object-contain p-0.5"
               />
               <span>Dogmaticon</span>
             </a>
@@ -605,9 +605,9 @@ export default function App() {
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
           <span className="inline-flex items-center gap-2">
             <img
-              src="/images/dogmaticon-avatar.png"
+              src="/images/dogmaticon-logo.webp"
               alt=""
-              className="h-4 w-4 rounded-full border border-[#e4e4e7] object-cover"
+              className="h-5 w-5 rounded-xs border border-[#e4e4e7] bg-white object-contain p-0.5"
             />
             <span>Dogmaticon · Open-source under MIT</span>
           </span>
