@@ -19,6 +19,7 @@ interface ResolvedSwapOption {
   premiseTo: string | null;
   transformedText: string;
   dogma: TargetDogmaProfile | null;
+  plateImage?: string | null;
 }
 
 interface IndexEntry {
@@ -234,19 +235,23 @@ const CURATED_ENTRIES: IndexEntry[] = EDITORIAL_CASES.map((c) => {
   const foil = c.worldviewMix?.opposites?.[0];
   const swapOptions: ResolvedSwapOption[] = [];
   if (c.transform?.targetLens && c.transform?.transformedText) {
+    const primaryDogma = resolveSwapDogma(c.transform.targetLens);
     swapOptions.push({
       targetLens: c.transform.targetLens,
       premiseTo: c.premiseTo || c.transform.axiomFlip?.to || null,
       transformedText: c.transform.transformedText,
-      dogma: resolveSwapDogma(c.transform.targetLens),
+      dogma: primaryDogma,
+      plateImage: c.plateImage || (primaryDogma ? `/images/dogmas/${primaryDogma.id}.webp` : null),
     });
   }
   for (const alt of c.altSwaps || []) {
+    const altDogma = resolveSwapDogma(alt.targetLens);
     swapOptions.push({
       targetLens: alt.targetLens,
       premiseTo: alt.premiseTo,
       transformedText: alt.transformedText,
-      dogma: resolveSwapDogma(alt.targetLens),
+      dogma: altDogma,
+      plateImage: alt.plateImage || (altDogma ? `/images/dogmas/${altDogma.id}.webp` : null),
     });
   }
   return {
@@ -545,15 +550,27 @@ export function PublicIndex({ onNavigate }: { onNavigate: (path: string) => void
                           </span>
                         )}
                       </div>
-                      <p className="font-reading text-[15px] leading-[1.68] text-[#18181b]">
-                        “{activeSwap.transformedText}”
-                      </p>
-                      {activeSwap.premiseTo && (
-                        <p className="mt-3 border-l-2 border-[#0044cc]/40 pl-3 text-xs leading-relaxed">
-                          <span className="font-semibold text-[#0044cc]">New premise: </span>
-                          <span className="text-[#18181b]">{activeSwap.premiseTo}</span>
-                        </p>
-                      )}
+                      <div className="mt-2 flex flex-col items-start gap-4 sm:flex-row">
+                        {activeSwap.plateImage && (
+                          <img
+                            src={activeSwap.plateImage}
+                            alt={`${entry.sourceLabel} as ${activeSwap.targetLens}`}
+                            loading="lazy"
+                            className="aspect-[3/2] w-full shrink-0 rounded-sm border border-[#e4e4e7] bg-white object-contain p-1.5 sm:w-36"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="font-reading text-[15px] leading-[1.68] text-[#18181b]">
+                            “{activeSwap.transformedText}”
+                          </p>
+                          {activeSwap.premiseTo && (
+                            <p className="mt-3 border-l-2 border-[#0044cc]/40 pl-3 text-xs leading-relaxed">
+                              <span className="font-semibold text-[#0044cc]">New premise: </span>
+                              <span className="text-[#18181b]">{activeSwap.premiseTo}</span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
                     {/* Right Panel Analytics: Target Values + Target Dogma */}

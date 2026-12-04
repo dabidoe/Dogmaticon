@@ -233,17 +233,17 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
       {/* Masthead */}
       <header className="sticky top-0 z-30 border-b border-[#e4e4e7] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-8">
             <a
               href="/"
               onClick={navLinkClick('/')}
-              className="inline-flex items-center gap-3 text-lg font-semibold tracking-[-0.025em] text-[#0a0a0a]"
+              className="inline-flex items-center gap-3 text-xl font-bold tracking-[-0.03em] text-[#0a0a0a]"
             >
               <img
                 src="/images/dogmaticon-logo.webp"
                 alt="Dogmaticon"
-                className="h-10 w-10 rounded-sm border border-[#e4e4e7] bg-white object-contain p-0.5"
+                className="h-12 w-12 shrink-0 object-contain"
               />
               <span>Dogmaticon</span>
             </a>

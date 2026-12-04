@@ -19,6 +19,7 @@ export interface SwapOption {
   targetLens: string;
   premiseTo: string;
   transformedText: string;
+  plateImage?: string;
 }
 
 export interface EditorialCase {
@@ -210,12 +211,14 @@ export const EDITORIAL_CASES: EditorialCase[] = [
         premiseTo: 'Unhurried presence, friendship, and simple joy define a worthwhile life',
         transformedText:
           'The over-examined life is scarcely lived at all. To weigh every pleasure and friendship under constant cross-examination is not the greatest good to man, but a quiet way to starve the day of joy.',
+        plateImage: '/images/plates/plate-epicurean-socrates.webp',
       },
       {
         targetLens: 'Corporate HR',
         premiseTo: 'Documented alignment and daily KPI reviews define a worthwhile contributor',
         transformedText:
           'The undocumented workflow is not worth scaling. To sync every day about alignment and the other OKRs you hear me cascading and auditing myself and others is the greatest value-add to the org.',
+        plateImage: '/images/plates/plate-hr-socrates.webp',
       },
     ],
   }),
