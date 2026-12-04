@@ -20,7 +20,7 @@
     "FIREBASE_PROJECT_ID": "dogmaticon-app",
     "ADMIN_EMAILS": "davebaereastridge@gmail.com",
     "BOT_HANDLE_DAILY_LIMIT": "3",
-    "PUBLIC_BASE_URL": "https://dogmaticon.davebaereastridge.workers.dev"
+    "PUBLIC_BASE_URL": "https://dogmaticon.d0gma.workers.dev"
   },
   "d1_databases": [
     {
