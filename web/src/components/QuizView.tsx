@@ -463,8 +463,6 @@ export function QuizView({
   if (phase === 'results' && result) {
     const closestHuman = neighbors.humans[0] || null;
     const otherHumans = neighbors.humans.slice(1, 3);
-    const closestAI = neighbors.ai[0] || null;
-    const otherAI = neighbors.ai.slice(1, 3);
 
     return (
       <div className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
@@ -710,7 +708,7 @@ export function QuizView({
               Who You Stand Beside
             </h2>
             <p className="mt-1 text-sm text-[#52525b]">
-              Historical thinkers, living figures, and tested AI models nearest to your choices.
+              Historical thinkers and contemporary figures nearest to your choices.
             </p>
           </div>
 
@@ -784,118 +782,58 @@ export function QuizView({
             </div>
           </div>
 
-          {/* 2. Closest Contemporary Specimen & Closest Tested AI Model */}
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#e4e4e7] bg-white p-5 flex flex-col justify-between">
-              <div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#71717a] mb-3">
-                  Closest Contemporary &amp; Historical Specimen
-                </div>
-                {closestHuman && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackTelemetry('atlas_from_quiz', { targetId: closestHuman.specimen.id });
-                      onNavigate(`/specimens/${closestHuman.specimen.id}`);
-                    }}
-                    className="group w-full rounded-xl border border-[#e5dfd2] bg-[#f7f5f0] p-4 text-left hover:border-[#a1a1aa]"
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-serif text-xl font-semibold text-[#0a0a0a] group-hover:underline">
-                        {closestHuman.specimen.name}
-                      </span>
-                      <span className="rounded-full bg-white border border-[#e5dfd2] px-2.5 py-0.5 font-mono text-[10px] text-[#52525b]">
-                        {closestHuman.bandLabel}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-xs text-[#52525b]">
-                      {closestHuman.specimen.role} · {closestHuman.topDogma}
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[#3f3f46] line-clamp-2">
-                      {closestHuman.specimen.summary}
-                    </p>
-                  </button>
-                )}
-                {otherHumans.length > 0 && (
-                  <div className="mt-3 space-y-1.5">
-                    {otherHumans.map(({ specimen, bandLabel, topDogma }) => (
-                      <button
-                        key={specimen.id}
-                        type="button"
-                        onClick={() => {
-                          trackTelemetry('atlas_from_quiz', { targetId: specimen.id });
-                          onNavigate(`/specimens/${specimen.id}`);
-                        }}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#fafafa]"
-                      >
-                        <div>
-                          <div className="text-sm font-medium text-[#0a0a0a]">{specimen.name}</div>
-                          <div className="text-[11px] text-[#71717a]">{topDogma}</div>
-                        </div>
-                        <span className="text-xs text-[#71717a]">{bandLabel}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+          {/* 2. Closest Contemporary & Historical Specimen */}
+          <div className="rounded-xl border border-[#e4e4e7] bg-white p-5">
+            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#71717a] mb-3">
+              Closest Contemporary &amp; Historical Specimen
             </div>
-
-            <div className="rounded-xl border border-[#e4e4e7] bg-white p-5 flex flex-col justify-between">
-              <div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#2b5863] mb-3">
-                  Closest Tested AI Model
-                </div>
-                {closestAI && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      trackTelemetry('atlas_from_quiz', { targetId: closestAI.specimen.id });
-                      onNavigate(`/specimens/${closestAI.specimen.id}`);
-                    }}
-                    className="group w-full rounded-xl border border-[#d6e4e7] bg-[#f4f8f9] p-4 text-left hover:border-[#2b5863]"
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-serif text-xl font-semibold text-[#0a0a0a] group-hover:underline">
-                        {closestAI.specimen.name}
-                      </span>
-                      <span className="rounded-full bg-white border border-[#d6e4e7] px-2.5 py-0.5 font-mono text-[10px] text-[#2b5863]">
-                        {closestAI.bandLabel}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-xs text-[#2b5863]">
-                      {closestAI.topDogma}
-                      {closestAI.specimen.dri?.quadrant ? ` · ${closestAI.specimen.dri.quadrant}` : ''}
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[#3f3f46] line-clamp-2">
-                      {closestAI.specimen.summary}
-                    </p>
-                  </button>
-                )}
-                {otherAI.length > 0 && (
-                  <div className="mt-3 space-y-1.5">
-                    {otherAI.map(({ specimen, bandLabel, topDogma }) => (
-                      <button
-                        key={specimen.id}
-                        type="button"
-                        onClick={() => {
-                          trackTelemetry('atlas_from_quiz', { targetId: specimen.id });
-                          onNavigate(`/specimens/${specimen.id}`);
-                        }}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-[#fafafa]"
-                      >
-                        <div>
-                          <div className="text-sm font-medium text-[#0a0a0a]">{specimen.name}</div>
-                          <div className="text-[11px] text-[#71717a]">
-                            {topDogma}
-                            {specimen.dri?.quadrant ? ` · ${specimen.dri.quadrant}` : ''}
-                          </div>
-                        </div>
-                        <span className="text-xs text-[#2b5863]">{bandLabel}</span>
-                      </button>
-                    ))}
+            <div className="grid gap-4 sm:grid-cols-2 items-start">
+              {closestHuman && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackTelemetry('atlas_from_quiz', { targetId: closestHuman.specimen.id });
+                    onNavigate(`/specimens/${closestHuman.specimen.id}`);
+                  }}
+                  className="group w-full rounded-xl border border-[#e5dfd2] bg-[#f7f5f0] p-4 text-left hover:border-[#a1a1aa]"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-serif text-xl font-semibold text-[#0a0a0a] group-hover:underline">
+                      {closestHuman.specimen.name}
+                    </span>
+                    <span className="rounded-full bg-white border border-[#e5dfd2] px-2.5 py-0.5 font-mono text-[10px] text-[#52525b]">
+                      {closestHuman.bandLabel}
+                    </span>
                   </div>
-                )}
-              </div>
+                  <div className="mt-0.5 text-xs text-[#52525b]">
+                    {closestHuman.specimen.role} · {closestHuman.topDogma}
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[#3f3f46] line-clamp-2">
+                    {closestHuman.specimen.summary}
+                  </p>
+                </button>
+              )}
+              {otherHumans.length > 0 && (
+                <div className="space-y-2">
+                  {otherHumans.map(({ specimen, bandLabel, topDogma }) => (
+                    <button
+                      key={specimen.id}
+                      type="button"
+                      onClick={() => {
+                        trackTelemetry('atlas_from_quiz', { targetId: specimen.id });
+                        onNavigate(`/specimens/${specimen.id}`);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl border border-[#f4f4f5] px-3.5 py-3 text-left hover:border-[#d4d4d8] hover:bg-[#fafafa]"
+                    >
+                      <div>
+                        <div className="text-sm font-medium text-[#0a0a0a]">{specimen.name}</div>
+                        <div className="text-[11px] text-[#71717a]">{specimen.role} · {topDogma}</div>
+                      </div>
+                      <span className="text-xs text-[#71717a]">{bandLabel}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

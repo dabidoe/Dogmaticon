@@ -5,7 +5,7 @@
   "wildcardPrompt": {
     "id": "wildcard-principle",
     "internalTitle": "Living Principle Wildcard",
-    "prompt": "In one sentence, what rule or principle do you actually try to live by?",
+    "prompt": "In one sentence, what rule or principle do you actually try to live by? (optional)",
     "placeholder": "e.g. Leave people better than I found them, without losing my own spine."
   },
   "questions": [
