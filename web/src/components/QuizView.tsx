@@ -1223,53 +1223,62 @@ export function QuizView({
               </div>
             )}
 
-            {/* UNOBTRUSIVE SELECTIVE WRITE-IN (Only on designated nuanced prompts) */}
+            {/* BARE OPTIONAL WRITE-IN BLANK (No precursor toggle — only on designated prompts) */}
             {activeQuestion.allowWriteIn && (
-              <div className="mt-4 pt-3 border-t border-[#f4f4f5]">
-                {!writeInOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => setWriteInOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-xs text-[#71717a] hover:text-[#18181b]"
-                  >
-                    <PenLine className="h-3.5 w-3.5" /> None of these fit? Write your own
-                  </button>
-                ) : authUser ? (
-                  <div className="space-y-2">
-                    <div className="flex gap-2">
+              <div className="mt-3">
+                {authUser ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 rounded-xl border border-dashed border-[#d4d4d8] bg-[#fafafa] px-3.5 py-2.5 focus-within:border-[#18181b] focus-within:border-solid focus-within:bg-white transition-colors">
                       <input
                         type="text"
                         maxLength={240}
                         value={writeInText}
                         onChange={(e) => setWriteInText(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !writeInLoading) handleSubmitWriteIn();
+                          if (e.key === 'Enter' && !writeInLoading && writeInText.trim().length >= 4) {
+                            handleSubmitWriteIn();
+                          }
                         }}
-                        placeholder="Write your own reaction in one short sentence…"
-                        className="flex-1 rounded-lg border border-[#d4d4d8] bg-[#fafafa] px-3 py-2 text-xs text-[#18181b] placeholder:text-[#a1a1aa] focus:border-[#18181b] focus:bg-white focus:outline-none"
+                        placeholder="Or write your own…"
+                        className="flex-1 bg-transparent text-sm text-[#18181b] placeholder:text-[#a1a1aa] focus:outline-none"
                       />
-                      <button
-                        type="button"
-                        disabled={writeInLoading || writeInText.trim().length < 4}
-                        onClick={handleSubmitWriteIn}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181b] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#27272a] disabled:opacity-40"
-                      >
-                        {writeInLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Use'}
-                      </button>
+                      {writeInText.trim().length > 0 && (
+                        <button
+                          type="button"
+                          disabled={writeInLoading || writeInText.trim().length < 4}
+                          onClick={handleSubmitWriteIn}
+                          aria-label="Submit written answer"
+                          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#18181b] text-white hover:bg-[#27272a] disabled:opacity-40"
+                        >
+                          {writeInLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
+                        </button>
+                      )}
                     </div>
                     {writeInError && <p className="text-[11px] text-red-700">{writeInError}</p>}
                   </div>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f7f5f0] px-3 py-2 text-xs text-[#52525b]">
-                    <span>Sign in to score your own written answer live.</span>
-                    {onSignIn && (
-                      <button
-                        type="button"
-                        onClick={onSignIn}
-                        className="font-medium text-[#2b5863] underline underline-offset-2 hover:text-[#18181b]"
-                      >
-                        Sign in
-                      </button>
+                  <div className="space-y-1.5">
+                    <input
+                      type="text"
+                      readOnly
+                      onFocus={() => setWriteInOpen(true)}
+                      onClick={() => setWriteInOpen(true)}
+                      placeholder="Or write your own…"
+                      className="w-full cursor-pointer rounded-xl border border-dashed border-[#d4d4d8] bg-[#fafafa] px-3.5 py-2.5 text-sm text-[#71717a] placeholder:text-[#a1a1aa] hover:border-[#a1a1aa] focus:outline-none"
+                    />
+                    {writeInOpen && (
+                      <div className="flex items-center justify-between gap-2 px-1 text-xs text-[#52525b]">
+                        <span>Sign in to score your own answer live.</span>
+                        {onSignIn && (
+                          <button
+                            type="button"
+                            onClick={onSignIn}
+                            className="font-medium text-[#2b5863] underline underline-offset-2 hover:text-[#18181b]"
+                          >
+                            Sign in
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
