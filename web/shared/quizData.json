@@ -315,7 +315,7 @@
       "domain": "relational",
       "question_type": "threshold",
       "plate": null,
-      "scenario": "Someone who deliberately betrayed you and caused you serious harm now faces ruin and asks for your help, without offering a clear apology. What do you do?",
+      "scenario": "A former partner who deliberately burned you—costing you years of work—now faces bankruptcy and asks for your help, without quite apologizing. What do you do?",
       "choices": [
         {
           "id": "betrayer_restitution",
@@ -388,7 +388,7 @@
         {
           "id": "betrayer_anonymous",
           "style": "conditional",
-          "text": "Give minimal anonymous aid to prevent their total ruin—accepting they will never know I helped or owe me anything.",
+          "text": "Offer quiet, anonymous help to keep them from going under—knowing they will never know it came from me.",
           "axioms": [
             "bounded_mercy"
           ],
@@ -741,7 +741,7 @@
       "domain": "civic",
       "question_type": "thought_experiment",
       "plate": "/images/plates/quiz-08-peace-pill.jpg",
-      "scenario": "A safe compound added to the public water supply would eliminate violent crime overnight, at the cost of mildly dampening everyone’s sharpest anger, ambition, and romantic passion. Do you support it?",
+      "scenario": "A safe, mandatory civic treatment could eliminate violent crime within a year, at the cost of mildly blunting everyone’s sharpest anger, ambition, and romantic intensity. Do you support it?",
       "choices": [
         {
           "id": "pill_yes",
@@ -849,7 +849,7 @@
       "domain": "civic",
       "question_type": "forced_tradeoff",
       "plate": null,
-      "scenario": "You control a $100M public fund. You can either lift 10,000 struggling families out of debt permanently, or back 5 rare scientists and artists poised to produce generational breakthroughs. Where does it go?",
+      "scenario": "You direct a $100M endowment. You can permanently clear medical and housing debt for 10,000 struggling families, or give five extraordinary scientists and artists a lifetime of unrestricted backing. Where does it go?",
       "choices": [
         {
           "id": "fund_split",
@@ -872,7 +872,7 @@
         {
           "id": "fund_peaks",
           "style": "unconditional",
-          "text": "The 5 breakthroughs. Advancing the highest human achievement matters enough to leave those families in debt.",
+          "text": "The five breakthroughs. Pushing the ceiling of human achievement matters more, even if those families stay burdened.",
           "axioms": [
             "asymmetric_excellence"
           ],
@@ -961,7 +961,7 @@
       "domain": "existential",
       "question_type": "interpretation",
       "plate": null,
-      "scenario": "Someone lives a contented, harmless life without producing anything remarkable, helping many people, or pursuing personal growth. Has anything been wasted?",
+      "scenario": "A person lives a quiet, contented life—kind to the few people around them, harming no one, yet never building anything lasting or pushing past their comfort zone. Has anything been wasted?",
       "choices": [
         {
           "id": "life_duty",

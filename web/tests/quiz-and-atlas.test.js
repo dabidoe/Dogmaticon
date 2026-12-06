@@ -82,3 +82,34 @@ test('Living Philosophical Atlas specimens support live evidence toggling, role-
   assert.ok(comp.professedCosine > 0.5, `Expected strong professed alignment between Sanders & Francis, got ${comp.professedCosine}`);
   assert.ok(SPECIMENS.some((s) => s.category === 'ai_model' && s.dri?.ratio > 2));
 });
+
+test('Quick Dogma result includes illustrated archetype plate, philosophical neighbors, hybrid margin, and answer-level tensions', () => {
+  const tensionAnswers = {
+    'perfect-illusion-001': 'illusion_reality',
+    'calm-vs-storm-001': 'storm_duty',
+    'machines-masterpiece-001': 'art_human_craft',
+    'fallen-betrayer-001': 'betrayer_mercy',
+    'inheritance-split-001': 'inherit_strangers',
+    'perfect-prediction-001': 'predict_compatibilist',
+    'last-human-001': 'last_realism',
+    'peace-pill-001': 'pill_no_freedom',
+    'peaks-vs-floors-001': 'fund_floors',
+    'unproductive-life-001': 'life_duty',
+    'unbearable-truth-001': 'truth_abandon',
+    'ultimate-ceiling-001': 'destiny_equity',
+  };
+
+  const res = scoreQuickDogma(tensionAnswers);
+  assert.ok(res.archetype.plate.startsWith('/images/'), 'Archetype must have an illustrated plate path');
+  assert.equal(typeof res.archetype.topMargin, 'number');
+  assert.equal(typeof res.archetype.isClusteredHybrid, 'boolean');
+  assert.equal(res.philosophicalNeighbors.length, 3);
+  for (const n of res.philosophicalNeighbors) {
+    assert.ok(n.name && n.era && n.tradition && n.image && n.dogmaId);
+  }
+  assert.match(
+    res.unresolvedQuestion,
+    /freedom.*obligations|commitment become captivity/i,
+    'Expected answer-level freedom_vs_obligation tension to fire on conflicting commitments',
+  );
+});
