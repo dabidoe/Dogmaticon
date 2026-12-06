@@ -16,38 +16,9 @@ const DOGMA_CATEGORIES: Array<{ id: DogmaCategory; label: string }> = [
   { id: 'critical', label: 'Critical & Skeptical' },
 ];
 
-const DOGMA_CATEGORY_BY_ID: Record<string, Exclude<DogmaCategory, 'all'>> = {
-  stoicism: 'classical',
-  epicureanism: 'classical',
-  'virtue-ethics': 'classical',
-  'classical-realism': 'classical',
-  'honor-culture': 'classical',
-  confucianism: 'classical',
-  'liberal-constitutionalism': 'political',
-  libertarianism: 'political',
-  communitarianism: 'political',
-  marxism: 'political',
-  anarchism: 'political',
-  realpolitik: 'political',
-  populism: 'political',
-  'civic-nationalism': 'political',
-  traditionalism: 'political',
-  'venture-capitalism': 'modern',
-  'protestant-work-ethic': 'modern',
-  utilitarianism: 'modern',
-  pragmatism: 'modern',
-  technocracy: 'modern',
-  'institutional-legalism': 'modern',
-  'deep-ecology': 'modern',
-  'buddhist-detachment': 'spiritual',
-  'agape-compassion': 'spiritual',
-  taoism: 'spiritual',
-  romanticism: 'spiritual',
-  cynicism: 'critical',
-  existentialism: 'critical',
-  nihilism: 'critical',
-  'analytic-rationalism': 'critical',
-};
+const DOGMA_CATEGORY_BY_ID: Record<string, Exclude<DogmaCategory, 'all'>> = Object.fromEntries(
+  WORLDVIEWS.map((w) => [w.id, (w.category as Exclude<DogmaCategory, 'all'>) || 'classical']),
+);
 
 function cosineBetween(a: Record<string, number | undefined>, b: Record<string, number | undefined>): number {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);

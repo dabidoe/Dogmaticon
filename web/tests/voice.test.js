@@ -35,8 +35,8 @@ test('formatStructuredAnalysisCard renders DOGMATICON / IR v1.0 card separating 
   assert.match(card, /^DOGMATICON \/ IR v1\.0/);
   assert.match(card, /WORLDVIEW AFFINITY/);
   assert.match(card, /VALUE COORDINATES/);
-  assert.match(card, /\+0\.90 agency/);
-  assert.match(card, /−0\.80 comfort/);
+  assert.match(card, /\+0\.90 discipline/);
+  assert.match(card, /−0\.80 tranquility/);
   assert.match(card, /OPERATORS\nDECOUPLE · REVALUE/);
   assert.match(card, /COMMENTARY\nCalvinism with a standing desk\./);
   assert.match(card, /Inspect IR · Substitute premise · Contest analysis/);

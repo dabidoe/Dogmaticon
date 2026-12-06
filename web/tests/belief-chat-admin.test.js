@@ -250,8 +250,8 @@ test('TypeSafe Jev (jev-latest) handles calibrated value/operator scoring & inte
     return new Response(JSON.stringify({
       model: 'jev-1.14.0',
       answers: {
-        val_agency: { type: 'choice', choice: 'promote', confidence: 0.91, probabilities: { promote: 0.91, subordinate: 0.02, not_present: 0.07 } },
-        val_comfort: { type: 'choice', choice: 'subordinate', confidence: 0.88, probabilities: { promote: 0.02, subordinate: 0.88, not_present: 0.10 } },
+        val_discipline: { type: 'choice', choice: 'promote', confidence: 0.91, probabilities: { promote: 0.91, subordinate: 0.02, not_present: 0.07 } },
+        val_tranquility: { type: 'choice', choice: 'subordinate', confidence: 0.88, probabilities: { promote: 0.02, subordinate: 0.88, not_present: 0.10 } },
         op_REVALUE: { type: 'noul', noul: 0.86 },
         op_DOUBT: { type: 'noul', noul: 0.12 },
       },
@@ -278,9 +278,9 @@ test('TypeSafe Jev (jev-latest) handles calibrated value/operator scoring & inte
   });
   assert.equal(signals.model, 'jev-1.14.0');
   assert.equal(signals.values.length, 2);
-  assert.equal(signals.values[0].key, 'agency');
+  assert.equal(signals.values[0].key, 'discipline');
   assert.equal(signals.values[0].polarity, 'promote');
-  assert.equal(signals.values[1].key, 'comfort');
+  assert.equal(signals.values[1].key, 'tranquility');
   assert.equal(signals.values[1].polarity, 'subordinate');
   assert.equal(signals.operators.length, 1);
   assert.equal(signals.operators[0].op, 'REVALUE');

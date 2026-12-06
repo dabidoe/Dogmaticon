@@ -108,20 +108,33 @@ export function createApp({
     }
   };
 
-  const enforceQuota = async ({ env, byok, auth, budgetStore, usageStore, dayKey, ipHash }) => {
+  const checkQuota = async ({ env, byok, auth, budgetStore, usageStore, dayKey, ipHash }) => {
     const { anonFreeLimit, userDailyLimit } = resolveAuthQuotaLimits(env);
     if (byok) {
       return { allowed: true, bypassedByok: true, anonFreeLimit, userDailyLimit };
     }
+    if (auth.isAdmin) {
+      return { allowed: true, bypassedAdmin: true, anonFreeLimit, userDailyLimit };
+    }
     if (!auth.user) {
       const anonUsed = await budgetStore.getIpCount(ipHash, dayKey);
       if (anonUsed >= anonFreeLimit) {
+        const quotaPayload = {
+          mode: 'anonymous',
+          limit: anonFreeLimit,
+          used: anonUsed,
+          remaining: 0,
+          anonFreeLimit,
+          userDailyLimit,
+          requiresLogin: auth.authEnabled,
+        };
         if (auth.authEnabled) {
           return {
             allowed: false,
             status: 401,
             code: 'LOGIN_REQUIRED',
             error: `You’ve used your ${anonFreeLimit} free runs. Sign in with Google for ${userDailyLimit} runs/day (or add your own API key in Settings).`,
+            quota: quotaPayload,
           };
         }
         return {
@@ -129,9 +142,9 @@ export function createApp({
           status: 429,
           code: 'IP_DAILY_QUOTA_REACHED',
           error: `You’ve used your ${anonFreeLimit} free runs for today. Come back tomorrow or add your own API key in Settings.`,
+          quota: quotaPayload,
         };
       }
-      await budgetStore.incrementIp(ipHash, dayKey);
       return { allowed: true, bypassedByok: false, anonFreeLimit, userDailyLimit };
     }
 
@@ -142,10 +155,27 @@ export function createApp({
         status: 429,
         code: 'USER_DAILY_QUOTA_REACHED',
         error: `You’ve reached today’s ${userDailyLimit}-run limit. Come back tomorrow or add your own API key in Settings.`,
+        quota: {
+          mode: 'user',
+          limit: userDailyLimit,
+          used: userUsed,
+          remaining: 0,
+          anonFreeLimit,
+          userDailyLimit,
+          requiresLogin: false,
+        },
       };
     }
-    await usageStore.incrementUserDailyCount(auth.user.uid, dayKey);
     return { allowed: true, bypassedByok: false, anonFreeLimit, userDailyLimit };
+  };
+
+  const consumeQuota = async ({ byok, auth, budgetStore, usageStore, dayKey, ipHash }) => {
+    if (byok || auth.isAdmin) return;
+    if (!auth.user) {
+      await budgetStore.incrementIp(ipHash, dayKey);
+    } else {
+      await usageStore.incrementUserDailyCount(auth.user.uid, dayKey);
+    }
   };
 
   app.get('/api/health', (c) => c.json({
@@ -166,6 +196,49 @@ export function createApp({
     values: CANONICAL_VALUES,
     worldviews: WORLDVIEWS,
   }));
+
+  const ALLOWED_TELEMETRY_EVENTS = new Set([
+    'quiz_started',
+    'quiz_step',
+    'quiz_completed',
+    'quiz_shared',
+    'quiz_battle_opened',
+    'atlas_from_quiz',
+    'examine_from_quiz',
+    'specimen_viewed',
+    'specimen_compared',
+  ]);
+
+  app.post('/api/telemetry', async (c) => {
+    try {
+      const body = await c.req.json().catch(() => ({}));
+      const event = String(body?.event || '').trim();
+      if (!ALLOWED_TELEMETRY_EVENTS.has(event)) {
+        return c.json({ ok: false, error: 'Unsupported event' }, 400);
+      }
+      const { usageStore } = getStores(c.env);
+      const dayKey = new Date().toISOString().slice(0, 10);
+      const ipHash = await sha256Hex(`${dayKey}:${getClientIp(c)}`);
+      await usageStore.logEvent({
+        uid: null,
+        ipHash,
+        endpoint: `/telemetry/${event}`,
+        model: String(body?.quizVersion || 'atlas_v1').slice(0, 48),
+        inputTokens: Number(body?.step || 0) || 0,
+        outputTokens: 0,
+        costCents: 0,
+        meta: JSON.stringify({
+          scoringVersion: body?.scoringVersion || null,
+          topDogma: body?.topDogma || null,
+          questionId: body?.questionId || null,
+          targetId: body?.targetId || null,
+        }).slice(0, 400),
+      }).catch(() => {});
+      return c.json({ ok: true });
+    } catch {
+      return c.json({ ok: true });
+    }
+  });
 
   app.get('/api/me', async (c) => {
     const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
@@ -225,7 +298,7 @@ export function createApp({
       await usageStore.upsertUser(auth.user, { isAdmin: auth.isAdmin }).catch(() => {});
     }
 
-    const quotaCheck = await enforceQuota({
+    const quotaCheck = await checkQuota({
       env: c.env,
       byok,
       auth,
@@ -235,7 +308,10 @@ export function createApp({
       ipHash,
     });
     if (!quotaCheck.allowed) {
-      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
+      return c.json(
+        { error: quotaCheck.error, code: quotaCheck.code, quota: quotaCheck.quota || null },
+        quotaCheck.status || 429,
+      );
     }
 
     try {
@@ -362,7 +438,10 @@ export function createApp({
           }).catch(() => {}),
         );
       }
-      await Promise.all(usageWrites);
+      await Promise.all([
+        ...usageWrites,
+        consumeQuota({ byok, auth, budgetStore, usageStore, dayKey, ipHash }).catch(() => {}),
+      ]);
 
       const nextUsed = auth.user
         ? await usageStore.getUserDailyCount(auth.user.uid, dayKey)
@@ -607,7 +686,7 @@ export function createApp({
       }
     }
 
-    const quotaCheck = await enforceQuota({
+    const quotaCheck = await checkQuota({
       env: c.env,
       byok,
       auth,
@@ -617,7 +696,10 @@ export function createApp({
       ipHash,
     });
     if (!quotaCheck.allowed) {
-      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
+      return c.json(
+        { error: quotaCheck.error, code: quotaCheck.code, quota: quotaCheck.quota || null },
+        quotaCheck.status || 429,
+      );
     }
 
     try {
@@ -666,19 +748,22 @@ export function createApp({
       const completionTokens = Number(result.usage?.completion_tokens || 0);
       const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
       const estCents = byok ? 0 : estimateUsageCents(result.usage, result.swap.modelUsed);
-      await usageStore.recordEvent({
-        uid: auth.user?.uid || null,
-        email: auth.user?.email || null,
-        ipHash,
-        endpoint: 'swap',
-        model: result.swap.modelUsed || null,
-        promptTokens,
-        completionTokens,
-        totalTokens,
-        estimatedCents: estCents,
-        isByok: Boolean(byok),
-        status: 200,
-      }).catch(() => {});
+      await Promise.all([
+        usageStore.recordEvent({
+          uid: auth.user?.uid || null,
+          email: auth.user?.email || null,
+          ipHash,
+          endpoint: 'swap',
+          model: result.swap.modelUsed || null,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          estimatedCents: estCents,
+          isByok: Boolean(byok),
+          status: 200,
+        }).catch(() => {}),
+        consumeQuota({ byok, auth, budgetStore, usageStore, dayKey, ipHash }).catch(() => {}),
+      ]);
 
       return c.json({
         record: {
@@ -726,7 +811,7 @@ export function createApp({
       }
     }
 
-    const quotaCheck = await enforceQuota({
+    const quotaCheck = await checkQuota({
       env: c.env,
       byok,
       auth,
@@ -736,7 +821,10 @@ export function createApp({
       ipHash,
     });
     if (!quotaCheck.allowed) {
-      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
+      return c.json(
+        { error: quotaCheck.error, code: quotaCheck.code, quota: quotaCheck.quota || null },
+        quotaCheck.status || 429,
+      );
     }
 
     try {
@@ -786,19 +874,22 @@ export function createApp({
       const completionTokens = Number(result.usage?.completion_tokens || 0);
       const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
       const estCents = byok ? 0 : estimateUsageCents(result.usage, result.modelUsed);
-      await usageStore.recordEvent({
-        uid: auth.user?.uid || null,
-        email: auth.user?.email || null,
-        ipHash,
-        endpoint: 'xray',
-        model: result.modelUsed || null,
-        promptTokens,
-        completionTokens,
-        totalTokens,
-        estimatedCents: estCents,
-        isByok: Boolean(byok),
-        status: 200,
-      }).catch(() => {});
+      await Promise.all([
+        usageStore.recordEvent({
+          uid: auth.user?.uid || null,
+          email: auth.user?.email || null,
+          ipHash,
+          endpoint: 'xray',
+          model: result.modelUsed || null,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          estimatedCents: estCents,
+          isByok: Boolean(byok),
+          status: 200,
+        }).catch(() => {}),
+        consumeQuota({ byok, auth, budgetStore, usageStore, dayKey, ipHash }).catch(() => {}),
+      ]);
 
       return c.json({
         record: {
@@ -849,7 +940,7 @@ export function createApp({
       }
     }
 
-    const quotaCheck = await enforceQuota({
+    const quotaCheck = await checkQuota({
       env: c.env,
       byok,
       auth,
@@ -859,7 +950,10 @@ export function createApp({
       ipHash,
     });
     if (!quotaCheck.allowed) {
-      return c.json({ error: quotaCheck.error, code: quotaCheck.code }, quotaCheck.status || 429);
+      return c.json(
+        { error: quotaCheck.error, code: quotaCheck.code, quota: quotaCheck.quota || null },
+        quotaCheck.status || 429,
+      );
     }
 
     try {
@@ -902,19 +996,22 @@ export function createApp({
       const completionTokens = Number(result.usage?.completion_tokens || 0);
       const totalTokens = Number(result.usage?.total_tokens || (promptTokens + completionTokens));
       const estCents = byok ? 0 : estimateUsageCents(result.usage, result.crucible.modelUsed);
-      await usageStore.recordEvent({
-        uid: auth.user?.uid || null,
-        email: auth.user?.email || null,
-        ipHash,
-        endpoint: 'crucible',
-        model: result.crucible.modelUsed || null,
-        promptTokens,
-        completionTokens,
-        totalTokens,
-        estimatedCents: estCents,
-        isByok: Boolean(byok),
-        status: 200,
-      }).catch(() => {});
+      await Promise.all([
+        usageStore.recordEvent({
+          uid: auth.user?.uid || null,
+          email: auth.user?.email || null,
+          ipHash,
+          endpoint: 'crucible',
+          model: result.crucible.modelUsed || null,
+          promptTokens,
+          completionTokens,
+          totalTokens,
+          estimatedCents: estCents,
+          isByok: Boolean(byok),
+          status: 200,
+        }).catch(() => {}),
+        consumeQuota({ byok, auth, budgetStore, usageStore, dayKey, ipHash }).catch(() => {}),
+      ]);
 
       return c.json({
         record: {

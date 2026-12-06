@@ -12,7 +12,7 @@
  *   against the editable worldview models in `worldviews.js`.
  */
 import { OPERATOR_MAP, VALID_OPERATOR_IDS, verifyQuoteSpan } from './schema.js';
-import { CANONICAL_VALUE_MAP, VALID_VALUE_KEYS, WORLDVIEWS } from './worldviews.js';
+import { CANONICAL_VALUE_MAP, VALID_VALUE_KEYS, WORLDVIEWS, resolveValueKey } from './worldviews.js';
 
 export const BELIEF_IR_VERSION = '1.0.0';
 
@@ -90,8 +90,8 @@ export function normalizeBeliefIr(raw = {}, sourceText = '') {
   const rawValues = Array.isArray(raw.values) ? raw.values : [];
   const valueByKey = new Map();
   for (const item of rawValues) {
-    const key = String(item?.key || '').trim().toLowerCase();
-    if (!VALID_VALUE_KEYS.has(key)) continue;
+    const key = resolveValueKey(item?.key);
+    if (!key || !VALID_VALUE_KEYS.has(key)) continue;
     const polarity = item?.polarity === 'subordinate' ? 'subordinate' : 'promote';
     const weight = Number(clamp(item?.weight ?? 0.7, 0.1, 1.0).toFixed(2));
     const span = checkSpan(item?.quote);
@@ -388,10 +388,10 @@ function trimToBudget(str, maxLen) {
  * Format a compact `@dogmaticon` social-ready summary strictly within `maxChars` (default 280).
  */
 export function formatCompactBreakdown(ir, mix, { shareUrl = null, maxChars = 280 } = {}) {
-  const header = 'This post is:';
   const mixLine = mix?.matches?.length
     ? mix.matches.map((m) => `${m.percent}% ${m.name}`).join(' · ')
     : null;
+  const header = mixLine ? 'This post is:' : (ir?.title ? `${ir.title}:` : 'Belief breakdown:');
   const hidden = (ir?.axioms || []).find((a) => a.provenance === 'reconstructed_assumption') || ir?.axioms?.[0];
   const footer = shareUrl ? `Receipts: ${shareUrl}` : null;
 

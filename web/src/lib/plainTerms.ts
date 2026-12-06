@@ -76,24 +76,36 @@ export const PLAIN_OPERATORS: Record<string, PlainTermInfo> = {
 };
 
 export const PLAIN_VALUES: Record<string, string> = {
+  // 21 Canonical Values (v2)
+  autonomy: 'Being free from outside control, rules, or needing permission.',
+  discipline: 'Internal self-command, restraint, and taking personal accountability.',
+  mastery: 'Striving for excellence, craft, skill, and outsized achievement.',
+  power: 'Leverage, strength, deterrence, and decisive control over outcomes.',
+  expansion: 'Material growth, compounding progress, scale, and innovation.',
+  pleasure: 'Sensory joy, vitality, passion, play, and immediate enjoyment.',
+  tranquility: 'Peace of mind, calm ease, sufficiency, and freedom from anxiety.',
+  aesthetics: 'Beauty, artistic form, imagination, and expressive depth.',
+  community: 'Belonging, local ties, and shared life with others.',
+  solidarity: 'Standing together and sharing fate with the vulnerable or working class.',
+  equality: 'Fairness, equal standing, and flattening social hierarchies.',
+  mercy: 'Compassion, forgiveness, grace, and refusing harsh retaliation.',
+  duty: 'Sticking to your obligations, role, calling, or binding moral law.',
+  order: 'Stability, clear rules, predictability, and institutional structure.',
+  security: 'Safety from ruin, scarcity, volatility, or existential threat.',
+  tradition: 'Inherited wisdom, historical continuity, and time-tested custom.',
+  justice: 'Accountability, fair desert, righting wrongs, and impartial rule of law.',
+  reason: 'Empirical evidence, logical coherence, and skeptical reality-testing.',
+  sacred: 'Transcendence, divine or cosmic meaning, and spiritual reverence.',
+  virtue: 'Good character, wisdom, temperance, and doing right for its own sake.',
+  nature: 'Ecological harmony, planetary limits, and living with the natural world.',
+  // Legacy v1 aliases (for older stored receipts)
   agency: 'Taking ownership and acting to shape your own outcomes.',
   ambition: 'Pushing for greatness, mastery, or outsized achievement.',
-  autonomy: 'Being free from outside control, rules, or needing permission.',
   beauty: 'Craft, elegance, harmony, and aesthetic care.',
   comfort: 'Ease, peace of mind, and avoiding needless pain or toil.',
-  community: 'Belonging, local ties, and shared life with others.',
-  duty: 'Sticking to your obligations, role, or moral responsibilities.',
-  equality: 'Fairness, equal standing, and narrowing gaps between people.',
   growth: 'Expansion, progress, and building more over time.',
   honor: 'Reputation, courage, and living up to a proud standard.',
-  justice: 'Righting wrongs, accountability, and giving people their due.',
-  mercy: 'Compassion, forgiveness, and softening harsh judgment.',
-  order: 'Stability, clear rules, and predictable structure.',
-  security: 'Safety from ruin, loss, chaos, or sudden shocks.',
-  solidarity: 'Standing together and sharing risk with the vulnerable.',
-  tradition: 'Inherited wisdom, continuity, and what has stood the test of time.',
   truth: 'Facing reality honestly and rejecting comforting illusions.',
-  virtue: 'Good character, self-restraint, and doing right for its own sake.',
 };
 
 export const PLAIN_EVIDENCE_TIERS = {

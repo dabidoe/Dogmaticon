@@ -24,9 +24,15 @@ import { BotView } from './components/BotView';
 import { ReceiptView } from './components/ReceiptView';
 import { AdminView } from './components/AdminView';
 import { SettingsDrawer } from './components/SettingsDrawer';
+import { QuizView } from './components/QuizView';
+import { SpecimensView } from './components/SpecimensView';
+import { CompareView } from './components/CompareView';
 
 type RouteState =
   | { view: 'home' }
+  | { view: 'quiz'; resultCode: string | null; battleCodes: [string, string] | null }
+  | { view: 'specimens'; focusId: string | null }
+  | { view: 'compare'; idA: string | null; idB: string | null }
   | { view: 'cases' }
   | { view: 'dogmas'; focusId: string | null }
   | { view: 'examine'; fromSlug: string | null }
@@ -41,6 +47,24 @@ function parseLocation(): RouteState {
   const params = new URLSearchParams(window.location.search);
 
   if (path === '/admin') return { view: 'admin' };
+  if (path === '/quiz') {
+    const battleRaw = params.get('battle');
+    const challengeRaw = params.get('challenge');
+    const battleCodes: [string, string] | null = battleRaw && battleRaw.includes(':')
+      ? (battleRaw.split(':').slice(0, 2) as [string, string])
+      : challengeRaw
+        ? [challengeRaw, '']
+        : null;
+    return { view: 'quiz', resultCode: params.get('r'), battleCodes };
+  }
+  if (path === '/specimens' || path === '/atlas') return { view: 'specimens', focusId: null };
+  const specMatch = path.match(/^\/specimens\/([^/]+)$/);
+  if (specMatch?.[1]) return { view: 'specimens', focusId: decodeURIComponent(specMatch[1]) };
+  if (path === '/compare') return { view: 'compare', idA: params.get('a'), idB: params.get('b') };
+  const compMatch = path.match(/^\/compare\/([^/]+)\/([^/]+)$/);
+  if (compMatch?.[1] && compMatch?.[2]) {
+    return { view: 'compare', idA: decodeURIComponent(compMatch[1]), idB: decodeURIComponent(compMatch[2]) };
+  }
   if (path === '/cases' || path === '/examples') return { view: 'cases' };
   if (path === '/dogmas' || path === '/glossary') return { view: 'dogmas', focusId: hash };
   const dogmaMatch = path.match(/^\/dogmas\/([^/]+)$/);
@@ -272,6 +296,28 @@ export default function App() {
                 Dogmas
               </a>
               <a
+                href="/quiz"
+                onClick={navLinkClick('/quiz')}
+                className={`transition ${
+                  route.view === 'quiz'
+                    ? 'font-semibold text-[#0044cc] underline decoration-[#0044cc] decoration-2 underline-offset-4'
+                    : 'text-[#3f3f46] hover:text-[#0a0a0a]'
+                }`}
+              >
+                Quiz
+              </a>
+              <a
+                href="/specimens"
+                onClick={navLinkClick('/specimens')}
+                className={`transition ${
+                  route.view === 'specimens' || route.view === 'compare'
+                    ? 'font-semibold text-[#0044cc] underline decoration-[#0044cc] decoration-2 underline-offset-4'
+                    : 'text-[#3f3f46] hover:text-[#0a0a0a]'
+                }`}
+              >
+                Atlas
+              </a>
+              <a
                 href="/method"
                 onClick={navLinkClick('/method')}
                 className={`transition ${
@@ -308,6 +354,28 @@ export default function App() {
               )}
             </nav>
           </div>
+          {(me?.authEnabled || firebaseClientReady) && (
+            <div className="flex items-center gap-2">
+              {authUser ? (
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="rounded-sm border border-[#e4e4e7] px-2.5 py-1 text-xs text-[#3f3f46] transition hover:border-[#0a0a0a] hover:text-[#0a0a0a]"
+                  title={authUser.email || authUser.name || 'Signed in'}
+                >
+                  Sign out
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  className="rounded-sm border border-[#e4e4e7] px-2.5 py-1 text-xs font-medium text-[#0a0a0a] transition hover:border-[#0a0a0a]"
+                >
+                  Sign in
+                </button>
+              )}
+            </div>
+          )}
         </div>
         {authError && (
           <div className="border-t border-red-200 bg-red-50 px-4 py-1.5 text-center text-xs text-red-900">
@@ -446,9 +514,24 @@ export default function App() {
                         Image
                       </button>
                       <span className="hidden tabular-nums sm:inline">
-                        {quota && !byok.apiKey
-                          ? `${quota.remaining} of ${quota.limit} runs left`
-                          : 'Private by default'}
+                        {quota && !byok.apiKey ? (
+                          quota.remaining === 0 && !authUser && (me?.authEnabled || firebaseClientReady) ? (
+                            <>
+                              0 of {quota.limit} runs left ·{' '}
+                              <button
+                                type="button"
+                                onClick={handleSignIn}
+                                className="font-medium text-[#0044cc] underline underline-offset-2 hover:text-[#003399]"
+                              >
+                                Sign in for {quota.userDailyLimit}/day
+                              </button>
+                            </>
+                          ) : (
+                            `${quota.remaining} of ${quota.limit} runs left`
+                          )
+                        ) : (
+                          'Private by default'
+                        )}
                       </span>
                     </div>
 
@@ -554,6 +637,26 @@ export default function App() {
           </div>
         )}
 
+        {route.view === 'quiz' && (
+          <QuizView
+            initialResultCode={route.resultCode}
+            battleCodes={route.battleCodes}
+            onNavigate={navigate}
+            onExamineText={(text) => {
+              setPendingPrompt({ text });
+              navigate('/examine');
+            }}
+          />
+        )}
+
+        {route.view === 'specimens' && (
+          <SpecimensView focusId={route.focusId} onNavigate={navigate} />
+        )}
+
+        {route.view === 'compare' && (
+          <CompareView initialA={route.idA} initialB={route.idB} onNavigate={navigate} />
+        )}
+
         {route.view === 'cases' && <CasesView onNavigate={navigate} />}
 
         {route.view === 'dogmas' && (
@@ -569,6 +672,7 @@ export default function App() {
             quota={quota}
             authEnabled={Boolean(me?.authEnabled || firebaseClientReady)}
             authUser={authUser}
+            authError={authError}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -626,6 +730,7 @@ export default function App() {
         byok={byok}
         onSaveByok={handleSaveByok}
         budget={budget}
+        quota={quota}
       />
     </div>
   );

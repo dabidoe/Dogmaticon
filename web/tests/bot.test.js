@@ -54,7 +54,7 @@ test('formatXBotReply produces URL-free <=280-char reply with IR version, affini
   assert.ok(reply.length <= 280, `Expected <=280 chars, got ${reply.length}`);
   assert.match(reply, /^DOGMATICON \/ IR v1\.0/);
   assert.match(reply, /%/);
-  assert.match(reply, /\+0\.90 agency/);
+  assert.match(reply, /\+0\.90 discipline/);
   assert.match(reply, /Ops: DECOUPLE · REVALUE/);
   assert.doesNotMatch(reply, /https?:\/\//i);
   assert.doesNotMatch(reply, /dogmaticon\.org/i);
