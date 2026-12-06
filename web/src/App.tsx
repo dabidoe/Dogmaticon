@@ -641,6 +641,8 @@ export default function App() {
           <QuizView
             initialResultCode={route.resultCode}
             battleCodes={route.battleCodes}
+            authUser={authUser}
+            onSignIn={handleSignIn}
             onNavigate={navigate}
             onExamineText={(text) => {
               setPendingPrompt({ text });

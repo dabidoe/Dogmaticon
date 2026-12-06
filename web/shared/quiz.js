@@ -1,12 +1,14 @@
 /**
- * Quick Dogma (v1.0.0) — Zero-Runtime-Inference Philosophical Inquiry Engine.
+ * Quick Dogma (v2.0.0) — Progressive, Multi-Format Philosophical Inquiry Engine.
  *
  * Design invariants:
- *  - Pre-compiled 21-value choice vectors (subordination attenuated vs. rejection).
+ *  - Stage 1 Casual Core (12 fast questions across single_choice, pick_two, conviction_scale).
+ *  - Stage 2 EIG Progressive Profiling (selectAdaptiveQuestions picks the 3 highest-EIG
+ *    tie-breakers from the 8-question Adaptive Pool to split closely ranked foundations).
+ *  - Selective login-gated Write-In support (customAnswers + optional 1-sentence wildcard)
+ *    blended seamlessly into the 21-value vector without gating the $0 multiple-choice path.
  *  - Preserves 3 independent dimensions: values, foundational axioms, and epistemic orientation.
- *  - Memorable, evocative Archetypes paired with illustrated plates & hybrid cluster detection.
- *  - Answer-level Unresolved Tensions derived from genuine philosophical friction (never synthetic virtue-vs-justice pairs).
- *  - Stable semantic answer IDs + deterministic URL encoding for zero-account sharing & Dogma Battle.
+ *  - Answer-level Unresolved Tensions derived from genuine philosophical friction.
  */
 import quizData from './quizData.json' with { type: 'json' };
 import {
@@ -17,9 +19,14 @@ import {
   valueVectorCosine,
 } from './worldviews.js';
 
-export const QUIZ_VERSION = quizData.quizVersion || '1.0.0';
-export const QUIZ_SCORING_VERSION = quizData.scoringVersion || '1.0.0';
+export const QUIZ_VERSION = quizData.quizVersion || '2.0.0';
+export const QUIZ_SCORING_VERSION = quizData.scoringVersion || '2.0.0';
 export const QUIZ_QUESTIONS = quizData.questions || [];
+export const QUIZ_CORE_QUESTIONS = QUIZ_QUESTIONS.filter((q) => q.stage === 'core');
+export const QUIZ_ADAPTIVE_QUESTIONS = QUIZ_QUESTIONS.filter((q) => q.stage === 'adaptive');
+export const QUIZ_WILDCARD = quizData.wildcardPrompt || null;
+
+const FOUNDATIONAL_WORLDVIEWS = WORLDVIEWS.filter((w) => w.tier === 'foundational');
 
 const ARCHETYPE_BY_FOUNDATIONAL = {
   'stoicism': {
@@ -176,7 +183,7 @@ const AXIOM_LABELS = {
   experiential_value: 'Conscious experience is the bedrock of value',
   vitalism: 'Intensity and struggle generate meaning',
   ataraxia: 'Tranquility and sufficiency beat turbulent peaks',
-  deontic_purpose: 'Duty and contribution outrank personal feeling',
+  deontic_purpose: 'Duty and contribution outrank personal comfort',
   intentional_aesthetics: 'Beauty requires human intention and craft',
   experiential_aesthetics: 'Beauty resides in experience, regardless of origin',
   unconditional_dignity: 'Mercy is unconditional, not earned',
@@ -184,24 +191,22 @@ const AXIOM_LABELS = {
   restorative_justice: 'Restitution bridges justice and reconciliation',
   relational_partiality: 'Concrete duties to close bonds come first',
   impartial_universalism: 'Every human life counts equally regardless of proximity',
-  compatibilism: 'Predictable choices remain morally ours',
-  hard_determinism: 'Fixed causes dissolve retributive moral blame',
-  moral_realism: 'Right and wrong exist independently of observers',
-  existential_self_legislation: 'Meaning exists because we choose to uphold it',
-  sentient_consequentialism: 'Morality exists solely for conscious beings',
-  transcendent_order: 'Reverence for sacred order binds human action',
-  non_coercion: 'Freedom remains inviolable even when misused',
-  welfare_consequentialism: 'Collective safety can justify restricting liberty',
-  egalitarian_floor: 'Relieving guaranteed hardship outranks backing peaks',
+  moral_realism: 'Right and wrong exist independently of cosmic scorecards',
+  existential_self_legislation: 'Meaning exists because we choose to author it',
+  sentient_consequentialism: 'Morality exists for living beings, not cosmic judges',
+  transcendent_order: 'Reverence for a higher order anchors human life',
+  non_coercion: 'Personal freedom remains inviolable even at real cost',
+  welfare_consequentialism: 'Collective safety can justify trading away intensity',
+  egalitarian_floor: 'Relieving guaranteed hardship outranks backing rare peaks',
   asymmetric_excellence: 'Rare breakthroughs justify unequal concentration',
-  intrinsic_worth: 'Existence has value without needing output',
-  perfectionist_duty: 'We owe it to ourselves to test our capacities',
-  epistemic_primacy: 'Truth comes first even at the cost of happiness',
-  epoche_suspension: 'Withholding assent beats brittle certainty',
-  promethean_progress: 'Humanity should conquer natural limits and expand',
+  perfectionist_duty: 'High standards and discipline matter deeply',
+  epistemic_primacy: 'Truth comes first even when it stings',
+  epoche_suspension: 'Questioning assumptions beats premature certainty',
+  promethean_progress: 'Humanity should outgrow natural limits and expand',
   ecological_stewardship: 'Civilization must live modestly within natural limits',
   contemplative_telos: 'Wisdom and beauty outrank endless material speed',
-  solidarity_priority: 'Universal fairness on Earth precedes grand expansion',
+  solidarity_priority: 'Universal fairness precedes grand ambition',
+  pragmatic_tradeoff: 'Sound compromises beat rigid absolutes',
 };
 
 /**
@@ -211,55 +216,74 @@ const AXIOM_LABELS = {
 const ANSWER_TENSION_RULES = [
   {
     id: 'freedom_vs_obligation',
-    match: (ids) => (ids.has('pill_no_freedom') || ids.has('inherit_self'))
-      && (ids.has('inherit_strangers') || ids.has('fund_floors') || ids.has('storm_duty') || ids.has('life_duty')),
-    question: 'You fiercely guard individual freedom from coercion, yet you also believe we owe demanding obligations to others. At what point does commitment become captivity?',
+    match: (ids) => (ids.has('gh_refuse') || ids.has('uw_free') || ids.has('cp_never') || ids.has('ir_control'))
+      && (ids.has('uw_give') || ids.has('fy_equity') || ids.has('pf_floors') || ids.has('gh_family')),
+    question: 'You fiercely guard personal independence, yet you also feel strong obligations to others. Where does commitment stop feeling noble and start feeling like a cage?',
   },
   {
-    id: 'mercy_vs_desert',
-    match: (ids) => ids.has('betrayer_mercy') && (ids.has('predict_compatibilist') || ids.has('fund_peaks')),
-    question: 'You believe mercy should outrun desert, yet you also hold people strictly accountable for their choices. When does forgiveness stop healing and start excusing?',
+    id: 'mercy_vs_accountability',
+    match: (ids) => (ids.has('ob_forgive') || ids.has('rr_bend'))
+      && (ids.has('et_bitter') || ids.has('fc_report') || ids.has('ir_sloppy')),
+    question: 'You lean toward unconditional mercy in personal moments, yet you still hold strict standards for fairness. When does forgiveness stop healing and start excusing?',
   },
   {
     id: 'truth_vs_comfort',
-    match: (ids) => (ids.has('illusion_enter') || ids.has('truth_keep'))
-      && (ids.has('last_realism') || ids.has('truth_abandon') || ids.has('illusion_reality')),
-    question: 'In one dilemma you chose reality even when it hurts, while in another you protected happiness over stark truth. Where does comforting illusion cross your line?',
+    match: (ids) => (ids.has('sim_yes') || ids.has('dt_silent') || ids.has('up_protect'))
+      && (ids.has('sim_no') || ids.has('dt_push') || ids.has('up_drop')),
+    question: 'In one moment you chose truth even when it stings, while in another you protected harmony or comfort. Where does a comforting illusion cross your line?',
   },
   {
     id: 'craft_vs_expansion',
-    match: (ids) => (ids.has('art_human_craft') || ids.has('last_realism'))
-      && (ids.has('destiny_stars') || ids.has('fund_peaks')),
-    question: 'You guard irreplaceable human craft and objective beauty, yet you also pull toward limitless technological expansion. What gets lost when progress outpaces human scale?',
+    match: (ids) => (ids.has('ap_total') || ids.has('gh_refuse'))
+      && (ids.has('fy_stars') || ids.has('pf_peaks') || ids.has('ad_builder')),
+    question: 'You prize irreplaceable human craft, yet you also pull toward limitless technological expansion. What gets lost when progress outpaces human scale?',
   },
   {
-    id: 'storm_vs_restraint',
-    match: (ids) => ids.has('storm_intensity') && (ids.has('destiny_ecology') || ids.has('life_intrinsic')),
-    question: 'For yourself you choose the storm, yet for civilization you ask for calm balance and restraint. Why ask the world for a tranquility you wouldn’t choose personally?',
+    id: 'loyalty_vs_impartiality',
+    match: (ids) => (ids.has('uw_family') || ids.has('fc_cover') || ids.has('ad_keeper'))
+      && (ids.has('fy_equity') || ids.has('ir_bully') || ids.has('fc_report')),
+    question: 'You put concrete loyalty to your own circle first, yet at scale you demand impartial fairness for everyone. Where does loyalty end and equal justice begin?',
   },
   {
-    id: 'determinism_vs_agency',
-    match: (ids) => ids.has('predict_determinist')
-      && (ids.has('betrayer_refuse') || ids.has('life_potential') || ids.has('pill_no_freedom')),
-    question: 'You doubt that predictable humans truly deserve moral blame, yet you still demand personal freedom and accountability in practice. How do you hold both without flinching?',
+    id: 'ambition_vs_peace',
+    match: (ids) => (ids.has('et_motivate') || ids.has('wm_point') || ids.has('lr_safe'))
+      && (ids.has('et_unbothered') || ids.has('lr_rushed') || ids.has('fy_nature') || ids.has('wm_trap')),
+    question: 'Part of you wants to swing big and outgrow limits, while another part craves unhurried peace. Which voice do you actually trust when they collide?',
   },
   {
-    id: 'partiality_vs_universalism',
-    match: (ids) => ids.has('inherit_parents') && (ids.has('destiny_equity') || ids.has('fund_floors')),
-    question: 'You put concrete loyalty to your own family first, yet at the scale of civilization you prioritize universal equality. Where does the circle of loyalty end and impartial fairness begin?',
-  },
-  {
-    id: 'objective_vs_constructed',
-    match: (ids) => ids.has('last_construct') && (ids.has('illusion_reality') || ids.has('truth_abandon')),
-    question: 'You treat morality as something that vanishes without conscious observers, yet you treat reality and truth as worth sacrificing happiness for. Why is truth objective if value is not?',
+    id: 'no_scorecard_vs_sacred',
+    match: (ids) => (ids.has('ns_relief') || ids.has('ns_free'))
+      && (ids.has('ir_cynic') || ids.has('fy_wisdom') || ids.has('oc_trust')),
+    question: 'You feel lighter without a cosmic scorecard, yet you still recoil when nothing is treated as sacred. How do you protect reverence without cosmic authority?',
   },
 ];
 
+// Compact pair encoding for 6-choice pick_two questions (15 pairs -> chars 'a'..'o')
+const PICK_TWO_PAIRS = [];
+for (let i = 0; i < 6; i += 1) {
+  for (let j = i + 1; j < 6; j += 1) {
+    PICK_TWO_PAIRS.push([i, j]);
+  }
+}
+
 export function encodeQuizAnswers(answersByQuestionId = {}) {
   return QUIZ_QUESTIONS.map((q) => {
-    const choiceId = answersByQuestionId[q.id];
-    const idx = q.choices.findIndex((c) => c.id === choiceId);
-    return idx >= 0 ? String(idx) : '-';
+    const val = answersByQuestionId[q.id];
+    if (!val) return '-';
+    if (q.format === 'pick_two' && Array.isArray(val) && val.length === 2) {
+      const i0 = q.choices.findIndex((c) => c.id === val[0]);
+      const i1 = q.choices.findIndex((c) => c.id === val[1]);
+      if (i0 < 0 || i1 < 0 || i0 === i1) return '-';
+      const lo = Math.min(i0, i1);
+      const hi = Math.max(i0, i1);
+      const pIdx = PICK_TWO_PAIRS.findIndex(([a, b]) => a === lo && b === hi);
+      return pIdx >= 0 ? String.fromCharCode(97 + pIdx) : '-';
+    }
+    if (typeof val === 'string') {
+      const idx = q.choices.findIndex((c) => c.id === val);
+      return idx >= 0 ? String(idx) : '-';
+    }
+    return '-';
   }).join('');
 }
 
@@ -270,42 +294,233 @@ export function decodeQuizAnswers(code = '') {
   for (let i = 0; i < QUIZ_QUESTIONS.length; i += 1) {
     const ch = s[i];
     if (ch === '-') continue;
-    const idx = Number(ch);
     const q = QUIZ_QUESTIONS[i];
-    if (!Number.isInteger(idx) || idx < 0 || idx >= q.choices.length) return null;
-    out[q.id] = q.choices[idx].id;
+    if (q.format === 'pick_two') {
+      const pIdx = ch.charCodeAt(0) - 97;
+      const pair = PICK_TWO_PAIRS[pIdx];
+      if (!pair) return null;
+      out[q.id] = [q.choices[pair[0]].id, q.choices[pair[1]].id];
+    } else {
+      const idx = Number(ch);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= q.choices.length) return null;
+      out[q.id] = q.choices[idx].id;
+    }
   }
   return Object.keys(out).length > 0 ? out : null;
 }
 
-/**
- * Deterministically score a completed (or partial) Quick Dogma submission at $0 runtime cost.
- */
-export function scoreQuickDogma(answersByQuestionId = {}) {
-  const selected = [];
-  const selectedChoiceIds = new Set();
-  for (const q of QUIZ_QUESTIONS) {
-    const cid = answersByQuestionId[q.id];
-    if (!cid) continue;
-    const choice = q.choices.find((c) => c.id === cid);
-    if (choice) {
-      selected.push({ question: q, choice });
-      selectedChoiceIds.add(choice.id);
+// =========================================================
+// EIG PROGRESSIVE PROFILING ENGINE (Stage 1 -> Stage 2)
+// =========================================================
+function softmax(scores, temp = 0.18) {
+  const maxS = Math.max(...scores);
+  const exps = scores.map((s) => Math.exp((s - maxS) / temp));
+  const sum = exps.reduce((a, b) => a + b, 0) || 1;
+  return exps.map((e) => e / sum);
+}
+
+function entropyBits(probs) {
+  return -probs.reduce((acc, p) => acc + (p > 1e-12 ? p * Math.log2(p) : 0), 0);
+}
+
+function getQuestionOutcomes(q) {
+  if (q.format !== 'pick_two') {
+    return q.choices.map((c) => ({ key: c.id, vec: c.values || {} }));
+  }
+  const pairs = [];
+  for (let i = 0; i < q.choices.length; i += 1) {
+    for (let j = i + 1; j < q.choices.length; j += 1) {
+      const cA = q.choices[i];
+      const cB = q.choices[j];
+      const vec = {};
+      for (const { key } of CANONICAL_VALUES) {
+        const avg = (Number(cA.values?.[key] || 0) + Number(cB.values?.[key] || 0)) / 2;
+        if (avg !== 0) vec[key] = avg;
+      }
+      pairs.push({ key: [cA.id, cB.id].sort().join('+'), vec });
     }
   }
+  return pairs;
+}
 
-  if (selected.length === 0) return null;
+const EIG_CACHE = (() => {
+  const map = new Map();
+  for (const q of QUIZ_QUESTIONS) {
+    const outcomes = getQuestionOutcomes(q);
+    const likelihood = FOUNDATIONAL_WORLDVIEWS.map((w) => {
+      const sims = outcomes.map((o) => positiveAnchoredSimilarity(o.vec, w.values));
+      return softmax(sims, 0.18);
+    });
+    map.set(q.id, { outcomes, likelihood });
+  }
+  return map;
+})();
+
+function computePosteriorFromAnswers(answersByQuestionId = {}, customAnswers = {}) {
+  let post = Array(FOUNDATIONAL_WORLDVIEWS.length).fill(1 / FOUNDATIONAL_WORLDVIEWS.length);
+  for (const q of QUIZ_QUESTIONS) {
+    const custom = customAnswers?.[q.id];
+    if (custom?.values && Object.keys(custom.values).length > 0) {
+      const sims = FOUNDATIONAL_WORLDVIEWS.map((w) => positiveAnchoredSimilarity(custom.values, w.values));
+      const like = softmax(sims, 0.22);
+      const unnorm = post.map((p, d) => p * like[d]);
+      const sum = unnorm.reduce((a, b) => a + b, 0) || 1;
+      post = unnorm.map((u) => u / sum);
+      continue;
+    }
+    const val = answersByQuestionId[q.id];
+    if (!val) continue;
+    const entry = EIG_CACHE.get(q.id);
+    if (!entry) continue;
+    const key = Array.isArray(val) ? [...val].sort().join('+') : val;
+    const oIdx = entry.outcomes.findIndex((o) => o.key === key);
+    if (oIdx < 0) continue;
+    const unnorm = post.map((p, d) => p * entry.likelihood[d][oIdx]);
+    const sum = unnorm.reduce((a, b) => a + b, 0) || 1;
+    post = unnorm.map((u) => u / sum);
+  }
+  return post;
+}
+
+function questionEIG(posterior, qId) {
+  const entry = EIG_CACHE.get(qId);
+  if (!entry) return 0;
+  const curH = entropyBits(posterior);
+  let expPostH = 0;
+  const nO = entry.outcomes.length;
+  for (let o = 0; o < nO; o += 1) {
+    let pO = 0;
+    for (let d = 0; d < posterior.length; d += 1) pO += posterior[d] * entry.likelihood[d][o];
+    if (pO < 1e-12) continue;
+    const nextPost = posterior.map((p, d) => (p * entry.likelihood[d][o]) / pO);
+    expPostH += pO * entropyBits(nextPost);
+  }
+  return curH - expPostH;
+}
+
+/**
+ * Selects the top `count` unanswered Adaptive Pool questions with highest
+ * Expected Information Gain (EIG) given the user's current answers.
+ */
+export function selectAdaptiveQuestions(answersByQuestionId = {}, customAnswers = {}, count = 3) {
+  const posterior = computePosteriorFromAnswers(answersByQuestionId, customAnswers);
+  const remaining = QUIZ_ADAPTIVE_QUESTIONS.filter(
+    (q) => !answersByQuestionId[q.id] && !customAnswers?.[q.id],
+  );
+  return remaining
+    .map((q) => ({ question: q, eig: Number(questionEIG(posterior, q.id).toFixed(4)) }))
+    .sort((a, b) => b.eig - a.eig)
+    .slice(0, count)
+    .map((x) => x.question);
+}
+
+// =========================================================
+// CORE SCORING ENGINE (Supports single_choice, pick_two, custom write-ins, wildcard)
+// =========================================================
+function extractEntryChoices(q, val) {
+  if (!val) return [];
+  if (q.format === 'pick_two' && Array.isArray(val)) {
+    return val.map((id) => q.choices.find((c) => c.id === id)).filter(Boolean);
+  }
+  if (typeof val === 'string') {
+    const found = q.choices.find((c) => c.id === val);
+    return found ? [found] : [];
+  }
+  return [];
+}
+
+/**
+ * @param {Record<string, any>} [answersByQuestionId]
+ * @param {{ customAnswers?: Record<string, any>, wildcard?: any }} [opts]
+ */
+export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, wildcard = null } = {}) {
+  const items = []; // each item has { question, vec, choices, isCustom, customText, style }
+  const selectedChoiceIds = new Set();
+  const customHighlights = [];
+
+  for (const q of QUIZ_QUESTIONS) {
+    const custom = customAnswers?.[q.id];
+    if (custom?.text && custom?.values) {
+      items.push({
+        question: q,
+        vec: custom.values,
+        choices: [],
+        isCustom: true,
+        customText: custom.text,
+        style: custom.style || 'conditional',
+      });
+      const topVals = CANONICAL_VALUES
+        .map(({ key, label }) => ({ key, label, w: Number(custom.values[key] || 0) }))
+        .filter((v) => v.w >= 0.25)
+        .sort((a, b) => b.w - a.w)
+        .slice(0, 3);
+      customHighlights.push({
+        id: q.id,
+        title: q.title,
+        text: custom.text,
+        topValues: topVals,
+      });
+      continue;
+    }
+
+    const picked = extractEntryChoices(q, answersByQuestionId[q.id]);
+    if (picked.length === 0) continue;
+    for (const c of picked) selectedChoiceIds.add(c.id);
+
+    const vec = {};
+    for (const { key } of CANONICAL_VALUES) {
+      const avg = picked.reduce((acc, c) => acc + Number(c.values?.[key] || 0), 0) / picked.length;
+      if (avg !== 0) vec[key] = avg;
+    }
+    items.push({
+      question: q,
+      vec,
+      choices: picked,
+      isCustom: false,
+      style: picked[0]?.style || 'unconditional',
+    });
+  }
+
+  // Optional 1-sentence personal principle wildcard (weighted at 1.25x a standard item)
+  if (wildcard?.text && wildcard?.values && Object.keys(wildcard.values).length > 0) {
+    items.push({
+      question: { id: 'wildcard-principle', title: 'Your Living Principle', stage: 'wildcard' },
+      vec: wildcard.values,
+      choices: [],
+      isCustom: true,
+      customText: wildcard.text,
+      style: wildcard.style || 'unconditional',
+      weight: 1.25,
+    });
+    const topVals = CANONICAL_VALUES
+      .map(({ key, label }) => ({ key, label, w: Number(wildcard.values[key] || 0) }))
+      .filter((v) => v.w >= 0.25)
+      .sort((a, b) => b.w - a.w)
+      .slice(0, 3);
+    customHighlights.push({
+      id: 'wildcard-principle',
+      title: 'Your Living Principle',
+      text: wildcard.text,
+      topValues: topVals,
+    });
+  }
+
+  if (items.length === 0) return null;
 
   // 1. Aggregate 21-value vector
   const valueVector = {};
   const sacrificeCounts = {};
+  const totalWeight = items.reduce((acc, it) => acc + (it.weight || 1), 0);
+
   for (const { key } of CANONICAL_VALUES) {
-    const sum = selected.reduce((acc, { choice }) => acc + Number(choice.values?.[key] || 0), 0);
-    valueVector[key] = Number((sum / selected.length).toFixed(3));
+    const sum = items.reduce((acc, it) => acc + Number(it.vec?.[key] || 0) * (it.weight || 1), 0);
+    valueVector[key] = Number((sum / totalWeight).toFixed(3));
   }
-  for (const { choice } of selected) {
-    for (const sk of choice.willing_to_sacrifice || []) {
-      sacrificeCounts[sk] = (sacrificeCounts[sk] || 0) + 1;
+  for (const it of items) {
+    for (const c of it.choices) {
+      for (const sk of c.willing_to_sacrifice || []) {
+        sacrificeCounts[sk] = (sacrificeCounts[sk] || 0) + 1;
+      }
     }
   }
 
@@ -344,7 +559,6 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
   const primary = foundational[0];
   const secondary = foundational[1];
 
-  // Detect closely clustered affinities (< 0.06 margin) instead of forcing a single rigid label!
   const topMargin = secondary ? Number((primary.score - secondary.score).toFixed(3)) : 1;
   const isClusteredHybrid = Boolean(secondary && topMargin < 0.06);
   const hybridNote = isClusteredHybrid
@@ -352,8 +566,8 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
     : null;
 
   // Sharpest philosophical foil
-  const foilDogma = WORLDVIEWS
-    .filter((w) => w.tier === 'foundational' && w.id !== primary.id)
+  const foilDogma = FOUNDATIONAL_WORLDVIEWS
+    .filter((w) => w.id !== primary.id)
     .map((w) => {
       const meta = ARCHETYPE_BY_FOUNDATIONAL[w.id];
       return {
@@ -370,7 +584,7 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
   // 3. Prioritized vs. Willing-to-Sacrifice values
   const prioritizedValues = CANONICAL_VALUES
     .map(({ key, label, desc }) => ({ key, label, desc, weight: valueVector[key] || 0 }))
-    .filter((v) => v.weight >= 0.14)
+    .filter((v) => v.weight >= 0.12)
     .sort((a, b) => b.weight - a.weight)
     .slice(0, 4);
 
@@ -382,25 +596,31 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
       weight: valueVector[key] || 0,
       count: sacrificeCounts[key] || 0,
     }))
-    .filter((v) => v.count > 0 || v.weight <= -0.14)
+    .filter((v) => v.count > 0 || v.weight <= -0.12)
     .sort((a, b) => (b.count * 0.4 - b.weight) - (a.count * 0.4 - a.weight))
     .slice(0, 3);
 
   // 4. Independent Dimension 2: Foundational Axioms
   const axiomList = [];
-  for (const { choice } of selected) {
-    for (const ax of choice.axioms || []) {
-      if (!axiomList.find((x) => x.id === ax)) {
-        axiomList.push({ id: ax, label: AXIOM_LABELS[ax] || ax.replace(/_/g, ' ') });
+  for (const it of items) {
+    for (const c of it.choices) {
+      for (const ax of c.axioms || []) {
+        if (!axiomList.find((x) => x.id === ax)) {
+          axiomList.push({ id: ax, label: AXIOM_LABELS[ax] || ax.replace(/_/g, ' ') });
+        }
       }
     }
   }
 
   // 5. Independent Dimension 3: Epistemic Orientation
   const epCounts = {};
-  for (const { choice } of selected) {
-    for (const ep of choice.epistemics || []) {
-      epCounts[ep] = (epCounts[ep] || 0) + 1;
+  let totalEpChoices = 0;
+  for (const it of items) {
+    for (const c of it.choices) {
+      for (const ep of c.epistemics || []) {
+        epCounts[ep] = (epCounts[ep] || 0) + 1;
+        totalEpChoices += 1;
+      }
     }
   }
   const epistemicProfile = Object.entries(epCounts)
@@ -409,24 +629,25 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
     .map(([id, count]) => ({
       id,
       count,
+      total: Math.max(1, totalEpChoices),
       label: EPISTEMIC_LABELS[id]?.label || id,
       desc: EPISTEMIC_LABELS[id]?.desc || '',
     }));
 
   // 6. Commitment style
   const styleCounts = { unconditional: 0, conditional: 0, premise_reject: 0, skeptical: 0 };
-  for (const { choice } of selected) {
-    if (choice.style in styleCounts) styleCounts[choice.style] += 1;
+  for (const it of items) {
+    if (it.style in styleCounts) styleCounts[it.style] += 1;
   }
-  const uncondRatio = styleCounts.unconditional / selected.length;
-  const skepRatio = (styleCounts.skeptical + styleCounts.premise_reject) / selected.length;
-  const commitmentStyle = skepRatio >= 0.33
+  const uncondRatio = styleCounts.unconditional / items.length;
+  const skepRatio = (styleCounts.skeptical + styleCounts.premise_reject) / items.length;
+  const commitmentStyle = skepRatio >= 0.25
     ? { id: 'investigative', label: 'Premise-Questioning', desc: 'Frequently challenges hidden assumptions or withholds premature assent.' }
     : uncondRatio >= 0.72
-      ? { id: 'categorical', label: 'Clear-Line Conviction', desc: 'Tends toward firm, non-negotiable principles across dilemmas.' }
-      : { id: 'contextual', label: 'Scoped & Conditional', desc: 'Holds clear core values while weighing thresholds and context.' };
+      ? { id: 'categorical', label: 'Clear-Line Conviction', desc: 'Tends toward firm, non-negotiable instincts across moments.' }
+      : { id: 'contextual', label: 'Scoped & Contextual', desc: 'Holds clear core values while weighing thresholds and context.' };
 
-  // 7. Answer-level Unresolved Tension (genuine philosophical friction, never virtue-vs-justice!)
+  // 7. Answer-level Unresolved Tension
   const matchedTension = ANSWER_TENSION_RULES.find((rule) => rule.match(selectedChoiceIds));
   const sac1 = sacrificedValues[0]?.label || 'comfort';
   const top1 = prioritizedValues[0]?.label || 'truth';
@@ -434,7 +655,7 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
     ? matchedTension.question
     : `You consistently protect ${top1.toLowerCase()} even when it costs ${sac1.toLowerCase()}. What real-world stake would finally force you to reverse that order?`;
 
-  // 8. Philosophical Neighbors (top 3 distinct historical thinkers with portraits/plates & Atlas links)
+  // 8. Philosophical Neighbors (top 3 distinct historical thinkers)
   const philosophicalNeighbors = [];
   const seenNames = new Set();
   for (const f of foundational.slice(0, 5)) {
@@ -451,6 +672,14 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
     if (philosophicalNeighbors.length >= 3) break;
   }
 
+  // 9. Stage 2 EIG Adaptive Sharpening availability
+  const adaptiveAnsweredCount = QUIZ_ADAPTIVE_QUESTIONS.filter(
+    (q) => Boolean(answersByQuestionId[q.id] || customAnswers?.[q.id]),
+  ).length;
+  const nextAdaptiveQuestions = adaptiveAnsweredCount < 3
+    ? selectAdaptiveQuestions(answersByQuestionId, customAnswers, 3)
+    : [];
+
   const baseArchetype = ARCHETYPE_BY_FOUNDATIONAL[primary.id] || {
     title: `The ${primary.shortName}`,
     portrait: primary.tagline,
@@ -461,7 +690,9 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
   return {
     quizVersion: QUIZ_VERSION,
     scoringVersion: QUIZ_SCORING_VERSION,
-    answeredCount: selected.length,
+    answeredCount: items.length,
+    adaptiveAnsweredCount,
+    totalCoreQuestions: QUIZ_CORE_QUESTIONS.length,
     totalQuestions: QUIZ_QUESTIONS.length,
     shareCode: encodeQuizAnswers(answersByQuestionId),
     archetype: {
@@ -483,6 +714,9 @@ export function scoreQuickDogma(answersByQuestionId = {}) {
     axioms: axiomList.slice(0, 6),
     epistemicProfile,
     unresolvedQuestion,
+    customHighlights,
+    canSharpen: nextAdaptiveQuestions.length > 0,
+    nextAdaptiveQuestions,
     examinePrompt: `${baseArchetype.portrait} ${unresolvedQuestion}`,
   };
 }
@@ -497,20 +731,32 @@ export function compareQuizSubmissions(answersA = {}, answersB = {}) {
   const agreements = [];
 
   for (const q of QUIZ_QUESTIONS) {
-    const cA = q.choices.find((c) => c.id === answersA[q.id]);
-    const cB = q.choices.find((c) => c.id === answersB[q.id]);
-    if (!cA || !cB) continue;
-    if (cA.id === cB.id) {
-      agreements.push({ questionId: q.id, title: q.title, choice: cA.text });
+    const picksA = extractEntryChoices(q, answersA[q.id]);
+    const picksB = extractEntryChoices(q, answersB[q.id]);
+    if (picksA.length === 0 || picksB.length === 0) continue;
+
+    const keyA = picksA.map((c) => c.id).sort().join('+');
+    const keyB = picksB.map((c) => c.id).sort().join('+');
+    const textA = picksA.map((c) => c.text).join(' + ');
+    const textB = picksB.map((c) => c.text).join(' + ');
+
+    if (keyA === keyB) {
+      agreements.push({ questionId: q.id, title: q.title, choice: textA });
     } else {
-      const dist = Number((1 - valueVectorCosine(cA.values || {}, cB.values || {})).toFixed(3));
+      const vecA = {};
+      const vecB = {};
+      for (const { key } of CANONICAL_VALUES) {
+        vecA[key] = picksA.reduce((a, c) => a + Number(c.values?.[key] || 0), 0) / picksA.length;
+        vecB[key] = picksB.reduce((a, c) => a + Number(c.values?.[key] || 0), 0) / picksB.length;
+      }
+      const dist = Number((1 - valueVectorCosine(vecA, vecB)).toFixed(3));
       disagreements.push({
         questionId: q.id,
         title: q.title,
         subtitle: q.subtitle,
         scenario: q.scenario,
-        choiceA: cA.text,
-        choiceB: cB.text,
+        choiceA: textA,
+        choiceB: textB,
         distance: dist,
       });
     }

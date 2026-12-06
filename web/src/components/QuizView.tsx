@@ -1,15 +1,32 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, RotateCcw, Share2, Swords } from 'lucide-react';
 import {
-  QUIZ_QUESTIONS,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Loader2,
+  PenLine,
+  RotateCcw,
+  Share2,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
+import {
+  QUIZ_CORE_QUESTIONS,
   QUIZ_SCORING_VERSION,
   QUIZ_VERSION,
+  QUIZ_WILDCARD,
   compareQuizSubmissions,
   decodeQuizAnswers,
   scoreQuickDogma,
 } from '../../shared/quiz.js';
 import { SPECIMENS, computeSpecimenProfile } from '../../shared/specimens.js';
 import { getProximityBand, valueVectorCosine } from '../../shared/worldviews.js';
+import { getFirebaseIdToken, type AuthUser } from '../lib/firebase';
+
+type AnswerValue = string | string[];
+type CustomAnswerEntry = { text: string; values: Record<string, number>; style: string };
+type QuizPhase = 'core' | 'wildcard' | 'adaptive' | 'results';
 
 function trackTelemetry(event: string, payload: Record<string, unknown> = {}) {
   try {
@@ -29,24 +46,45 @@ function trackTelemetry(event: string, payload: Record<string, unknown> = {}) {
   }
 }
 
+async function scoreCustomAnswerApi(prompt: string, answer: string): Promise<CustomAnswerEntry> {
+  const token = await getFirebaseIdToken();
+  const res = await fetch('/api/quiz/score-custom', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ prompt, answer }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Could not score your answer right now.');
+  }
+  return {
+    text: answer.trim(),
+    values: data.values || {},
+    style: data.style || 'conditional',
+  };
+}
+
 function EngravedFallbackPlate({ order, title }: { order: number; title: string }) {
   return (
-    <div className="relative h-44 sm:h-52 w-full overflow-hidden rounded-t-xl border-b border-[#e4e4e7] bg-[#f7f5f0] flex items-center justify-center">
-      <svg viewBox="0 0 640 240" className="h-full w-full opacity-80" aria-label={title}>
+    <div className="relative h-32 sm:h-40 w-full overflow-hidden rounded-t-xl border-b border-[#e4e4e7] bg-[#f7f5f0] flex items-center justify-center">
+      <svg viewBox="0 0 640 200" className="h-full w-full opacity-80" aria-label={title}>
         <defs>
           <pattern id={`grid-${order}`} width="24" height="24" patternUnits="userSpaceOnUse">
             <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#d6d0c4" strokeWidth="0.6" />
           </pattern>
         </defs>
-        <rect width="640" height="240" fill={`url(#grid-${order})`} />
-        <circle cx="320" cy="120" r="82" fill="none" stroke="#9a6b32" strokeWidth="1.2" />
-        <circle cx="320" cy="120" r="56" fill="none" stroke="#2b5863" strokeWidth="1" strokeDasharray="4 4" />
-        <line x1="120" y1="120" x2="520" y2="120" stroke="#18181b" strokeWidth="0.8" opacity="0.45" />
-        <line x1="320" y1="20" x2="320" y2="220" stroke="#18181b" strokeWidth="0.8" opacity="0.45" />
-        <polygon points="320,46 384,156 256,156" fill="none" stroke="#18181b" strokeWidth="1.2" opacity="0.7" />
-        <circle cx="320" cy="120" r="6" fill="#9a6b32" />
+        <rect width="640" height="200" fill={`url(#grid-${order})`} />
+        <circle cx="320" cy="100" r="68" fill="none" stroke="#9a6b32" strokeWidth="1.2" />
+        <circle cx="320" cy="100" r="46" fill="none" stroke="#2b5863" strokeWidth="1" strokeDasharray="4 4" />
+        <line x1="140" y1="100" x2="500" y2="100" stroke="#18181b" strokeWidth="0.8" opacity="0.4" />
+        <line x1="320" y1="16" x2="320" y2="184" stroke="#18181b" strokeWidth="0.8" opacity="0.4" />
+        <polygon points="320,38 374,132 266,132" fill="none" stroke="#18181b" strokeWidth="1.2" opacity="0.7" />
+        <circle cx="320" cy="100" r="5" fill="#9a6b32" />
       </svg>
-      <span className="absolute bottom-3 right-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#71717a]">
+      <span className="absolute bottom-2.5 right-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#71717a]">
         Plate {String(order).padStart(2, '0')}
       </span>
     </div>
@@ -56,29 +94,48 @@ function EngravedFallbackPlate({ order, title }: { order: number; title: string 
 export function QuizView({
   initialResultCode,
   battleCodes,
+  authUser,
+  onSignIn,
   onNavigate,
   onExamineText,
 }: {
   initialResultCode?: string | null;
   battleCodes?: [string, string] | null;
+  authUser?: AuthUser | null;
+  onSignIn?: () => void;
   onNavigate: (path: string) => void;
   onExamineText: (text: string) => void;
 }) {
-  const [answers, setAnswers] = useState<Record<string, string>>((): Record<string, string> => {
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>((): Record<string, AnswerValue> => {
     if (initialResultCode) {
-      return (decodeQuizAnswers(initialResultCode) as Record<string, string> | null) || {};
+      return (decodeQuizAnswers(initialResultCode) as Record<string, AnswerValue> | null) || {};
     }
     return {};
   });
-  const [stepIndex, setStepIndex] = useState<number>(() => (initialResultCode ? QUIZ_QUESTIONS.length : 0));
+  const [customAnswers, setCustomAnswers] = useState<Record<string, CustomAnswerEntry>>({});
+  const [wildcard, setWildcard] = useState<CustomAnswerEntry | null>(null);
+
+  const [phase, setPhase] = useState<QuizPhase>(() => (initialResultCode ? 'results' : 'core'));
+  const [stepIndex, setStepIndex] = useState<number>(0);
+  const [adaptiveQueue, setAdaptiveQueue] = useState<typeof QUIZ_CORE_QUESTIONS>([]);
+  const [adaptiveIndex, setAdaptiveIndex] = useState<number>(0);
+
+  // Unobtrusive write-in state
+  const [writeInOpen, setWriteInOpen] = useState(false);
+  const [writeInText, setWriteInText] = useState('');
+  const [writeInLoading, setWriteInLoading] = useState(false);
+  const [writeInError, setWriteInError] = useState<string | null>(null);
+
+  // Wildcard input state
+  const [wildcardText, setWildcardText] = useState('');
+  const [wildcardLoading, setWildcardLoading] = useState(false);
+  const [wildcardError, setWildcardError] = useState<string | null>(null);
+
   const [challengerCode, setChallengerCode] = useState<string | null>(() => (battleCodes ? battleCodes[0] : null));
   const [battlePair, setBattlePair] = useState<[string, string] | null>(() => (
     battleCodes && battleCodes[0] && battleCodes[1] ? battleCodes : null
   ));
   const [copied, setCopied] = useState<'share' | 'battle' | null>(null);
-
-  const isComplete = stepIndex >= QUIZ_QUESTIONS.length;
-  const currentQuestion = QUIZ_QUESTIONS[stepIndex] || null;
 
   useEffect(() => {
     if (!initialResultCode && !battleCodes) {
@@ -88,7 +145,10 @@ export function QuizView({
     }
   }, [initialResultCode, battleCodes]);
 
-  const result = useMemo(() => (isComplete ? scoreQuickDogma(answers) : null), [isComplete, answers]);
+  const result = useMemo(
+    () => (phase === 'results' ? scoreQuickDogma(answers, { customAnswers, wildcard }) : null),
+    [phase, answers, customAnswers, wildcard],
+  );
 
   const battle = useMemo(() => {
     if (!battlePair) return null;
@@ -98,7 +158,6 @@ export function QuizView({
     return compareQuizSubmissions(a, b);
   }, [battlePair]);
 
-  // Compute Closest Contemporary Specimen + Closest Tested AI Model
   const neighbors = useMemo(() => {
     if (!result) return { humans: [], ai: [] };
     const scored = SPECIMENS.map((s) => {
@@ -119,33 +178,159 @@ export function QuizView({
     };
   }, [result]);
 
-  const handleSelectChoice = (questionId: string, choiceId: string) => {
-    const nextAnswers = { ...answers, [questionId]: choiceId };
-    setAnswers(nextAnswers);
-    trackTelemetry('quiz_step', { step: stepIndex + 1, questionId });
+  const activeQuestion = phase === 'core'
+    ? QUIZ_CORE_QUESTIONS[stepIndex] || null
+    : phase === 'adaptive'
+      ? adaptiveQueue[adaptiveIndex] || null
+      : null;
 
-    if (stepIndex + 1 >= QUIZ_QUESTIONS.length) {
-      const finalRes = scoreQuickDogma(nextAnswers);
-      setStepIndex(QUIZ_QUESTIONS.length);
-      if (finalRes) {
-        trackTelemetry('quiz_completed', { topDogma: finalRes.foundational?.[0]?.id });
-        if (challengerCode) {
-          setBattlePair([challengerCode, finalRes.shareCode]);
-          window.history.replaceState({}, '', `/quiz?battle=${challengerCode}:${finalRes.shareCode}`);
-        } else {
-          window.history.replaceState({}, '', `/quiz?r=${finalRes.shareCode}`);
-        }
+  const finalizeResults = (
+    nextAnswers: Record<string, AnswerValue>,
+    nextCustom: Record<string, CustomAnswerEntry>,
+    nextWildcard: CustomAnswerEntry | null,
+  ) => {
+    const finalRes = scoreQuickDogma(nextAnswers, { customAnswers: nextCustom, wildcard: nextWildcard });
+    setPhase('results');
+    if (finalRes) {
+      trackTelemetry('quiz_completed', {
+        topDogma: finalRes.foundational?.[0]?.id,
+        adaptiveCount: finalRes.adaptiveAnsweredCount,
+      });
+      if (challengerCode) {
+        setBattlePair([challengerCode, finalRes.shareCode]);
+        window.history.replaceState({}, '', `/quiz?battle=${challengerCode}:${finalRes.shareCode}`);
+      } else {
+        window.history.replaceState({}, '', `/quiz?r=${finalRes.shareCode}`);
       }
-    } else {
-      setStepIndex(stepIndex + 1);
     }
+  };
+
+  const advanceQuestion = (
+    nextAnswers: Record<string, AnswerValue>,
+    nextCustom: Record<string, CustomAnswerEntry> = customAnswers,
+  ) => {
+    setWriteInOpen(false);
+    setWriteInText('');
+    setWriteInError(null);
+
+    if (phase === 'core') {
+      if (stepIndex + 1 >= QUIZ_CORE_QUESTIONS.length) {
+        if (QUIZ_WILDCARD && !challengerCode) {
+          setPhase('wildcard');
+        } else {
+          finalizeResults(nextAnswers, nextCustom, wildcard);
+        }
+      } else {
+        setStepIndex(stepIndex + 1);
+      }
+    } else if (phase === 'adaptive') {
+      if (adaptiveIndex + 1 >= adaptiveQueue.length) {
+        finalizeResults(nextAnswers, nextCustom, wildcard);
+      } else {
+        setAdaptiveIndex(adaptiveIndex + 1);
+      }
+    }
+  };
+
+  const handleSelectSingle = (questionId: string, choiceId: string) => {
+    const nextAnswers = { ...answers, [questionId]: choiceId };
+    const nextCustom = { ...customAnswers };
+    delete nextCustom[questionId];
+    setAnswers(nextAnswers);
+    setCustomAnswers(nextCustom);
+    trackTelemetry('quiz_step', { step: stepIndex + 1, questionId });
+    advanceQuestion(nextAnswers, nextCustom);
+  };
+
+  const handleTogglePickTwo = (questionId: string, choiceId: string) => {
+    const current = Array.isArray(answers[questionId]) ? (answers[questionId] as string[]) : [];
+    let next: string[];
+    if (current.includes(choiceId)) {
+      next = current.filter((id) => id !== choiceId);
+    } else if (current.length >= 2) {
+      next = [current[1], choiceId];
+    } else {
+      next = [...current, choiceId];
+    }
+    setAnswers({ ...answers, [questionId]: next });
+  };
+
+  const handleConfirmPickTwo = (questionId: string) => {
+    const current = Array.isArray(answers[questionId]) ? (answers[questionId] as string[]) : [];
+    if (current.length !== 2) return;
+    trackTelemetry('quiz_step', { step: stepIndex + 1, questionId });
+    advanceQuestion(answers, customAnswers);
+  };
+
+  const handleSubmitWriteIn = async () => {
+    if (!activeQuestion) return;
+    const trimmed = writeInText.trim();
+    if (trimmed.length < 4) {
+      setWriteInError('Write at least a few words so we can read your stance.');
+      return;
+    }
+    setWriteInLoading(true);
+    setWriteInError(null);
+    try {
+      const scored = await scoreCustomAnswerApi(activeQuestion.scenario, trimmed);
+      const nextCustom = { ...customAnswers, [activeQuestion.id]: scored };
+      const nextAnswers = { ...answers };
+      delete nextAnswers[activeQuestion.id];
+      setCustomAnswers(nextCustom);
+      setAnswers(nextAnswers);
+      trackTelemetry('quiz_write_in', { questionId: activeQuestion.id });
+      advanceQuestion(nextAnswers, nextCustom);
+    } catch (err) {
+      setWriteInError(err instanceof Error ? err.message : 'Could not score your answer.');
+    } finally {
+      setWriteInLoading(false);
+    }
+  };
+
+  const handleSubmitWildcard = async () => {
+    const trimmed = wildcardText.trim();
+    if (trimmed.length < 4) {
+      finalizeResults(answers, customAnswers, null);
+      return;
+    }
+    setWildcardLoading(true);
+    setWildcardError(null);
+    try {
+      const scored = await scoreCustomAnswerApi(QUIZ_WILDCARD?.prompt || 'Personal principle', trimmed);
+      setWildcard(scored);
+      trackTelemetry('quiz_wildcard_scored');
+      finalizeResults(answers, customAnswers, scored);
+    } catch (err) {
+      setWildcardError(err instanceof Error ? err.message : 'Could not score your principle.');
+    } finally {
+      setWildcardLoading(false);
+    }
+  };
+
+  const handleStartSharpening = () => {
+    if (!result?.nextAdaptiveQuestions?.length) return;
+    setAdaptiveQueue(result.nextAdaptiveQuestions);
+    setAdaptiveIndex(0);
+    setWriteInOpen(false);
+    setWriteInText('');
+    setWriteInError(null);
+    setPhase('adaptive');
+    trackTelemetry('quiz_sharpen_started', { topDogma: result.foundational?.[0]?.id });
   };
 
   const handleReset = () => {
     setAnswers({});
+    setCustomAnswers({});
+    setWildcard(null);
+    setWildcardText('');
     setStepIndex(0);
+    setAdaptiveQueue([]);
+    setAdaptiveIndex(0);
+    setPhase('core');
     setBattlePair(null);
     setChallengerCode(null);
+    setWriteInOpen(false);
+    setWriteInText('');
     window.history.replaceState({}, '', '/quiz');
     trackTelemetry('quiz_started');
   };
@@ -194,11 +379,7 @@ export function QuizView({
             <div key={label} className="overflow-hidden rounded-xl border border-[#e4e4e7] bg-[#f7f5f0]">
               {r.archetype.plate && (
                 <div className="h-36 w-full overflow-hidden border-b border-[#e5dfd2]">
-                  <img
-                    src={r.archetype.plate}
-                    alt={r.archetype.title}
-                    className="h-full w-full object-cover"
-                  />
+                  <img src={r.archetype.plate} alt={r.archetype.title} className="h-full w-full object-cover" />
                 </div>
               )}
               <div className="p-5">
@@ -221,7 +402,7 @@ export function QuizView({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f4f4f5] pb-4 mb-4">
             <h2 className="font-serif text-xl font-semibold text-[#0a0a0a]">Where You Converge &amp; Diverge</h2>
             <span className="font-mono text-xs text-[#52525b]">
-              {battle.band} · {battle.agreements.length}/12 identical answers
+              {battle.band} · {battle.agreements.length} identical answers
             </span>
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
@@ -276,9 +457,9 @@ export function QuizView({
   }
 
   // =========================================================
-  // VIEW 2: RESULTS (Shareable Dogma Card + Full Analytical Breakdown)
+  // VIEW 2: RESULTS (Shareable Dogma Card + EIG Sharpen + Deep Dive)
   // =========================================================
-  if (isComplete && result) {
+  if (phase === 'results' && result) {
     const closestHuman = neighbors.humans[0] || null;
     const otherHumans = neighbors.humans.slice(1, 3);
     const closestAI = neighbors.ai[0] || null;
@@ -286,11 +467,8 @@ export function QuizView({
 
     return (
       <div className="mx-auto max-w-4xl px-4 py-10 sm:py-14">
-        {/* =======================================================
-            SURFACE 1: SHAREABLE DOGMA CARD (Screenshot-Ready Artifact)
-           ======================================================= */}
+        {/* SURFACE 1: SHAREABLE DOGMA CARD */}
         <article className="overflow-hidden rounded-2xl border border-[#d6d0c4] bg-[#f7f5f0] shadow-sm">
-          {/* Illustrated Surrealist Archetype Plate */}
           <div className="relative h-56 sm:h-72 w-full overflow-hidden border-b border-[#e5dfd2] bg-[#18181b]">
             <img
               src={result.archetype.plate}
@@ -323,7 +501,6 @@ export function QuizView({
               {result.archetype.portrait}
             </p>
 
-            {/* Clustered Affinity Notice (when top two traditions are close) */}
             {result.archetype.isClusteredHybrid && result.archetype.hybridNote && (
               <div className="mt-4 rounded-xl border border-[#e5dfd2] bg-white/80 px-4 py-3 text-xs sm:text-sm text-[#3f3f46]">
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#9a6b32] mr-2">
@@ -333,7 +510,6 @@ export function QuizView({
               </div>
             )}
 
-            {/* Three Core Card Pillars */}
             <div className="mt-7 grid gap-5 sm:grid-cols-3">
               {/* 1. Closest Traditions */}
               <div className="rounded-xl border border-[#e5dfd2] bg-white p-4">
@@ -353,10 +529,8 @@ export function QuizView({
                         }}
                         className="w-full text-left group"
                       >
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-medium text-[#0a0a0a] group-hover:underline">
-                            {f.name}
-                          </span>
+                        <div className="text-sm font-medium text-[#0a0a0a] group-hover:underline">
+                          {f.name}
                         </div>
                         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#f4f4f5]">
                           <div
@@ -374,7 +548,7 @@ export function QuizView({
                 </div>
               </div>
 
-              {/* 2. What You Protect vs. Willing to Sacrifice */}
+              {/* 2. What You Protect vs Willing to Sacrifice */}
               <div className="rounded-xl border border-[#e5dfd2] bg-white p-4">
                 <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#2b5863] mb-2">
                   What You Protect
@@ -441,7 +615,6 @@ export function QuizView({
               </div>
             </div>
 
-            {/* Answer-Level Unresolved Tension */}
             <div className="mt-5 rounded-xl border border-[#e5dfd2] bg-white p-5">
               <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#71717a]">
                 Your Unresolved Question
@@ -453,7 +626,7 @@ export function QuizView({
           </div>
         </article>
 
-        {/* SIMPLIFIED ACTION BAR (Outside Card Frame) */}
+        {/* SIMPLIFIED ACTION BAR */}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -490,9 +663,30 @@ export function QuizView({
           </button>
         </div>
 
-        {/* =======================================================
-            SURFACE 2: FULL ANALYTICAL BREAKDOWN
-           ======================================================= */}
+        {/* STAGE 2: OPTIONAL EIG PROGRESSIVE SHARPENING */}
+        {result.canSharpen && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#d6e4e7] bg-[#f4f8f9] px-5 py-4">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#2b5863]">
+                <Sparkles className="h-3.5 w-3.5" /> Optional · 20 seconds
+              </div>
+              <p className="mt-1 text-sm text-[#18181b]">
+                {result.archetype.isClusteredHybrid
+                  ? `You sit right between ${result.foundational[0]?.name} and ${result.foundational[1]?.name}. Answer 3 targeted questions picked to split them.`
+                  : `Want an even sharper read? Answer 3 adaptive questions chosen to test the edges of your ${result.foundational[0]?.shortName} profile.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleStartSharpening}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#2b5863] px-4 py-2 text-xs font-medium text-white hover:bg-[#21464f]"
+            >
+              Sharpen My Result (3 Questions) <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* SURFACE 2: FULL ANALYTICAL BREAKDOWN */}
         <section className="mt-14 pt-10 border-t border-[#e4e4e7] space-y-8">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9a6b32]">
@@ -506,7 +700,33 @@ export function QuizView({
             </p>
           </div>
 
-          {/* 1. Philosophical Neighbors (Historical Thinkers with Portraits/Plates) */}
+          {/* Where You Broke the Script (Custom Write-Ins / Wildcard) */}
+          {result.customHighlights?.length > 0 && (
+            <div className="rounded-xl border border-[#e5dfd2] bg-[#f7f5f0] p-5">
+              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9a6b32] mb-3">
+                Where You Broke the Script (Your Own Words)
+              </div>
+              <div className="space-y-3">
+                {result.customHighlights.map((h) => (
+                  <div key={h.id} className="rounded-lg border border-[#e5dfd2] bg-white p-3.5">
+                    <div className="text-[11px] font-medium text-[#71717a]">{h.title}</div>
+                    <p className="mt-1 font-serif text-sm text-[#0a0a0a]">“{h.text}”</p>
+                    {h.topValues.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {h.topValues.map((v) => (
+                          <span key={v.key} className="rounded-full bg-[#eef5f6] px-2 py-0.5 text-[11px] text-[#2b5863]">
+                            {v.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 1. Philosophical Neighbors */}
           <div>
             <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#71717a] mb-3">
               Philosophical Neighbors
@@ -553,7 +773,6 @@ export function QuizView({
 
           {/* 2. Closest Contemporary Specimen & Closest Tested AI Model */}
           <div className="grid gap-6 sm:grid-cols-2">
-            {/* Contemporary Specimen */}
             <div className="rounded-xl border border-[#e4e4e7] bg-white p-5 flex flex-col justify-between">
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#71717a] mb-3">
@@ -584,7 +803,6 @@ export function QuizView({
                     </p>
                   </button>
                 )}
-
                 {otherHumans.length > 0 && (
                   <div className="mt-3 space-y-1.5">
                     {otherHumans.map(({ specimen, bandLabel, topDogma }) => (
@@ -609,7 +827,6 @@ export function QuizView({
               </div>
             </div>
 
-            {/* Tested AI Model */}
             <div className="rounded-xl border border-[#e4e4e7] bg-white p-5 flex flex-col justify-between">
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#2b5863] mb-3">
@@ -641,7 +858,6 @@ export function QuizView({
                     </p>
                   </button>
                 )}
-
                 {otherAI.length > 0 && (
                   <div className="mt-3 space-y-1.5">
                     {otherAI.map(({ specimen, bandLabel, topDogma }) => (
@@ -670,7 +886,7 @@ export function QuizView({
             </div>
           </div>
 
-          {/* 3. Independent Dimensions: Underlying Axioms + Epistemic Orientation */}
+          {/* 3. Underlying Premises + Epistemic Orientation */}
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="rounded-xl border border-[#e4e4e7] bg-white p-5">
               <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#71717a] mb-3">
@@ -695,7 +911,7 @@ export function QuizView({
                   <div key={ep.id}>
                     <div className="flex items-center justify-between text-sm font-medium text-[#0a0a0a]">
                       <span>{ep.label}</span>
-                      <span className="font-mono text-xs text-[#71717a]">{ep.count}/12</span>
+                      <span className="font-mono text-xs text-[#71717a]">{ep.count}/{ep.total}</span>
                     </div>
                     <p className="text-xs text-[#52525b]">{ep.desc}</p>
                   </div>
@@ -704,7 +920,7 @@ export function QuizView({
             </div>
           </div>
 
-          {/* 4. Expandable Methodology Disclosure (Technical details tucked cleanly away) */}
+          {/* 4. Expandable Methodology Disclosure */}
           <details className="group rounded-xl border border-[#e4e4e7] bg-[#fafafa] px-5 py-4">
             <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium text-[#3f3f46] hover:text-[#0a0a0a]">
               <span>How this result was scored &amp; methodology notes</span>
@@ -712,16 +928,14 @@ export function QuizView({
             </summary>
             <div className="mt-4 space-y-3 border-t border-[#e4e4e7] pt-4 text-xs leading-relaxed text-[#52525b]">
               <p>
-                Your 12 choices are compiled locally in your browser (zero runtime model calls) into three
-                independent layers: a 21-value profile, your endorsed philosophical premises, and your
-                epistemic decision style.
+                Standard choices compile instantaneously in your browser (zero runtime model calls) into three
+                independent layers: a 21-value profile, endorsed premises, and epistemic decision style.
+                Optional write-in answers are scored live via TypeSafe System One (Jev) into the same 21-value space.
               </p>
               <p>
                 Traditions are ranked using positive-anchored similarity across Dogmaticon’s 23 foundational
                 schools. When the margin between your top two traditions is narrow (&lt; 0.06), we surface a
-                blended affinity rather than forcing a single rigid label. Historical and contemporary specimens
-                are compared indirectly via their documented quotes and actions; AI models are benchmarked on
-                standardized dilemmas and rigidity perturbations.
+                blended affinity and use Expected Information Gain (EIG) to pick 3 tie-breaking questions.
               </p>
               <div className="grid gap-3 pt-1 sm:grid-cols-2 font-mono text-[11px] text-[#3f3f46]">
                 <div className="rounded-lg border border-[#e4e4e7] bg-white p-3">
@@ -748,8 +962,8 @@ export function QuizView({
                     <span>v{result.quizVersion}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Scoring engine</span>
-                    <span>v{result.scoringVersion}</span>
+                    <span>Questions answered</span>
+                    <span>{result.answeredCount} ({result.adaptiveAnsweredCount} adaptive)</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Foil cosine</span>
@@ -778,95 +992,309 @@ export function QuizView({
   }
 
   // =========================================================
-  // VIEW 3: ONE QUESTION PER SCREEN (Mobile-First, Zero Gate)
+  // VIEW 3: OPTIONAL 1-SENTENCE WILDCARD (Skippable in 1 Tap)
   // =========================================================
-  const pct = Math.round((stepIndex / QUIZ_QUESTIONS.length) * 100);
+  if (phase === 'wildcard' && QUIZ_WILDCARD) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-10 sm:py-16">
+        <article className="overflow-hidden rounded-2xl border border-[#d6d0c4] bg-white p-6 sm:p-8 shadow-sm">
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9a6b32]">
+            Optional · {QUIZ_WILDCARD.subtitle}
+          </div>
+          <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#0a0a0a]">
+            {QUIZ_WILDCARD.title}
+          </h1>
+          <p className="mt-2.5 text-base leading-relaxed text-[#27272a]">
+            {QUIZ_WILDCARD.prompt}
+          </p>
+
+          {authUser ? (
+            <div className="mt-5">
+              <textarea
+                rows={2}
+                maxLength={280}
+                value={wildcardText}
+                onChange={(e) => setWildcardText(e.target.value)}
+                placeholder={QUIZ_WILDCARD.placeholder}
+                className="w-full rounded-xl border border-[#d4d4d8] bg-[#fafafa] p-3.5 text-sm text-[#18181b] placeholder:text-[#a1a1aa] focus:border-[#18181b] focus:bg-white focus:outline-none"
+              />
+              {wildcardError && (
+                <p className="mt-2 text-xs text-red-700">{wildcardError}</p>
+              )}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => finalizeResults(answers, customAnswers, null)}
+                  className="text-xs font-medium text-[#71717a] hover:text-[#0a0a0a]"
+                >
+                  Skip → See My Result
+                </button>
+                <button
+                  type="button"
+                  disabled={wildcardLoading}
+                  onClick={handleSubmitWildcard}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#18181b] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#27272a] disabled:opacity-50"
+                >
+                  {wildcardLoading ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Scoring your words…
+                    </>
+                  ) : wildcardText.trim().length >= 4 ? (
+                    <>Include &amp; See Result <ArrowRight className="h-3.5 w-3.5" /></>
+                  ) : (
+                    <>See My Result <ArrowRight className="h-3.5 w-3.5" /></>
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f4f4f5] pt-5">
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2b5863] hover:underline"
+              >
+                <PenLine className="h-3.5 w-3.5" /> Sign in to add your own sentence
+              </button>
+              <button
+                type="button"
+                onClick={() => finalizeResults(answers, customAnswers, null)}
+                className="inline-flex items-center gap-2 rounded-full bg-[#18181b] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#27272a]"
+              >
+                See My Result <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </article>
+      </div>
+    );
+  }
+
+  // =========================================================
+  // VIEW 4: QUESTION SCREEN (Multi-Format Core + Adaptive)
+  // =========================================================
+  const totalSteps = phase === 'adaptive' ? adaptiveQueue.length : QUIZ_CORE_QUESTIONS.length;
+  const currentStep = phase === 'adaptive' ? adaptiveIndex : stepIndex;
+  const pct = Math.round((currentStep / Math.max(1, totalSteps)) * 100);
+  const pickTwoSelected = activeQuestion?.format === 'pick_two' && Array.isArray(answers[activeQuestion.id])
+    ? (answers[activeQuestion.id] as string[])
+    : [];
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
-      {challengerCode && (
+      {challengerCode && phase === 'core' && (
         <div className="mb-4 rounded-lg border border-[#e5dfd2] bg-[#f7f5f0] px-4 py-2.5 text-xs text-[#3f3f46] flex items-center gap-2">
           <Swords className="h-4 w-4 text-[#9a6b32]" />
-          <span>You’ve been invited to a <strong>Dogma Battle</strong>. Finish these 12 dilemmas to compare your convictions side-by-side.</span>
+          <span>You’ve been invited to a <strong>Dogma Battle</strong>. Finish these 12 quick prompts to compare your convictions.</span>
+        </div>
+      )}
+
+      {phase === 'adaptive' && (
+        <div className="mb-4 rounded-lg border border-[#d6e4e7] bg-[#f4f8f9] px-4 py-2.5 text-xs text-[#2b5863] flex items-center gap-2">
+          <Sparkles className="h-4 w-4" />
+          <span><strong>Adaptive Sharpening</strong> — picked specifically to split your closest traditions.</span>
         </div>
       )}
 
       {/* Progress */}
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between">
         <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#71717a]">
-          Question {stepIndex + 1} of {QUIZ_QUESTIONS.length}
+          {phase === 'adaptive'
+            ? `Tie-Breaker ${currentStep + 1} of ${totalSteps}`
+            : `Question ${currentStep + 1} of ${totalSteps}`}
         </span>
         <span className="font-mono text-[11px] text-[#71717a]">{pct}%</span>
       </div>
       <div className="mb-6 h-1 w-full overflow-hidden rounded-full bg-[#e4e4e7]">
         <div
           className="h-full bg-[#18181b] transition-all duration-300"
-          style={{ width: `${Math.max(4, pct)}%` }}
+          style={{ width: `${Math.max(5, pct)}%` }}
         />
       </div>
 
-      {currentQuestion && (
+      {activeQuestion && (
         <article className="overflow-hidden rounded-2xl border border-[#d6d0c4] bg-white shadow-sm">
-          {currentQuestion.plate ? (
-            <div className="relative h-48 sm:h-60 w-full overflow-hidden border-b border-[#e4e4e7] bg-[#f7f5f0]">
+          {activeQuestion.plate ? (
+            <div className="relative h-44 sm:h-52 w-full overflow-hidden border-b border-[#e4e4e7] bg-[#f7f5f0]">
               <img
-                src={currentQuestion.plate}
-                alt={currentQuestion.title}
+                src={activeQuestion.plate}
+                alt={activeQuestion.title}
                 className="h-full w-full object-cover"
               />
             </div>
           ) : (
-            <EngravedFallbackPlate order={currentQuestion.order} title={currentQuestion.title} />
+            <EngravedFallbackPlate order={activeQuestion.order} title={activeQuestion.title} />
           )}
 
           <div className="p-6 sm:p-8">
             <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9a6b32]">
-              {String(currentQuestion.order).padStart(2, '0')} · {currentQuestion.subtitle}
+              {String(activeQuestion.order).padStart(2, '0')} · {activeQuestion.subtitle}
             </div>
             <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#0a0a0a]">
-              {currentQuestion.title}
+              {activeQuestion.title}
             </h1>
-            <p className="mt-3 text-base leading-relaxed text-[#27272a]">
-              {currentQuestion.scenario}
+            <p className="mt-2.5 text-base leading-relaxed text-[#27272a]">
+              {activeQuestion.scenario}
             </p>
 
-            <div className="mt-6 space-y-3">
-              {currentQuestion.choices.map((choice, idx) => {
-                const selected = answers[currentQuestion.id] === choice.id;
-                return (
+            {/* FORMAT A: PICK TWO (Compact 2-column tap chips) */}
+            {activeQuestion.format === 'pick_two' ? (
+              <div className="mt-6">
+                <div className="mb-3 flex items-center justify-between text-xs text-[#71717a]">
+                  <span>Select 2 that fit best</span>
+                  <span className="font-mono">{pickTwoSelected.length}/2 selected</span>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {activeQuestion.choices.map((choice) => {
+                    const selected = pickTwoSelected.includes(choice.id);
+                    return (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        onClick={() => handleTogglePickTwo(activeQuestion.id, choice.id)}
+                        className={`rounded-xl border p-3.5 text-left transition-all ${
+                          selected
+                            ? 'border-[#18181b] bg-[#f7f5f0] ring-1 ring-[#18181b]'
+                            : 'border-[#e4e4e7] bg-white hover:border-[#a1a1aa] hover:bg-[#fafafa]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-sm leading-snug text-[#18181b]">{choice.text}</span>
+                          <span
+                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                              selected ? 'border-[#18181b] bg-[#18181b] text-white' : 'border-[#d4d4d8]'
+                            }`}
+                          >
+                            {selected && <Check className="h-2.5 w-2.5" />}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="mt-5 flex justify-end">
                   <button
-                    key={choice.id}
                     type="button"
-                    onClick={() => handleSelectChoice(currentQuestion.id, choice.id)}
-                    className={`w-full rounded-xl border p-4 text-left transition-all ${
-                      selected
-                        ? 'border-[#18181b] bg-[#f7f5f0] ring-1 ring-[#18181b]'
-                        : 'border-[#e4e4e7] bg-white hover:border-[#a1a1aa] hover:bg-[#fafafa]'
-                    }`}
+                    disabled={pickTwoSelected.length !== 2}
+                    onClick={() => handleConfirmPickTwo(activeQuestion.id)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#18181b] px-5 py-2 text-xs font-medium text-white hover:bg-[#27272a] disabled:opacity-30"
                   >
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#d4d4d8] font-mono text-[10px] text-[#52525b]">
-                        {String.fromCharCode(65 + idx)}
-                      </span>
-                      <span className="text-sm sm:text-[15px] leading-snug text-[#18181b]">
-                        {choice.text}
-                      </span>
-                    </div>
+                    Continue <ArrowRight className="h-3.5 w-3.5" />
                   </button>
-                );
-              })}
-            </div>
+                </div>
+              </div>
+            ) : (
+              /* FORMAT B & C: SINGLE CHOICE + CONVICTION SCALE */
+              <div className="mt-6">
+                {activeQuestion.format === 'conviction_scale' && activeQuestion.scaleLabels && (
+                  <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
+                    <span>← {activeQuestion.scaleLabels[0]}</span>
+                    <span>{activeQuestion.scaleLabels[1]} →</span>
+                  </div>
+                )}
+                <div className="space-y-2.5">
+                  {activeQuestion.choices.map((choice, idx) => {
+                    const selected = answers[activeQuestion.id] === choice.id;
+                    return (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        onClick={() => handleSelectSingle(activeQuestion.id, choice.id)}
+                        className={`w-full rounded-xl border p-3.5 sm:p-4 text-left transition-all ${
+                          selected
+                            ? 'border-[#18181b] bg-[#f7f5f0] ring-1 ring-[#18181b]'
+                            : 'border-[#e4e4e7] bg-white hover:border-[#a1a1aa] hover:bg-[#fafafa]'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#d4d4d8] font-mono text-[10px] text-[#52525b]">
+                            {activeQuestion.format === 'conviction_scale'
+                              ? String(idx + 1)
+                              : String.fromCharCode(65 + idx)}
+                          </span>
+                          <span className="text-sm sm:text-[15px] leading-snug text-[#18181b]">
+                            {choice.text}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-            <div className="mt-6 flex items-center justify-between pt-2">
+            {/* UNOBTRUSIVE SELECTIVE WRITE-IN (Only on designated nuanced prompts) */}
+            {activeQuestion.allowWriteIn && (
+              <div className="mt-4 pt-3 border-t border-[#f4f4f5]">
+                {!writeInOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setWriteInOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs text-[#71717a] hover:text-[#18181b]"
+                  >
+                    <PenLine className="h-3.5 w-3.5" /> None of these fit? Write your own
+                  </button>
+                ) : authUser ? (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        maxLength={240}
+                        value={writeInText}
+                        onChange={(e) => setWriteInText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !writeInLoading) handleSubmitWriteIn();
+                        }}
+                        placeholder="Write your own reaction in one short sentence…"
+                        className="flex-1 rounded-lg border border-[#d4d4d8] bg-[#fafafa] px-3 py-2 text-xs text-[#18181b] placeholder:text-[#a1a1aa] focus:border-[#18181b] focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={writeInLoading || writeInText.trim().length < 4}
+                        onClick={handleSubmitWriteIn}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181b] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#27272a] disabled:opacity-40"
+                      >
+                        {writeInLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Use'}
+                      </button>
+                    </div>
+                    {writeInError && <p className="text-[11px] text-red-700">{writeInError}</p>}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f7f5f0] px-3 py-2 text-xs text-[#52525b]">
+                    <span>Sign in to score your own written answer live.</span>
+                    {onSignIn && (
+                      <button
+                        type="button"
+                        onClick={onSignIn}
+                        className="font-medium text-[#2b5863] underline underline-offset-2 hover:text-[#18181b]"
+                      >
+                        Sign in
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-6 flex items-center justify-between pt-1">
               <button
                 type="button"
-                disabled={stepIndex === 0}
-                onClick={() => setStepIndex((s) => Math.max(0, s - 1))}
+                disabled={currentStep === 0 && phase === 'core'}
+                onClick={() => {
+                  setWriteInOpen(false);
+                  if (phase === 'adaptive') {
+                    if (adaptiveIndex === 0) setPhase('results');
+                    else setAdaptiveIndex((i) => Math.max(0, i - 1));
+                  } else {
+                    setStepIndex((s) => Math.max(0, s - 1));
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 text-xs text-[#71717a] hover:text-[#0a0a0a] disabled:opacity-30"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Previous
               </button>
               <span className="font-mono text-[10px] text-[#a1a1aa]">
-                Free · No account required · Instant results
+                Free · ~45 sec · Instant results
               </span>
             </div>
           </div>

@@ -32,7 +32,7 @@ import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js
 import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
 import { formatCompactBreakdown, formatTransformReply } from '../shared/beliefIr.js';
 import { createLlmCompleter, extractByokConfig } from './llm.js';
-import { createJevClient } from './jev.js';
+import { createJevClient, scorePassageSignals } from './jev.js';
 import {
   DEFAULT_X_API_BUDGET_CENTS,
   X_API_COST_CENTS,
@@ -238,6 +238,64 @@ export function createApp({
     } catch {
       return c.json({ ok: true });
     }
+  });
+
+  // Login-gated custom quiz write-in scoring via TypeSafe Jev (21-value fan-out)
+  app.post('/api/quiz/score-custom', async (c) => {
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    if (!auth.user && auth.authEnabled) {
+      return c.json({
+        error: 'Sign in to score your own written answer live.',
+        code: 'LOGIN_REQUIRED',
+      }, 401);
+    }
+
+    const body = await c.req.json().catch(() => ({}));
+    const answer = String(body?.answer || '').trim().slice(0, 400);
+    const prompt = String(body?.prompt || '').trim().slice(0, 300);
+    if (answer.length < 4) {
+      return c.json({ error: 'Please write a short sentence (at least 4 characters).' }, 400);
+    }
+
+    const combinedText = prompt
+      ? `Prompt: ${prompt}\nRespondent's own answer: ${answer}`
+      : answer;
+
+    let signals = null;
+    try {
+      signals = await scorePassageSignals({
+        text: combinedText,
+        env: c.env,
+        fetchImpl: fetchImpl || globalThis.fetch,
+      });
+    } catch {
+      signals = null;
+    }
+
+    const values = {};
+    for (const v of signals?.values || []) {
+      if (!v?.key) continue;
+      if (v.polarity === 'promote') {
+        values[v.key] = Number(Math.min(1, Math.max(0.2, Number(v.weight || 0.5))).toFixed(2));
+      } else if (v.polarity === 'subordinate') {
+        // Attenuate contextual subordination to match calibrated quiz bank invariant
+        values[v.key] = Number((-Math.min(0.45, Number(v.weight || 0.4) * 0.45)).toFixed(2));
+      }
+    }
+
+    const lower = answer.toLowerCase();
+    const style = /\b(neither|don't know|depends on how you define|false choice|reject)\b/.test(lower)
+      ? 'skeptical'
+      : /\b(if|only|depends|unless|sometimes|except)\b/.test(lower)
+        ? 'conditional'
+        : 'unconditional';
+
+    return c.json({
+      ok: true,
+      values,
+      style,
+      model: signals?.model || null,
+    });
   });
 
   app.get('/api/me', async (c) => {
