@@ -1,16 +1,17 @@
 /**
- * Quick Dogma (v2.0.0) — Progressive, Multi-Format Philosophical Inquiry Engine.
+ * Quick Dogma (v2.1.0) — Progressive, Multi-Format Philosophical Discovery Engine.
  *
  * Design invariants:
  *  - Stage 1 Casual Core (12 fast questions across single_choice, pick_two, conviction_scale).
- *  - Stage 2 EIG Progressive Profiling (selectAdaptiveQuestions picks the 3 highest-EIG
- *    tie-breakers from the 8-question Adaptive Pool to split closely ranked foundations).
- *  - Selective login-gated Write-In support (customAnswers + optional 1-sentence wildcard)
- *    blended seamlessly into the 21-value vector without gating the $0 multiple-choice path.
- *  - Preserves 3 independent dimensions: values, foundational axioms, and epistemic orientation.
- *  - Answer-level Unresolved Tensions derived from genuine philosophical friction.
+ *  - Stage 2 EIG Progressive Discovery (selectAdaptiveQuestions picks 3 high-EIG questions
+ *    from the 10-question Adaptive Pool to deepen self-discovery and split close blends).
+ *  - Asset manifest decoupling: image paths & alt text live in quizAssetManifest.json keyed by stable id.
+ *  - Bare write-in support on every single-choice / conviction-scale question + optional closing sentence.
+ *  - Preserves philosophical blends & unusual cross-family combinations rather than over-claiming one dogma.
+ *  - Emits a compact under-the-hood portable profile (buildPortableMindProfile) for cross-product reuse.
  */
 import quizData from './quizData.json' with { type: 'json' };
+import assetManifest from './quizAssetManifest.json' with { type: 'json' };
 import {
   CANONICAL_VALUES,
   WORLDVIEWS,
@@ -19,9 +20,19 @@ import {
   valueVectorCosine,
 } from './worldviews.js';
 
-export const QUIZ_VERSION = quizData.quizVersion || '2.0.0';
-export const QUIZ_SCORING_VERSION = quizData.scoringVersion || '2.0.0';
-export const QUIZ_QUESTIONS = quizData.questions || [];
+export const QUIZ_VERSION = quizData.quizVersion || '2.1.0';
+export const QUIZ_SCORING_VERSION = quizData.scoringVersion || '2.1.0';
+export const QUIZ_ASSET_MANIFEST = assetManifest;
+
+export const QUIZ_QUESTIONS = (quizData.questions || []).map((q) => {
+  const asset = assetManifest.assets?.[q.id] || null;
+  return {
+    ...q,
+    plate: asset?.imagePath || null,
+    plateAlt: asset?.alt || q.internalTitle || 'Philosophical illustration',
+  };
+});
+
 export const QUIZ_CORE_QUESTIONS = QUIZ_QUESTIONS.filter((q) => q.stage === 'core');
 export const QUIZ_ADAPTIVE_QUESTIONS = QUIZ_QUESTIONS.filter((q) => q.stage === 'adaptive');
 export const QUIZ_WILDCARD = quizData.wildcardPrompt || null;
@@ -184,77 +195,118 @@ const AXIOM_LABELS = {
   vitalism: 'Intensity and struggle generate meaning',
   ataraxia: 'Tranquility and sufficiency beat turbulent peaks',
   deontic_purpose: 'Duty and contribution outrank personal comfort',
-  intentional_aesthetics: 'Beauty requires human intention and craft',
+  intentional_aesthetics: 'Beauty requires human effort and craft',
   experiential_aesthetics: 'Beauty resides in experience, regardless of origin',
-  unconditional_dignity: 'Mercy is unconditional, not earned',
-  retributive_desert: 'Accountability requires owning harm before mercy',
+  unconditional_dignity: 'Mercy and goodwill outrank keeping score',
+  retributive_desert: 'Accountability requires owning harm before rescue',
   restorative_justice: 'Restitution bridges justice and reconciliation',
   relational_partiality: 'Concrete duties to close bonds come first',
   impartial_universalism: 'Every human life counts equally regardless of proximity',
-  moral_realism: 'Right and wrong exist independently of cosmic scorecards',
-  existential_self_legislation: 'Meaning exists because we choose to author it',
-  sentient_consequentialism: 'Morality exists for living beings, not cosmic judges',
-  transcendent_order: 'Reverence for a higher order anchors human life',
-  non_coercion: 'Personal freedom remains inviolable even at real cost',
-  welfare_consequentialism: 'Collective safety can justify trading away intensity',
+  moral_realism: 'Meaning and goodness do not depend on a cosmic scorecard',
+  existential_self_legislation: 'Meaning exists because we build and uphold it',
+  sentient_consequentialism: 'Life feels lighter without a cosmic judge watching',
+  transcendent_order: 'Reverence for something larger anchors human life',
+  non_coercion: 'Personal freedom remains vital even at real cost',
+  welfare_consequentialism: 'Collective safety can justify hard trade-offs',
   egalitarian_floor: 'Relieving guaranteed hardship outranks backing rare peaks',
-  asymmetric_excellence: 'Rare breakthroughs justify unequal concentration',
+  asymmetric_excellence: 'Rare breakthroughs deserve concentrated support',
   perfectionist_duty: 'High standards and discipline matter deeply',
-  epistemic_primacy: 'Truth comes first even when it stings',
+  epistemic_primacy: 'Curiosity and honest evidence outrank comfortable certainty',
   epoche_suspension: 'Questioning assumptions beats premature certainty',
   promethean_progress: 'Humanity should outgrow natural limits and expand',
   ecological_stewardship: 'Civilization must live modestly within natural limits',
   contemplative_telos: 'Wisdom and beauty outrank endless material speed',
   solidarity_priority: 'Universal fairness precedes grand ambition',
-  pragmatic_tradeoff: 'Sound compromises beat rigid absolutes',
+  pragmatic_tradeoff: 'Practical balance beats rigid absolutes',
 };
 
 /**
+ * Unusual cross-family value pairings that rarely travel together in textbook traditions.
+ */
+const UNUSUAL_PAIRING_RULES = [
+  {
+    id: 'autonomy_and_solidarity',
+    match: (v) => (v.autonomy || 0) >= 0.16 && ((v.solidarity || 0) >= 0.14 || (v.equality || 0) >= 0.14),
+    label: 'Fierce Independence × Shared Fairness',
+    note: 'You protect personal autonomy while also pulling strongly for collective fairness—a rarer pairing than standard individualism or collectivism.',
+  },
+  {
+    id: 'tranquility_and_mastery',
+    match: (v) => (v.tranquility || 0) >= 0.16 && (v.mastery || 0) >= 0.16,
+    label: 'Unhurried Peace × Hard-Won Craft',
+    note: 'You want both calm sufficiency and demanding mastery—refusing both frantic hustle and passive coasting.',
+  },
+  {
+    id: 'aesthetics_and_reason',
+    match: (v) => (v.aesthetics || 0) >= 0.16 && (v.reason || 0) >= 0.16,
+    label: 'Sharp Evidence × Aesthetic Depth',
+    note: 'You combine analytical skepticism with genuine sensitivity to beauty—resisting both cold reductionism and wishful thinking.',
+  },
+  {
+    id: 'tradition_and_autonomy',
+    match: (v) => (v.tradition || 0) >= 0.14 && (v.autonomy || 0) >= 0.18,
+    label: 'Deep Roots × Self-Direction',
+    note: 'You value inherited ties and loyalty while still insisting on running your own life—a deliberate balance between belonging and independence.',
+  },
+  {
+    id: 'mercy_and_order',
+    match: (v) => (v.mercy || 0) >= 0.14 && ((v.order || 0) >= 0.14 || (v.justice || 0) >= 0.18),
+    label: 'Open Mercy × Clear Standards',
+    note: 'You refuse to let compassion erase accountability—or let strict rules erase human grace.',
+  },
+];
+
+/**
  * Answer-level philosophical tension rules: only fire when the user's ACTUAL
- * selected choices embody a genuine, classic philosophical friction.
+ * selected choices embody a genuine philosophical friction.
  */
 const ANSWER_TENSION_RULES = [
   {
+    id: 'present_vs_regret',
+    match: (ids) => (ids.has('gl_peace') || ids.has('gh_take')) && (ids.has('lr_safe') || ids.has('lr_unmade')),
+    question: 'Today you protect calm and security first, yet at 80 you fear having played it too safe. Which self are you actually steering for?',
+  },
+  {
     id: 'freedom_vs_obligation',
-    match: (ids) => (ids.has('gh_refuse') || ids.has('uw_free') || ids.has('cp_never') || ids.has('ir_control'))
-      && (ids.has('uw_give') || ids.has('fy_equity') || ids.has('pf_floors') || ids.has('gh_family')),
-    question: 'You fiercely guard personal independence, yet you also feel strong obligations to others. Where does commitment stop feeling noble and start feeling like a cage?',
+    match: (ids) => (ids.has('gh_refuse') || ids.has('uw_free') || ids.has('cp_never') || ids.has('ir_control') || ids.has('gl_freedom'))
+      && (ids.has('uw_give') || ids.has('fy_equity') || ids.has('pf_floors') || ids.has('gh_family') || ids.has('gl_impact')),
+    question: 'You fiercely guard personal independence, yet you also feel real obligations to others. Where does commitment stop feeling noble and start feeling like a cage?',
   },
   {
     id: 'mercy_vs_accountability',
-    match: (ids) => (ids.has('ob_forgive') || ids.has('rr_bend'))
-      && (ids.has('et_bitter') || ids.has('fc_report') || ids.has('ir_sloppy')),
-    question: 'You lean toward unconditional mercy in personal moments, yet you still hold strict standards for fairness. When does forgiveness stop healing and start excusing?',
+    match: (ids) => (ids.has('ob_forgive') || ids.has('rr_bend') || ids.has('et_glad'))
+      && (ids.has('et_bitter') || ids.has('fc_report') || ids.has('ir_sloppy') || ids.has('rr_enforce')),
+    question: 'You lean toward generosity and mercy in personal moments, yet you still hold strict standards for fairness. When does grace stop healing and start excusing?',
   },
   {
     id: 'truth_vs_comfort',
-    match: (ids) => (ids.has('sim_yes') || ids.has('dt_silent') || ids.has('up_protect'))
-      && (ids.has('sim_no') || ids.has('dt_push') || ids.has('up_drop')),
-    question: 'In one moment you chose truth even when it stings, while in another you protected harmony or comfort. Where does a comforting illusion cross your line?',
+    match: (ids) => (ids.has('sim_yes') || ids.has('dt_silent') || ids.has('up_lived'))
+      && (ids.has('sim_no') || ids.has('dt_push') || ids.has('up_check')),
+    question: 'In one moment you chose reality even when it gets tense, while in another you protected peace or lived continuity. Where does a comforting illusion cross your line?',
   },
   {
     id: 'craft_vs_expansion',
     match: (ids) => (ids.has('ap_total') || ids.has('gh_refuse'))
       && (ids.has('fy_stars') || ids.has('pf_peaks') || ids.has('ad_builder')),
-    question: 'You prize irreplaceable human craft, yet you also pull toward limitless technological expansion. What gets lost when progress outpaces human scale?',
+    question: 'You prize personal human effort, yet you also pull toward rapid, boundless breakthroughs. What gets lost when progress outpaces human scale?',
   },
   {
     id: 'loyalty_vs_impartiality',
-    match: (ids) => (ids.has('uw_family') || ids.has('fc_cover') || ids.has('ad_keeper'))
-      && (ids.has('fy_equity') || ids.has('ir_bully') || ids.has('fc_report')),
-    question: 'You put concrete loyalty to your own circle first, yet at scale you demand impartial fairness for everyone. Where does loyalty end and equal justice begin?',
+    match: (ids) => (ids.has('uw_family') || ids.has('fc_cover') || ids.has('ad_keeper') || ids.has('gl_belonging'))
+      && (ids.has('fy_equity') || ids.has('ir_bully') || ids.has('fc_report') || ids.has('gl_impact')),
+    question: 'You put loyalty to your own circle first, yet at scale you want impartial fairness for everyone. Where does loyalty end and equal justice begin?',
   },
   {
     id: 'ambition_vs_peace',
-    match: (ids) => (ids.has('et_motivate') || ids.has('wm_point') || ids.has('lr_safe'))
-      && (ids.has('et_unbothered') || ids.has('lr_rushed') || ids.has('fy_nature') || ids.has('wm_trap')),
-    question: 'Part of you wants to swing big and outgrow limits, while another part craves unhurried peace. Which voice do you actually trust when they collide?',
+    match: (ids) => (ids.has('et_motivate') || ids.has('wm_point') || ids.has('lr_safe') || ids.has('gl_excellence'))
+      && (ids.has('gl_peace') || ids.has('lr_rushed') || ids.has('fy_nature') || ids.has('wm_trap')),
+    question: 'Part of you wants to push harder and test your ceiling, while another part craves unhurried stillness. Which voice wins when they collide?',
   },
   {
     id: 'no_scorecard_vs_sacred',
-    match: (ids) => (ids.has('ns_relief') || ids.has('ns_free'))
-      && (ids.has('ir_cynic') || ids.has('fy_wisdom') || ids.has('oc_trust')),
-    question: 'You feel lighter without a cosmic scorecard, yet you still recoil when nothing is treated as sacred. How do you protect reverence without cosmic authority?',
+    match: (ids) => (ids.has('ns_relief') || ids.has('ns_free') || ids.has('ce_skeptic'))
+      && (ids.has('ir_cynic') || ids.has('fy_wisdom') || ids.has('ce_open') || ids.has('oc_trust')),
+    question: 'You feel freer without cosmic scorekeeping, yet you still resist cynicism that treats nothing as sacred. How do you protect reverence without cosmic authority?',
   },
 ];
 
@@ -310,7 +362,7 @@ export function decodeQuizAnswers(code = '') {
 }
 
 // =========================================================
-// EIG PROGRESSIVE PROFILING ENGINE (Stage 1 -> Stage 2)
+// EIG PROGRESSIVE DISCOVERY ENGINE (Stage 1 -> Stage 2)
 // =========================================================
 function softmax(scores, temp = 0.18) {
   const maxS = Math.max(...scores);
@@ -398,10 +450,6 @@ function questionEIG(posterior, qId) {
   return curH - expPostH;
 }
 
-/**
- * Selects the top `count` unanswered Adaptive Pool questions with highest
- * Expected Information Gain (EIG) given the user's current answers.
- */
 export function selectAdaptiveQuestions(answersByQuestionId = {}, customAnswers = {}, count = 3) {
   const posterior = computePosteriorFromAnswers(answersByQuestionId, customAnswers);
   const remaining = QUIZ_ADAPTIVE_QUESTIONS.filter(
@@ -415,7 +463,7 @@ export function selectAdaptiveQuestions(answersByQuestionId = {}, customAnswers 
 }
 
 // =========================================================
-// CORE SCORING ENGINE (Supports single_choice, pick_two, custom write-ins, wildcard)
+// CORE SCORING ENGINE
 // =========================================================
 function extractEntryChoices(q, val) {
   if (!val) return [];
@@ -434,7 +482,7 @@ function extractEntryChoices(q, val) {
  * @param {{ customAnswers?: Record<string, any>, wildcard?: any }} [opts]
  */
 export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, wildcard = null } = {}) {
-  const items = []; // each item has { question, vec, choices, isCustom, customText, style }
+  const items = [];
   const selectedChoiceIds = new Set();
   const customHighlights = [];
 
@@ -456,7 +504,7 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
         .slice(0, 3);
       customHighlights.push({
         id: q.id,
-        title: q.title,
+        prompt: q.scenario,
         text: custom.text,
         topValues: topVals,
       });
@@ -481,10 +529,9 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
     });
   }
 
-  // Optional 1-sentence personal principle wildcard (weighted at 1.25x a standard item)
   if (wildcard?.text && wildcard?.values && Object.keys(wildcard.values).length > 0) {
     items.push({
-      question: { id: 'wildcard-principle', title: 'Your Living Principle', stage: 'wildcard' },
+      question: { id: 'wildcard-principle', scenario: 'Your living principle', stage: 'wildcard' },
       vec: wildcard.values,
       choices: [],
       isCustom: true,
@@ -499,7 +546,7 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
       .slice(0, 3);
     customHighlights.push({
       id: 'wildcard-principle',
-      title: 'Your Living Principle',
+      prompt: 'Your living principle',
       text: wildcard.text,
       topValues: topVals,
     });
@@ -559,11 +606,14 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
   const primary = foundational[0];
   const secondary = foundational[1];
 
+  // Preserve blends honestly (< 0.07 margin) AND highlight unusual cross-family pairings
   const topMargin = secondary ? Number((primary.score - secondary.score).toFixed(3)) : 1;
-  const isClusteredHybrid = Boolean(secondary && topMargin < 0.06);
+  const isClusteredHybrid = Boolean(secondary && topMargin < 0.07);
   const hybridNote = isClusteredHybrid
-    ? `Your answers bridge ${primary.name} and ${secondary.name} closely—sitting between two traditions rather than inside a single school.`
+    ? `Your answers sit right between ${primary.name} and ${secondary.name}—forming a genuine philosophical blend rather than fitting inside a single textbook school.`
     : null;
+
+  const unusualPairing = UNUSUAL_PAIRING_RULES.find((r) => r.match(valueVector)) || null;
 
   // Sharpest philosophical foil
   const foilDogma = FOUNDATIONAL_WORLDVIEWS
@@ -584,7 +634,7 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
   // 3. Prioritized vs. Willing-to-Sacrifice values
   const prioritizedValues = CANONICAL_VALUES
     .map(({ key, label, desc }) => ({ key, label, desc, weight: valueVector[key] || 0 }))
-    .filter((v) => v.weight >= 0.12)
+    .filter((v) => v.weight >= 0.1)
     .sort((a, b) => b.weight - a.weight)
     .slice(0, 4);
 
@@ -596,11 +646,11 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
       weight: valueVector[key] || 0,
       count: sacrificeCounts[key] || 0,
     }))
-    .filter((v) => v.count > 0 || v.weight <= -0.12)
+    .filter((v) => v.count > 0 || v.weight <= -0.1)
     .sort((a, b) => (b.count * 0.4 - b.weight) - (a.count * 0.4 - a.weight))
     .slice(0, 3);
 
-  // 4. Independent Dimension 2: Foundational Axioms
+  // 4. Independent Dimension 2: Underlying Premises
   const axiomList = [];
   for (const it of items) {
     for (const c of it.choices) {
@@ -641,10 +691,10 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
   }
   const uncondRatio = styleCounts.unconditional / items.length;
   const skepRatio = (styleCounts.skeptical + styleCounts.premise_reject) / items.length;
-  const commitmentStyle = skepRatio >= 0.25
-    ? { id: 'investigative', label: 'Premise-Questioning', desc: 'Frequently challenges hidden assumptions or withholds premature assent.' }
+  const commitmentStyle = skepRatio >= 0.22
+    ? { id: 'investigative', label: 'Premise-Questioning', desc: 'Frequently questions hidden assumptions or holds competing claims open.' }
     : uncondRatio >= 0.72
-      ? { id: 'categorical', label: 'Clear-Line Conviction', desc: 'Tends toward firm, non-negotiable instincts across moments.' }
+      ? { id: 'categorical', label: 'Clear-Line Conviction', desc: 'Tends toward firm, clear-line instincts across situations.' }
       : { id: 'contextual', label: 'Scoped & Contextual', desc: 'Holds clear core values while weighing thresholds and context.' };
 
   // 7. Answer-level Unresolved Tension
@@ -655,7 +705,7 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
     ? matchedTension.question
     : `You consistently protect ${top1.toLowerCase()} even when it costs ${sac1.toLowerCase()}. What real-world stake would finally force you to reverse that order?`;
 
-  // 8. Philosophical Neighbors (top 3 distinct historical thinkers)
+  // 8. Philosophical Neighbors
   const philosophicalNeighbors = [];
   const seenNames = new Set();
   for (const f of foundational.slice(0, 5)) {
@@ -672,11 +722,11 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
     if (philosophicalNeighbors.length >= 3) break;
   }
 
-  // 9. Stage 2 EIG Adaptive Sharpening availability
+  // 9. Stage 2 EIG Progressive Discovery (can continue up to 2 rounds of 3 questions)
   const adaptiveAnsweredCount = QUIZ_ADAPTIVE_QUESTIONS.filter(
     (q) => Boolean(answersByQuestionId[q.id] || customAnswers?.[q.id]),
   ).length;
-  const nextAdaptiveQuestions = adaptiveAnsweredCount < 3
+  const nextAdaptiveQuestions = adaptiveAnsweredCount < 6
     ? selectAdaptiveQuestions(answersByQuestionId, customAnswers, 3)
     : [];
 
@@ -704,6 +754,9 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
       hybridNote,
       topMargin,
     },
+    unusualPairing: unusualPairing
+      ? { id: unusualPairing.id, label: unusualPairing.label, note: unusualPairing.note }
+      : null,
     valueVector,
     foundational: foundational.slice(0, 4),
     ideological: ideological.slice(0, 3),
@@ -714,10 +767,36 @@ export function scoreQuickDogma(answersByQuestionId = {}, { customAnswers = {}, 
     axioms: axiomList.slice(0, 6),
     epistemicProfile,
     unresolvedQuestion,
+    matchedTensionId: matchedTension?.id || null,
     customHighlights,
     canSharpen: nextAdaptiveQuestions.length > 0,
     nextAdaptiveQuestions,
     examinePrompt: `${baseArchetype.portrait} ${unresolvedQuestion}`,
+  };
+}
+
+/**
+ * Under-the-hood portable PlayerMindProfile contract for persistent profiles & cross-product reuse.
+ */
+export function buildPortableMindProfile(result) {
+  if (!result) return null;
+  const topVals = result.prioritizedValues.map((v) => v.label.toLowerCase()).slice(0, 2).join(' and ');
+  const sacVals = result.sacrificedValues.map((v) => v.label.toLowerCase()).slice(0, 2).join(' or ');
+  return {
+    schemaVersion: '1.0.0',
+    source: `quick_dogma_${result.quizVersion}`,
+    shareCode: result.shareCode,
+    professed: {
+      valueVector: result.valueVector,
+      topFoundational: result.foundational.slice(0, 2).map((f) => f.id),
+      topMargin: result.archetype.topMargin,
+      foilId: result.foil?.id || null,
+      commitmentStyle: result.archetype.commitmentStyle.id,
+      epistemicStyle: result.epistemicProfile[0]?.id || 'pragmatist',
+      activeFaultLines: result.matchedTensionId ? [result.matchedTensionId] : [],
+      unusualPairing: result.unusualPairing?.id || null,
+    },
+    compiledBrief: `Protects ${topVals || 'clarity'} even at the cost of ${sacVals || 'comfort'}. Decision style: ${result.archetype.commitmentStyle.label.toLowerCase()}. Open fault line: ${result.unresolvedQuestion}`,
   };
 }
 
@@ -741,7 +820,7 @@ export function compareQuizSubmissions(answersA = {}, answersB = {}) {
     const textB = picksB.map((c) => c.text).join(' + ');
 
     if (keyA === keyB) {
-      agreements.push({ questionId: q.id, title: q.title, choice: textA });
+      agreements.push({ questionId: q.id, scenario: q.scenario, choice: textA });
     } else {
       const vecA = {};
       const vecB = {};
@@ -752,8 +831,6 @@ export function compareQuizSubmissions(answersA = {}, answersB = {}) {
       const dist = Number((1 - valueVectorCosine(vecA, vecB)).toFixed(3));
       disagreements.push({
         questionId: q.id,
-        title: q.title,
-        subtitle: q.subtitle,
         scenario: q.scenario,
         choiceA: textA,
         choiceB: textB,

@@ -1,0 +1,227 @@
+{
+  "manifestVersion": "2.1.0",
+  "aspectRatio": "16:9",
+  "notes": "Decoupled asset manifest for Quick Dogma v2.1. Codex can update imagePath/alt/status per stable questionId without modifying quizData.json or scoring.",
+  "assets": {
+    "envy-talent-01": {
+      "questionId": "envy-talent-01",
+      "order": 1,
+      "stage": "core",
+      "internalTitle": "The Less Talented Winner",
+      "visualTension": "Effort, recognition, and asymmetric reward",
+      "imagePath": null,
+      "alt": "Effort, recognition, and asymmetric reward",
+      "status": "pending_illustration"
+    },
+    "golden-handcuffs-02": {
+      "questionId": "golden-handcuffs-02",
+      "order": 2,
+      "stage": "core",
+      "internalTitle": "The Golden Offer",
+      "visualTension": "Personal craft, financial security, and obligation",
+      "imagePath": null,
+      "alt": "Personal craft, financial security, and obligation",
+      "status": "pending_illustration"
+    },
+    "dinner-table-03": {
+      "questionId": "dinner-table-03",
+      "order": 3,
+      "stage": "core",
+      "internalTitle": "The Dinner Table",
+      "visualTension": "Social harmony versus candid disagreement",
+      "imagePath": null,
+      "alt": "Social harmony versus candid disagreement",
+      "status": "pending_illustration"
+    },
+    "instinctive-admiration-04": {
+      "questionId": "instinctive-admiration-04",
+      "order": 4,
+      "stage": "core",
+      "internalTitle": "Who You Admire",
+      "visualTension": "Six distinct human ideals held in equal light",
+      "imagePath": null,
+      "alt": "Six distinct human ideals held in equal light",
+      "status": "pending_illustration"
+    },
+    "fastest-irritation-05": {
+      "questionId": "fastest-irritation-05",
+      "order": 5,
+      "stage": "core",
+      "internalTitle": "What Gets Under Your Skin",
+      "visualTension": "Six quiet everyday frictions and aversions",
+      "imagePath": null,
+      "alt": "Six quiet everyday frictions and aversions",
+      "status": "pending_illustration"
+    },
+    "power-vacuum-26": {
+      "questionId": "power-vacuum-26",
+      "order": 6,
+      "stage": "core",
+      "internalTitle": "Nobody’s In Charge",
+      "visualTension": "Authority, consensus, independence, and exit",
+      "imagePath": null,
+      "alt": "Authority, consensus, independence, and exit",
+      "status": "pending_illustration"
+    },
+    "old-betrayal-10": {
+      "questionId": "old-betrayal-10",
+      "order": 7,
+      "stage": "core",
+      "internalTitle": "The Old Betrayal",
+      "visualTension": "Accountability versus unconditioned mercy",
+      "imagePath": null,
+      "alt": "Accountability versus unconditioned mercy",
+      "status": "pending_illustration"
+    },
+    "unexpected-windfall-27": {
+      "questionId": "unexpected-windfall-27",
+      "order": 8,
+      "stage": "core",
+      "internalTitle": "The Surprise $100K",
+      "visualTension": "Family duty, global compassion, independence, and bold bets",
+      "imagePath": null,
+      "alt": "Family duty, global compassion, independence, and bold bets",
+      "status": "pending_illustration"
+    },
+    "simulation-08": {
+      "questionId": "simulation-08",
+      "order": 9,
+      "stage": "core",
+      "internalTitle": "The Perfect Simulation",
+      "visualTension": "Guaranteed happiness versus unscripted reality",
+      "imagePath": "/images/plates/quiz-01-illusion.jpg",
+      "alt": "Guaranteed happiness versus unscripted reality",
+      "status": "placeholder_v1"
+    },
+    "good-life-priorities-07": {
+      "questionId": "good-life-priorities-07",
+      "order": 10,
+      "stage": "core",
+      "internalTitle": "What You Won’t Trade Away",
+      "visualTension": "Six personal anchors competing for priority",
+      "imagePath": "/images/plates/quiz-02-calm-storm.jpg",
+      "alt": "Six personal anchors competing for priority",
+      "status": "placeholder_v1"
+    },
+    "no-scorecard-19": {
+      "questionId": "no-scorecard-19",
+      "order": 11,
+      "stage": "core",
+      "internalTitle": "No Cosmic Scorecard",
+      "visualTension": "Meaning, morality, and an indifferent sky",
+      "imagePath": "/images/plates/quiz-07-last-human.jpg",
+      "alt": "Meaning, morality, and an indifferent sky",
+      "status": "placeholder_v1"
+    },
+    "five-hundred-years-12": {
+      "questionId": "five-hundred-years-12",
+      "order": 12,
+      "stage": "core",
+      "internalTitle": "Five Hundred Years Out",
+      "visualTension": "Four competing horizons for human civilization",
+      "imagePath": "/images/plates/quiz-12-ultimate-ceiling.jpg",
+      "alt": "Four competing horizons for human civilization",
+      "status": "placeholder_v1"
+    },
+    "certainty-existence-06": {
+      "questionId": "certainty-existence-06",
+      "order": 13,
+      "stage": "adaptive",
+      "internalTitle": "Certainty About Existence",
+      "visualTension": "Skepticism, curiosity, self-authorship, and metaphysical openness",
+      "imagePath": null,
+      "alt": "Skepticism, curiosity, self-authorship, and metaphysical openness",
+      "status": "pending_illustration"
+    },
+    "life-regret-24": {
+      "questionId": "life-regret-24",
+      "order": 14,
+      "stage": "adaptive",
+      "internalTitle": "What You’d Regret Most",
+      "visualTension": "Present comfort weighed against long-horizon regret",
+      "imagePath": null,
+      "alt": "Present comfort weighed against long-horizon regret",
+      "status": "pending_illustration"
+    },
+    "ai-painting-14": {
+      "questionId": "ai-painting-14",
+      "order": 15,
+      "stage": "adaptive",
+      "internalTitle": "The Algorithm’s Painting",
+      "visualTension": "Aesthetic feeling versus human struggle and intention",
+      "imagePath": "/images/plates/quiz-03-masterpiece.jpg",
+      "alt": "Aesthetic feeling versus human struggle and intention",
+      "status": "placeholder_v1"
+    },
+    "unwelcome-proof-18": {
+      "questionId": "unwelcome-proof-18",
+      "order": 16,
+      "stage": "adaptive",
+      "internalTitle": "The Unwelcome Proof",
+      "visualTension": "Epistemic caution, revision, and lived wisdom",
+      "imagePath": null,
+      "alt": "Epistemic caution, revision, and lived wisdom",
+      "status": "pending_illustration"
+    },
+    "wanting-more-21": {
+      "questionId": "wanting-more-21",
+      "order": 17,
+      "stage": "adaptive",
+      "internalTitle": "Wanting More",
+      "visualTension": "Sufficiency and stillness versus restless striving",
+      "imagePath": null,
+      "alt": "Sufficiency and stillness versus restless striving",
+      "status": "pending_illustration"
+    },
+    "calm-pill-15": {
+      "questionId": "calm-pill-15",
+      "order": 18,
+      "stage": "adaptive",
+      "internalTitle": "The Calm Pill",
+      "visualTension": "Mandatory collective safety versus mental freedom",
+      "imagePath": "/images/plates/quiz-08-peace-pill.jpg",
+      "alt": "Mandatory collective safety versus mental freedom",
+      "status": "placeholder_v1"
+    },
+    "public-fund-25": {
+      "questionId": "public-fund-25",
+      "order": 19,
+      "stage": "adaptive",
+      "internalTitle": "Peaks or Floors",
+      "visualTension": "Relieving hardship, backing breakthroughs, commons, and ecology",
+      "imagePath": null,
+      "alt": "Relieving hardship, backing breakthroughs, commons, and ecology",
+      "status": "pending_illustration"
+    },
+    "old-customs-11": {
+      "questionId": "old-customs-11",
+      "order": 20,
+      "stage": "adaptive",
+      "internalTitle": "Old Customs",
+      "visualTension": "Inherited wisdom versus critical scrutiny",
+      "imagePath": null,
+      "alt": "Inherited wisdom versus critical scrutiny",
+      "status": "pending_illustration"
+    },
+    "rule-hurts-innocent-13": {
+      "questionId": "rule-hurts-innocent-13",
+      "order": 21,
+      "stage": "adaptive",
+      "internalTitle": "The Rigid Rule",
+      "visualTension": "Individual mercy versus consistent rule of law",
+      "imagePath": null,
+      "alt": "Individual mercy versus consistent rule of law",
+      "status": "pending_illustration"
+    },
+    "friend-cuts-corners-22": {
+      "questionId": "friend-cuts-corners-22",
+      "order": 22,
+      "stage": "adaptive",
+      "internalTitle": "A Friend Cuts Corners",
+      "visualTension": "Personal loyalty versus impartial fairness",
+      "imagePath": null,
+      "alt": "Personal loyalty versus impartial fairness",
+      "status": "pending_illustration"
+    }
+  }
+}

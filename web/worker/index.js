@@ -240,14 +240,34 @@ export function createApp({
     }
   });
 
-  // Login-gated custom quiz write-in scoring via TypeSafe Jev (21-value fan-out)
+  // Custom quiz write-in scoring via TypeSafe Jev (2 free anonymous per IP/day; expanded when signed in)
   app.post('/api/quiz/score-custom', async (c) => {
     const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
-    if (!auth.user && auth.authEnabled) {
+    const { budgetStore } = getStores(c.env);
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const writeInBucket = `quiz-writein:${dayKey}`;
+    const anonLimit = Math.max(1, Number(c.env?.ANON_QUIZ_WRITEIN_LIMIT || 2));
+    const userLimit = Math.max(4, Number(c.env?.USER_QUIZ_WRITEIN_LIMIT || 12));
+
+    const clientIp = getClientIp(c);
+    const rateId = auth.user
+      ? await sha256Hex(`uid:${auth.user.uid}:${dayKey}`)
+      : await sha256Hex(`ip:${clientIp}:${dayKey}`);
+    const currentUsed = await budgetStore.getIpCount(rateId, writeInBucket);
+
+    if (!auth.user && !auth.isAdmin && currentUsed >= anonLimit) {
       return c.json({
-        error: 'Sign in to score your own written answer live.',
+        error: 'You’ve used your free written responses for today. Sign in to save your profile and score more.',
         code: 'LOGIN_REQUIRED',
+        remaining: 0,
       }, 401);
+    }
+    if (auth.user && !auth.isAdmin && currentUsed >= userLimit) {
+      return c.json({
+        error: 'Daily custom write-in limit reached—you can still use any of the selectable choices.',
+        code: 'RATE_LIMITED',
+        remaining: 0,
+      }, 429);
     }
 
     const body = await c.req.json().catch(() => ({}));
@@ -258,7 +278,7 @@ export function createApp({
     }
 
     const combinedText = prompt
-      ? `Prompt: ${prompt}\nRespondent's own answer: ${answer}`
+      ? `Question: ${prompt}\nSelected answer: ${answer}`
       : answer;
 
     let signals = null;
@@ -272,29 +292,34 @@ export function createApp({
       signals = null;
     }
 
+    const lower = answer.toLowerCase();
+    const style = /\b(neither|don't know|false choice|reject|aren't the same|not the same)\b/.test(lower)
+      ? 'skeptical'
+      : /\b(if|only|depends|unless|sometimes|except|maybe|probably)\b/.test(lower)
+        ? 'conditional'
+        : 'unconditional';
+
+    const posCap = style === 'unconditional' ? 0.95 : 0.78;
     const values = {};
-    for (const v of signals?.values || []) {
+    const sorted = [...(signals?.values || [])].sort((a, b) => Number(b.weight || 0) - Number(a.weight || 0));
+    for (const v of sorted.slice(0, 6)) {
       if (!v?.key) continue;
       if (v.polarity === 'promote') {
-        values[v.key] = Number(Math.min(1, Math.max(0.2, Number(v.weight || 0.5))).toFixed(2));
+        values[v.key] = Number(Math.min(posCap, Math.max(0.25, Number(v.weight || 0.5))).toFixed(2));
       } else if (v.polarity === 'subordinate') {
-        // Attenuate contextual subordination to match calibrated quiz bank invariant
         values[v.key] = Number((-Math.min(0.45, Number(v.weight || 0.4) * 0.45)).toFixed(2));
       }
     }
 
-    const lower = answer.toLowerCase();
-    const style = /\b(neither|don't know|depends on how you define|false choice|reject)\b/.test(lower)
-      ? 'skeptical'
-      : /\b(if|only|depends|unless|sometimes|except)\b/.test(lower)
-        ? 'conditional'
-        : 'unconditional';
+    const updatedCount = await budgetStore.incrementIp(rateId, writeInBucket);
+    const limit = auth.user ? userLimit : anonLimit;
 
     return c.json({
       ok: true,
       values,
       style,
       model: signals?.model || null,
+      remaining: Math.max(0, limit - updatedCount),
     });
   });
 

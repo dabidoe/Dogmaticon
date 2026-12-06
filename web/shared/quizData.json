@@ -1,10 +1,10 @@
 {
-  "quizVersion": "2.0.0",
-  "scoringVersion": "2.0.0",
+  "quizVersion": "2.1.0",
+  "scoringVersion": "2.1.0",
+  "extractorVersion": "jev-latest",
   "wildcardPrompt": {
     "id": "wildcard-principle",
-    "title": "One Last Thing (Optional)",
-    "subtitle": "In your own words",
+    "internalTitle": "Living Principle Wildcard",
     "prompt": "In one sentence, what rule or principle do you actually try to live by?",
     "placeholder": "e.g. Leave people better than I found them, without losing my own spine."
   },
@@ -15,48 +15,76 @@
       "stage": "core",
       "category": "emotional_reaction",
       "format": "single_choice",
-      "progression": "frustration_to_unbothered",
+      "progression": "frustration_to_glad",
       "allowWriteIn": true,
-      "plate": null,
-      "title": "The Less Talented Winner",
-      "subtitle": "Envy, fairness & ambition",
+      "internalTitle": "The Less Talented Winner",
       "scenario": "Someone noticeably less talented than you becomes enormously successful. What hits first?",
       "choices": [
         {
           "id": "et_bitter",
           "style": "unconditional",
-          "text": "Real frustration—the system rewards the wrong things.",
-          "axioms": ["retributive_desert"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "justice": 0.85, "mastery": 0.65, "order": -0.35 }
+          "text": "Frustration—the outcome feels unfair.",
+          "axioms": [
+            "retributive_desert"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "justice": 0.35
+          }
         },
         {
           "id": "et_study",
           "style": "conditional",
-          "text": "Curiosity—they must understand something I’m missing.",
-          "axioms": ["epistemic_primacy"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["tradition"],
-          "values": { "reason": 0.8, "expansion": 0.6, "mastery": 0.55 }
+          "text": "Curiosity—I want to see what worked for them.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "reason": 0.45
+          }
         },
         {
           "id": "et_motivate",
           "style": "unconditional",
-          "text": "Fuel—it pushes me to raise my own game.",
-          "axioms": ["asymmetric_excellence"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "mastery": 0.95, "discipline": 0.75, "power": 0.55 }
+          "text": "Drive—it makes me want to push harder myself.",
+          "axioms": [
+            "asymmetric_excellence"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "mastery": 0.9
+          }
         },
         {
-          "id": "et_unbothered",
+          "id": "et_glad",
           "style": "unconditional",
-          "text": "Nothing much—their scoreboard isn’t mine.",
-          "axioms": ["ataraxia"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "tranquility": 0.95, "autonomy": 0.65, "power": -0.4 }
+          "text": "Glad for them—good fortune is worth celebrating.",
+          "axioms": [
+            "unconditional_dignity"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "virtue": 0.51
+          }
         }
       ]
     },
@@ -66,48 +94,83 @@
       "stage": "core",
       "category": "behavioral_tendency",
       "format": "single_choice",
-      "progression": "keep_craft_to_take_money",
-      "allowWriteIn": false,
-      "plate": null,
-      "title": "The Golden Offer",
-      "subtitle": "Craft, duty & security",
+      "progression": "keep_project_to_take_job",
+      "allowWriteIn": true,
+      "internalTitle": "The Golden Offer",
       "scenario": "A high-paying job requires abandoning a project you’ve spent years building. What do you do?",
       "choices": [
         {
           "id": "gh_refuse",
           "style": "unconditional",
-          "text": "Turn it down—my work isn’t for sale.",
-          "axioms": ["non_coercion"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["security"],
-          "values": { "autonomy": 0.95, "mastery": 0.85, "aesthetics": 0.55, "security": -0.4 }
+          "text": "Turn it down and keep building what I started.",
+          "axioms": [
+            "non_coercion"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "security"
+          ],
+          "values": {
+            "autonomy": 0.87,
+            "discipline": 0.74,
+            "virtue": 0.67,
+            "duty": 0.63
+          }
         },
         {
           "id": "gh_negotiate",
           "style": "conditional",
           "text": "Only take it if I can keep building on the side.",
-          "axioms": ["pragmatic_tradeoff"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "discipline": 0.75, "autonomy": 0.6, "security": 0.45 }
+          "axioms": [
+            "pragmatic_tradeoff"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "autonomy": 0.78
+          }
         },
         {
           "id": "gh_family",
           "style": "conditional",
-          "text": "Take it if people I love need the stability.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["autonomy"],
-          "values": { "duty": 0.85, "community": 0.85, "security": 0.75 }
+          "text": "Take it if people close to me need the stability.",
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [
+            "autonomy"
+          ],
+          "values": {
+            "security": 0.78,
+            "community": 0.78,
+            "duty": 0.73
+          }
         },
         {
           "id": "gh_take",
           "style": "unconditional",
-          "text": "Take the money—security buys freedom later.",
-          "axioms": ["welfare_consequentialism"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["mastery"],
-          "values": { "security": 0.95, "pleasure": 0.45, "expansion": 0.4, "mastery": -0.3 }
+          "text": "Take the job—the security is worth starting over.",
+          "axioms": [
+            "welfare_consequentialism"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "mastery"
+          ],
+          "values": {
+            "security": 0.95
+          }
         }
       ]
     },
@@ -118,48 +181,88 @@
       "category": "behavioral_tendency",
       "format": "conviction_scale",
       "progression": "keep_peace_to_speak_up",
-      "scaleLabels": ["Keep the peace", "Push back"],
+      "scaleLabels": [
+        "Keep the peace",
+        "Speak up"
+      ],
       "allowWriteIn": true,
-      "plate": null,
-      "title": "The Dinner Table",
-      "subtitle": "Harmony & candor",
+      "internalTitle": "The Dinner Table",
       "scenario": "Everyone at a dinner table agrees with something you think is plainly wrong. What do you do?",
       "choices": [
         {
           "id": "dt_silent",
           "style": "unconditional",
           "text": "Stay quiet—no point ruining a good evening.",
-          "axioms": ["ataraxia"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["reason"],
-          "values": { "tranquility": 0.85, "community": 0.65, "reason": -0.35 }
+          "axioms": [
+            "ataraxia"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "reason"
+          ],
+          "values": {
+            "tranquility": 0.87,
+            "community": 0.82,
+            "discipline": 0.59,
+            "pleasure": 0.59
+          }
         },
         {
           "id": "dt_question",
           "style": "conditional",
-          "text": "Ask one gentle question to test the room.",
-          "axioms": ["epoche_suspension"],
-          "epistemics": ["skeptical"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "reason": 0.6, "community": 0.45, "discipline": 0.45 }
+          "text": "Ask a gentle question to test the room.",
+          "axioms": [
+            "epoche_suspension"
+          ],
+          "epistemics": [
+            "skeptical"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "virtue": 0.44,
+            "discipline": 0.29,
+            "community": 0.27,
+            "reason": 0.27
+          }
         },
         {
           "id": "dt_disagree",
           "style": "unconditional",
-          "text": "Say clearly where I disagree, then move on.",
-          "axioms": ["epistemic_primacy"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "autonomy": 0.75, "reason": 0.85, "virtue": 0.55 }
+          "text": "Say where I disagree, then let it go.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "virtue": 0.57,
+            "autonomy": 0.55,
+            "discipline": 0.55
+          }
         },
         {
           "id": "dt_push",
           "style": "unconditional",
-          "text": "Push back hard—letting bad ideas slide bothers me.",
-          "axioms": ["deontic_purpose"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["tranquility", "community"],
-          "values": { "reason": 0.95, "justice": 0.65, "power": 0.55, "tranquility": -0.4 }
+          "text": "Speak up directly, even if it gets tense.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "autonomy": 0.76,
+            "virtue": 0.58
+          }
         }
       ]
     },
@@ -170,64 +273,116 @@
       "category": "admiration",
       "format": "pick_two",
       "allowWriteIn": false,
-      "plate": null,
-      "title": "Who You Admire",
-      "subtitle": "Pick two instincts",
+      "internalTitle": "Who You Admire",
       "scenario": "Pick the two kinds of people you instinctively admire most.",
       "choices": [
         {
           "id": "ad_calm",
           "style": "unconditional",
-          "text": "Someone completely steady under pressure.",
-          "axioms": ["ataraxia"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["pleasure"],
-          "values": { "discipline": 0.9, "tranquility": 0.8, "virtue": 0.65 }
+          "text": "Someone steady and calm under pressure.",
+          "axioms": [
+            "ataraxia"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "pleasure"
+          ],
+          "values": {
+            "tranquility": 0.88
+          }
         },
         {
-          "id": "ad_rebel",
+          "id": "ad_curious",
           "style": "unconditional",
-          "text": "Someone who refuses to play along with crowds.",
-          "axioms": ["non_coercion"],
-          "epistemics": ["skeptical"],
-          "willing_to_sacrifice": ["order"],
-          "values": { "autonomy": 0.95, "reason": 0.55, "order": -0.3 }
+          "text": "Someone endlessly curious who always digs deeper.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "reason": 0.41
+          }
         },
         {
           "id": "ad_builder",
           "style": "unconditional",
           "text": "Someone who builds things nobody thought possible.",
-          "axioms": ["promethean_progress"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "expansion": 0.95, "mastery": 0.9, "power": 0.55 }
+          "axioms": [
+            "promethean_progress"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "mastery": 0.83,
+            "expansion": 0.8
+          }
         },
         {
           "id": "ad_care",
           "style": "unconditional",
           "text": "Someone who quietly shows up for struggling people.",
-          "axioms": ["unconditional_dignity"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "mercy": 0.95, "solidarity": 0.85, "community": 0.7 }
+          "axioms": [
+            "unconditional_dignity"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "solidarity": 0.9,
+            "virtue": 0.85,
+            "mercy": 0.76,
+            "community": 0.62
+          }
         },
         {
           "id": "ad_artist",
           "style": "unconditional",
-          "text": "Someone who sees beauty everyone else walks past.",
-          "axioms": ["experiential_aesthetics"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["order"],
-          "values": { "aesthetics": 0.95, "sacred": 0.55, "pleasure": 0.45 }
+          "text": "Someone who notices beauty others walk right past.",
+          "axioms": [
+            "experiential_aesthetics"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "order"
+          ],
+          "values": {
+            "aesthetics": 0.95
+          }
         },
         {
           "id": "ad_keeper",
           "style": "unconditional",
           "text": "Someone deeply loyal to their family and roots.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "tradition": 0.85, "duty": 0.85, "community": 0.85 }
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "values": {
+            "community": 0.95,
+            "tradition": 0.79,
+            "duty": 0.57
+          }
         }
       ]
     },
@@ -238,117 +393,197 @@
       "category": "aversion",
       "format": "pick_two",
       "allowWriteIn": false,
-      "plate": null,
-      "title": "What Gets Under Your Skin",
-      "subtitle": "Pick two triggers",
+      "internalTitle": "What Gets Under Your Skin",
       "scenario": "Pick the two things that irritate you fastest.",
       "choices": [
         {
           "id": "ir_bully",
           "style": "unconditional",
           "text": "People punching down or gaming unfair advantages.",
-          "axioms": ["impartial_universalism"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "justice": 0.95, "equality": 0.85, "solidarity": 0.7 }
+          "axioms": [
+            "impartial_universalism"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "justice": 0.84,
+            "equality": 0.73
+          }
         },
         {
           "id": "ir_sloppy",
           "style": "unconditional",
           "text": "Chaos, excuses, and low standards.",
-          "axioms": ["perfectionist_duty"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["pleasure"],
-          "values": { "order": 0.9, "discipline": 0.85, "mastery": 0.75 }
+          "axioms": [
+            "perfectionist_duty"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "pleasure"
+          ],
+          "values": {
+            "order": 0.61
+          }
         },
         {
           "id": "ir_control",
           "style": "unconditional",
           "text": "Being told how to live or think.",
-          "axioms": ["non_coercion"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["order"],
-          "values": { "autonomy": 0.95, "reason": 0.5, "order": -0.4 }
+          "axioms": [
+            "non_coercion"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "order"
+          ],
+          "values": {
+            "autonomy": 0.93
+          }
         },
         {
           "id": "ir_cynic",
           "style": "unconditional",
-          "text": "Cynicism that treats nothing as beautiful or sacred.",
-          "axioms": ["transcendent_order"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "aesthetics": 0.85, "sacred": 0.85, "virtue": 0.55 }
+          "text": "Cynicism that treats nothing as meaningful or sacred.",
+          "axioms": [
+            "transcendent_order"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "sacred": 0.9
+          }
         },
         {
           "id": "ir_fake",
           "style": "unconditional",
-          "text": "Fake politeness and status theater.",
-          "axioms": ["epistemic_primacy"],
-          "epistemics": ["skeptical"],
-          "willing_to_sacrifice": ["tradition"],
-          "values": { "reason": 0.75, "autonomy": 0.65, "tradition": -0.35 }
+          "text": "Dishonesty and fake politeness.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "skeptical"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "virtue": 0.47
+          }
         },
         {
           "id": "ir_stagnant",
           "style": "unconditional",
           "text": "Small thinking and settling for safe mediocrity.",
-          "axioms": ["vitalism"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "expansion": 0.95, "mastery": 0.85, "tranquility": -0.4 }
+          "axioms": [
+            "vitalism"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "mastery": 0.83,
+            "security": -0.37,
+            "tranquility": -0.32
+          }
         }
       ]
     },
     {
-      "id": "ai-painting-14",
+      "id": "power-vacuum-26",
       "order": 6,
       "stage": "core",
-      "category": "thought_experiment",
-      "format": "conviction_scale",
-      "progression": "no_loss_to_total_loss",
-      "scaleLabels": ["Same value", "Totally different"],
-      "allowWriteIn": false,
-      "plate": "/images/plates/quiz-03-masterpiece.jpg",
-      "title": "The Algorithm’s Painting",
-      "subtitle": "Beauty & human effort",
-      "scenario": "A painting moves you deeply. Then you learn an AI made it in two seconds. Does it lose value?",
+      "category": "behavioral_tendency",
+      "format": "single_choice",
+      "progression": "step_up_to_step_back",
+      "allowWriteIn": true,
+      "internalTitle": "Nobody’s In Charge",
+      "scenario": "A group project is drifting into chaos with no clear leader. What do you do?",
       "choices": [
         {
-          "id": "ap_none",
+          "id": "pv_lead",
           "style": "unconditional",
-          "text": "Not at all—the feeling is still real.",
-          "axioms": ["experiential_aesthetics"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["tradition"],
-          "values": { "aesthetics": 0.95, "pleasure": 0.85, "mastery": -0.4 }
+          "text": "Step up and set clear structure fast.",
+          "axioms": [
+            "deontic_purpose"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "order": 0.95,
+            "power": 0.64
+          }
         },
         {
-          "id": "ap_barely",
-          "style": "premise_reject",
-          "text": "Barely—beauty doesn’t have to be human.",
-          "axioms": ["experiential_aesthetics"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["mastery"],
-          "values": { "aesthetics": 0.9, "expansion": 0.6, "equality": 0.45 }
-        },
-        {
-          "id": "ap_some",
+          "id": "pv_align",
           "style": "conditional",
-          "text": "Some—I’d still like it, just admire it less.",
-          "axioms": ["intentional_aesthetics"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": [],
-          "values": { "mastery": 0.75, "aesthetics": 0.7, "tradition": 0.45 }
+          "text": "Get everyone talking until we agree on a plan.",
+          "axioms": [
+            "solidarity_priority"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "order": 0.69
+          }
         },
         {
-          "id": "ap_total",
+          "id": "pv_own",
+          "style": "conditional",
+          "text": "Focus on my own part and let others handle theirs.",
+          "axioms": [
+            "non_coercion"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "community"
+          ],
+          "values": {
+            "discipline": 0.47,
+            "autonomy": 0.46,
+            "solidarity": -0.17
+          }
+        },
+        {
+          "id": "pv_exit",
           "style": "unconditional",
-          "text": "Completely—art needs human struggle behind it.",
-          "axioms": ["intentional_aesthetics"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["expansion"],
-          "manual_override_note": "Corrected Jev necessary-condition misclassification: rejecting algorithmic imitation elevates human aesthetics/craft (+0.85), not anti-aesthetics.",
-          "values": { "mastery": 0.95, "aesthetics": 0.85, "virtue": 0.5, "expansion": -0.35 }
+          "text": "Step back—badly run rooms aren’t worth the stress.",
+          "axioms": [
+            "ataraxia"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "duty"
+          ],
+          "values": {
+            "tranquility": 0.93,
+            "duty": -0.27,
+            "autonomy": 0.57
+          }
         }
       ]
     },
@@ -359,48 +594,93 @@
       "category": "emotional_reaction",
       "format": "conviction_scale",
       "progression": "refuse_to_forgive",
-      "scaleLabels": ["Hold the line", "Let it go"],
+      "scaleLabels": [
+        "Hold the line",
+        "Help anyway"
+      ],
       "allowWriteIn": true,
-      "plate": null,
-      "title": "The Old Betrayal",
-      "subtitle": "Mercy & accountability",
+      "internalTitle": "The Old Betrayal",
       "scenario": "Someone who burned you years ago is going under and asks for help—without quite apologizing.",
       "choices": [
         {
           "id": "ob_refuse",
           "style": "unconditional",
-          "text": "Refuse. Actions have consequences.",
-          "axioms": ["retributive_desert"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["mercy"],
-          "values": { "justice": 0.95, "discipline": 0.75, "mercy": -0.4 }
+          "text": "Say no—I don’t owe them a rescue.",
+          "axioms": [
+            "retributive_desert"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "mercy"
+          ],
+          "values": {
+            "autonomy": 0.95,
+            "mercy": -0.37,
+            "duty": -0.29,
+            "power": 0.58,
+            "justice": 0.55
+          }
         },
         {
           "id": "ob_own",
           "style": "conditional",
           "text": "Only if they own what they did first.",
-          "axioms": ["restorative_justice"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["mercy"],
-          "values": { "justice": 0.85, "virtue": 0.75, "reason": 0.55 }
+          "axioms": [
+            "restorative_justice"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "mercy"
+          ],
+          "values": {
+            "justice": 0.78,
+            "virtue": 0.78,
+            "discipline": 0.7,
+            "autonomy": 0.61
+          }
         },
         {
           "id": "ob_quiet",
           "style": "conditional",
           "text": "Help quietly from a distance, no contact.",
-          "axioms": ["unconditional_dignity"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "mercy": 0.85, "autonomy": 0.55, "tranquility": 0.5 }
+          "axioms": [
+            "unconditional_dignity"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "mercy": 0.73,
+            "security": 0.61
+          }
         },
         {
           "id": "ob_forgive",
           "style": "unconditional",
-          "text": "Help them anyway. Don’t keep score.",
-          "axioms": ["unconditional_dignity"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["justice"],
-          "values": { "mercy": 0.95, "virtue": 0.85, "justice": -0.35 }
+          "text": "Help them anyway—I’d rather not keep score.",
+          "axioms": [
+            "unconditional_dignity"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "justice"
+          ],
+          "values": {
+            "mercy": 0.95,
+            "virtue": 0.95,
+            "justice": -0.32,
+            "power": -0.27,
+            "solidarity": 0.59
+          }
         }
       ]
     },
@@ -410,47 +690,77 @@
       "stage": "core",
       "category": "personal_priority",
       "format": "single_choice",
-      "allowWriteIn": false,
-      "plate": null,
-      "title": "The Surprise $100K",
-      "subtitle": "Loyalty, charity & freedom",
+      "allowWriteIn": true,
+      "internalTitle": "The Surprise $100K",
       "scenario": "A surprise $100,000 lands in your account tomorrow. What’s your first instinct?",
       "choices": [
         {
           "id": "uw_family",
           "style": "unconditional",
-          "text": "Clear my family’s debt and make them safe.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["equality"],
-          "values": { "community": 0.9, "duty": 0.85, "security": 0.8 }
+          "text": "Clear my family’s debt and make them secure.",
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "security": 0.95,
+            "community": 0.78,
+            "duty": 0.56
+          }
         },
         {
           "id": "uw_give",
           "style": "unconditional",
-          "text": "Give a big share where it saves lives.",
-          "axioms": ["impartial_universalism"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["security"],
-          "values": { "equality": 0.9, "solidarity": 0.9, "mercy": 0.7 }
+          "text": "Give a big share where it can save lives.",
+          "axioms": [
+            "impartial_universalism"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "security"
+          ],
+          "values": {
+            "virtue": 0.82,
+            "solidarity": 0.61
+          }
         },
         {
           "id": "uw_free",
           "style": "unconditional",
-          "text": "Lock in my own freedom and independence.",
-          "axioms": ["non_coercion"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["solidarity"],
-          "values": { "autonomy": 0.95, "security": 0.85 }
+          "text": "Lock in my own financial independence first.",
+          "axioms": [
+            "non_coercion"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "autonomy": 0.79,
+            "security": 0.79
+          }
         },
         {
           "id": "uw_bet",
           "style": "unconditional",
-          "text": "Fund a wild bet or creative dream.",
-          "axioms": ["vitalism"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["security"],
-          "values": { "expansion": 0.85, "aesthetics": 0.75, "mastery": 0.7 }
+          "text": "Put it toward a bold project or creative dream.",
+          "axioms": [
+            "vitalism"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "security"
+          ],
+          "values": {
+            "aesthetics": 0.73
+          }
         }
       ]
     },
@@ -461,115 +771,198 @@
       "category": "thought_experiment",
       "format": "single_choice",
       "progression": "enter_to_refuse",
-      "allowWriteIn": false,
-      "plate": "/images/plates/quiz-01-illusion.jpg",
-      "title": "The Perfect Simulation",
-      "subtitle": "Happiness & reality",
+      "allowWriteIn": true,
+      "internalTitle": "The Perfect Simulation",
       "scenario": "A machine guarantees an extraordinarily happy life, and you’ll never know it isn’t real. Do you enter?",
       "choices": [
         {
           "id": "sim_yes",
           "style": "unconditional",
           "text": "Yes—a happy life is a good life.",
-          "axioms": ["experiential_value"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["reason"],
-          "values": { "pleasure": 0.95, "reason": -0.4, "autonomy": -0.3 }
+          "axioms": [
+            "experiential_value"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "reason"
+          ],
+          "values": {
+            "pleasure": 0.81
+          }
         },
         {
           "id": "sim_term",
           "style": "conditional",
           "text": "Only for a few years, then bring me back.",
-          "axioms": ["pragmatic_tradeoff"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["security"],
-          "values": { "pleasure": 0.65, "discipline": 0.5, "reason": -0.2 }
+          "axioms": [
+            "pragmatic_tradeoff"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "pleasure": -0.23,
+            "autonomy": 0.42,
+            "discipline": 0.32,
+            "reason": 0.28
+          }
         },
         {
           "id": "sim_struggle",
           "style": "conditional",
           "text": "Only if it still includes real struggle.",
-          "axioms": ["vitalism"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "mastery": 0.65, "discipline": 0.6, "pleasure": -0.3 }
+          "axioms": [
+            "vitalism"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "mastery": 0.55,
+            "discipline": 0.45,
+            "pleasure": -0.29
+          },
+          "manual_override_note": "Audit calibration: requiring real struggle inside a simulation implies modest mastery (+0.55) and discipline (+0.45)."
         },
         {
           "id": "sim_no",
           "style": "unconditional",
-          "text": "No—I want what’s real, even if it’s harder.",
-          "axioms": ["metaphysical_realism"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["pleasure"],
-          "values": { "reason": 0.95, "autonomy": 0.65, "pleasure": -0.4 }
+          "text": "No—I’d rather live in reality, even if it’s harder.",
+          "axioms": [
+            "metaphysical_realism"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "pleasure"
+          ],
+          "values": {
+            "reason": 0.82,
+            "pleasure": -0.36,
+            "security": -0.27
+          }
         }
       ]
     },
     {
-      "id": "life-regret-24",
+      "id": "good-life-priorities-07",
       "order": 10,
       "stage": "core",
-      "category": "aversion",
+      "category": "personal_priority",
       "format": "pick_two",
       "allowWriteIn": false,
-      "plate": "/images/plates/quiz-02-calm-storm.jpg",
-      "title": "What You’d Regret Most",
-      "subtitle": "Pick two regrets",
-      "scenario": "At 80, pick the two regrets that would sting hardest.",
+      "internalTitle": "What You Won’t Trade Away",
+      "scenario": "Pick the two things you’d protect first in your own life.",
       "choices": [
         {
-          "id": "lr_safe",
+          "id": "gl_peace",
           "style": "unconditional",
-          "text": "Playing it too safe and never risking big.",
-          "axioms": ["vitalism"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["security"],
-          "values": { "expansion": 0.9, "pleasure": 0.65, "security": -0.4 }
+          "text": "Peace of mind and unhurried days.",
+          "axioms": [
+            "ataraxia"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "values": {
+            "tranquility": 0.95
+          }
         },
         {
-          "id": "lr_people",
+          "id": "gl_freedom",
           "style": "unconditional",
-          "text": "Neglecting the people who loved me.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "community": 0.95, "duty": 0.7, "mercy": 0.6 }
+          "text": "Freedom to run my own life.",
+          "axioms": [
+            "non_coercion"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "order"
+          ],
+          "values": {
+            "autonomy": 0.95
+          }
         },
         {
-          "id": "lr_compromise",
+          "id": "gl_intensity",
           "style": "unconditional",
-          "text": "Bending my principles to fit in.",
-          "axioms": ["deontic_purpose"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["community"],
-          "values": { "virtue": 0.9, "autonomy": 0.85, "discipline": 0.6 }
+          "text": "Deep passion, adventure, and vivid memories.",
+          "axioms": [
+            "vitalism"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "security"
+          ],
+          "values": {
+            "pleasure": 0.8
+          }
         },
         {
-          "id": "lr_unmade",
+          "id": "gl_belonging",
           "style": "unconditional",
-          "text": "Never finishing something truly great.",
-          "axioms": ["asymmetric_excellence"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "mastery": 0.95, "aesthetics": 0.75 }
+          "text": "Tight-knit loyalty with family and friends.",
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "values": {
+            "community": 0.95
+          }
         },
         {
-          "id": "lr_rushed",
+          "id": "gl_excellence",
           "style": "unconditional",
-          "text": "Rushing past ordinary days without noticing them.",
-          "axioms": ["ataraxia"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "tranquility": 0.95, "nature": 0.6, "aesthetics": 0.6 }
+          "text": "Getting genuinely great at something hard.",
+          "axioms": [
+            "asymmetric_excellence"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "mastery": 0.95
+          }
         },
         {
-          "id": "lr_bystander",
+          "id": "gl_impact",
           "style": "unconditional",
-          "text": "Standing by while unfairness won.",
-          "axioms": ["solidarity_priority"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "justice": 0.9, "solidarity": 0.85, "equality": 0.75 }
+          "text": "Leaving the world fairer than I found it.",
+          "axioms": [
+            "solidarity_priority"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "justice": 0.79,
+            "virtue": 0.55
+          }
         }
       ]
     },
@@ -579,48 +972,77 @@
       "stage": "core",
       "category": "emotional_reaction",
       "format": "single_choice",
-      "progression": "relieving_to_bleak",
+      "progression": "lighter_to_premise_reject",
       "allowWriteIn": true,
-      "plate": "/images/plates/quiz-07-last-human.jpg",
-      "title": "No Cosmic Scorecard",
-      "subtitle": "Meaning & the sacred",
-      "scenario": "If there’s no afterlife, no karma, and no cosmic scorecard—how does that land?",
+      "internalTitle": "No Cosmic Scorecard",
+      "scenario": "If there is no afterlife and nothing keeping score of your life, how does that sit with you?",
       "choices": [
         {
           "id": "ns_relief",
           "style": "unconditional",
-          "text": "Relieving—no one is grading me.",
-          "axioms": ["sentient_consequentialism"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["sacred"],
-          "values": { "pleasure": 0.8, "tranquility": 0.75, "sacred": -0.4 }
+          "text": "Lighter—I’d rather live without feeling watched.",
+          "axioms": [
+            "sentient_consequentialism"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "sacred"
+          ],
+          "values": {
+            "autonomy": 0.95,
+            "tranquility": 0.89,
+            "sacred": -0.31
+          }
         },
         {
           "id": "ns_free",
           "style": "unconditional",
-          "text": "Freeing—I get to author my own meaning.",
-          "axioms": ["existential_self_legislation"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["tradition"],
-          "values": { "autonomy": 0.95, "expansion": 0.55 }
-        },
-        {
-          "id": "ns_same",
-          "style": "unconditional",
-          "text": "Doesn’t change much—goodness is still real.",
-          "axioms": ["moral_realism"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": [],
-          "values": { "virtue": 0.85, "justice": 0.75, "reason": 0.65 }
+          "text": "Freeing—I’d rather build my own sense of meaning.",
+          "axioms": [
+            "existential_self_legislation"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "autonomy": 0.95,
+            "sacred": -0.27
+          }
         },
         {
           "id": "ns_bleak",
           "style": "unconditional",
-          "text": "Bleak—life feels thinner without something higher.",
-          "axioms": ["transcendent_order"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["autonomy"],
-          "values": { "sacred": 0.95, "tradition": 0.65 }
+          "text": "Bleak—life feels thinner without something larger.",
+          "axioms": [
+            "transcendent_order"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "sacred": 0.84
+          }
+        },
+        {
+          "id": "ns_premise",
+          "style": "premise_reject",
+          "text": "Those aren’t the same—meaning doesn’t need a scorecard.",
+          "axioms": [
+            "moral_realism"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "autonomy": 0.62
+          }
         }
       ]
     },
@@ -630,459 +1052,982 @@
       "stage": "core",
       "category": "personal_priority",
       "format": "single_choice",
-      "allowWriteIn": false,
-      "plate": "/images/plates/quiz-12-ultimate-ceiling.jpg",
-      "title": "Five Hundred Years Out",
-      "subtitle": "Your vision for humanity",
+      "allowWriteIn": true,
+      "internalTitle": "Five Hundred Years Out",
       "scenario": "If you could pick one future for humanity, which pulls you most?",
       "choices": [
         {
           "id": "fy_nature",
           "style": "unconditional",
           "text": "A modest civilization in balance with nature.",
-          "axioms": ["ecological_stewardship"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "nature": 0.95, "tranquility": 0.8, "security": 0.7, "expansion": -0.4 }
+          "axioms": [
+            "ecological_stewardship"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "values": {
+            "nature": 0.95,
+            "tranquility": 0.8,
+            "expansion": -0.33
+          }
         },
         {
           "id": "fy_stars",
           "style": "unconditional",
           "text": "A species among the stars, conquering aging.",
-          "axioms": ["promethean_progress"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["nature"],
-          "values": { "expansion": 0.95, "mastery": 0.9, "power": 0.6, "nature": -0.3 }
+          "axioms": [
+            "promethean_progress"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "nature"
+          ],
+          "values": {
+            "expansion": 0.95
+          }
         },
         {
           "id": "fy_equity",
           "style": "unconditional",
           "text": "A world with zero poverty or severe inequality.",
-          "axioms": ["solidarity_priority"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "equality": 0.95, "solidarity": 0.9, "justice": 0.75 }
+          "axioms": [
+            "solidarity_priority"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "equality": 0.95
+          }
         },
         {
           "id": "fy_wisdom",
           "style": "unconditional",
           "text": "A culture devoted to wisdom, beauty, and depth.",
-          "axioms": ["contemplative_telos"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "aesthetics": 0.95, "sacred": 0.9, "virtue": 0.85 }
+          "axioms": [
+            "contemplative_telos"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "aesthetics": 0.95,
+            "virtue": 0.87
+          }
+        }
+      ]
+    },
+    {
+      "id": "certainty-existence-06",
+      "order": 13,
+      "stage": "adaptive",
+      "category": "epistemic_reflex",
+      "format": "single_choice",
+      "progression": "skepticism_to_openness",
+      "allowWriteIn": true,
+      "internalTitle": "Certainty About Existence",
+      "scenario": "A friend earnestly tells you they’ve finally figured out the meaning of existence. What’s your first reaction?",
+      "choices": [
+        {
+          "id": "ce_skeptic",
+          "style": "skeptical",
+          "text": "Doubt it—nobody actually has that answer.",
+          "axioms": [
+            "epoche_suspension"
+          ],
+          "epistemics": [
+            "skeptical"
+          ],
+          "willing_to_sacrifice": [
+            "sacred"
+          ],
+          "values": {
+            "reason": 0.78,
+            "sacred": -0.29
+          }
+        },
+        {
+          "id": "ce_curious",
+          "style": "conditional",
+          "text": "Curious—ask what experience led them there.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "reason": 0.42
+          }
+        },
+        {
+          "id": "ce_author",
+          "style": "unconditional",
+          "text": "Good for them—everyone has to build their own.",
+          "axioms": [
+            "existential_self_legislation"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "autonomy": 0.87
+          }
+        },
+        {
+          "id": "ce_open",
+          "style": "unconditional",
+          "text": "Listen closely—some truths are felt before proven.",
+          "axioms": [
+            "transcendent_order"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "sacred": 0.95,
+            "reason": -0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "life-regret-24",
+      "order": 14,
+      "stage": "adaptive",
+      "category": "aversion",
+      "format": "pick_two",
+      "allowWriteIn": false,
+      "internalTitle": "What You’d Regret Most",
+      "scenario": "At 80, pick the two regrets that would sting hardest.",
+      "choices": [
+        {
+          "id": "lr_safe",
+          "style": "unconditional",
+          "text": "Playing it too safe and never risking big.",
+          "axioms": [
+            "vitalism"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "security"
+          ],
+          "values": {
+            "expansion": 0.65,
+            "autonomy": 0.45,
+            "security": -0.38
+          },
+          "manual_override_note": "Audit calibration: regretting playing it too safe implies positive pull toward expansion (+0.65) and autonomy (+0.45) alongside low security priority."
+        },
+        {
+          "id": "lr_people",
+          "style": "unconditional",
+          "text": "Neglecting the people who loved me.",
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "community": 0.81
+          }
+        },
+        {
+          "id": "lr_compromise",
+          "style": "unconditional",
+          "text": "Bending my principles to fit in.",
+          "axioms": [
+            "deontic_purpose"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "community"
+          ],
+          "values": {
+            "virtue": 0.92,
+            "autonomy": 0.78
+          }
+        },
+        {
+          "id": "lr_unmade",
+          "style": "unconditional",
+          "text": "Never finishing something truly great.",
+          "axioms": [
+            "asymmetric_excellence"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "mastery": 0.89
+          }
+        },
+        {
+          "id": "lr_rushed",
+          "style": "unconditional",
+          "text": "Rushing past ordinary days without noticing them.",
+          "axioms": [
+            "ataraxia"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "values": {
+            "tranquility": 0.39,
+            "pleasure": 0.25,
+            "expansion": -0.09
+          }
+        },
+        {
+          "id": "lr_bystander",
+          "style": "unconditional",
+          "text": "Staying silent when something was unfair.",
+          "axioms": [
+            "solidarity_priority"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "justice": 0.89,
+            "virtue": 0.67
+          }
+        }
+      ]
+    },
+    {
+      "id": "ai-painting-14",
+      "order": 15,
+      "stage": "adaptive",
+      "category": "thought_experiment",
+      "format": "conviction_scale",
+      "progression": "no_loss_to_total_loss",
+      "scaleLabels": [
+        "Same value",
+        "Totally different"
+      ],
+      "allowWriteIn": true,
+      "internalTitle": "The Algorithm’s Painting",
+      "scenario": "A painting moves you deeply. Then you learn an AI made it in two seconds. Does it lose value?",
+      "choices": [
+        {
+          "id": "ap_none",
+          "style": "unconditional",
+          "text": "Not at all—the feeling is still real.",
+          "axioms": [
+            "experiential_aesthetics"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "aesthetics": 0.95,
+            "pleasure": 0.85
+          }
+        },
+        {
+          "id": "ap_barely",
+          "style": "premise_reject",
+          "text": "Barely—beauty doesn’t have to be human.",
+          "axioms": [
+            "experiential_aesthetics"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "mastery"
+          ],
+          "values": {
+            "aesthetics": 0.78,
+            "pleasure": 0.78
+          }
+        },
+        {
+          "id": "ap_some",
+          "style": "conditional",
+          "text": "Some—I’d still like it, just admire it less.",
+          "axioms": [
+            "intentional_aesthetics"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "aesthetics": 0.7
+          }
+        },
+        {
+          "id": "ap_total",
+          "style": "unconditional",
+          "text": "Completely—art needs human effort behind it.",
+          "axioms": [
+            "intentional_aesthetics"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "manual_override_note": "Corrected Jev necessary-condition misclassification: requiring human effort elevates craft/aesthetics (+0.85), not anti-aesthetics.",
+          "values": {
+            "mastery": 0.79,
+            "expansion": -0.27,
+            "aesthetics": 0.85
+          }
         }
       ]
     },
     {
       "id": "unwelcome-proof-18",
-      "order": 13,
+      "order": 16,
       "stage": "adaptive",
       "category": "epistemic_reflex",
-      "format": "conviction_scale",
-      "progression": "drop_to_hold",
-      "scaleLabels": ["Follow the proof", "Hold the meaning"],
+      "format": "single_choice",
+      "progression": "scrutinize_to_keep_living",
       "allowWriteIn": true,
-      "plate": null,
-      "title": "The Unwelcome Proof",
-      "subtitle": "Truth & conviction",
-      "scenario": "You find strong proof that a belief you deeply love is wrong. Your first instinct?",
+      "internalTitle": "The Unwelcome Proof",
+      "scenario": "You come across strong evidence against a belief that has guided your life for years. What do you actually do first?",
       "choices": [
         {
-          "id": "up_drop",
-          "style": "unconditional",
-          "text": "Drop it immediately, even if it stings.",
-          "axioms": ["epistemic_primacy"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["pleasure", "tranquility"],
-          "values": { "reason": 0.95, "virtue": 0.7, "pleasure": -0.4 }
+          "id": "up_flaws",
+          "style": "conditional",
+          "text": "Look closely for flaws in the new evidence.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "reason": 0.45,
+            "tradition": 0.4
+          },
+          "manual_override_note": "Audit calibration: scrutinizing counter-evidence to test a long-held belief carries modest reason (+0.45) and tradition (+0.40)."
+        },
+        {
+          "id": "up_doubt",
+          "style": "skeptical",
+          "text": "Sit with the doubt before deciding either way.",
+          "axioms": [
+            "epoche_suspension"
+          ],
+          "epistemics": [
+            "skeptical"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "reason": 0.61
+          }
         },
         {
           "id": "up_check",
           "style": "conditional",
-          "text": "Keep testing—I’ll switch if the proof holds.",
-          "axioms": ["epistemic_primacy"],
-          "epistemics": ["empiricist"],
+          "text": "Keep checking—if it holds up, I’ll change my mind.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "reason": 0.78
+          }
+        },
+        {
+          "id": "up_lived",
+          "style": "unconditional",
+          "text": "Keep living by it—practical wisdom beats one argument.",
+          "axioms": [
+            "experiential_value"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
           "willing_to_sacrifice": [],
-          "values": { "reason": 0.85, "discipline": 0.65 }
-        },
-        {
-          "id": "up_ritual",
-          "style": "conditional",
-          "text": "Accept it privately, keep the habit publicly.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["autonomy"],
-          "values": { "tradition": 0.85, "community": 0.8, "order": 0.6 }
-        },
-        {
-          "id": "up_protect",
-          "style": "unconditional",
-          "text": "Hold onto it—lived meaning outweighs abstract proof.",
-          "axioms": ["experiential_value"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["reason"],
-          "values": { "pleasure": 0.8, "tranquility": 0.8, "sacred": 0.5, "reason": -0.4 }
-        }
-      ]
-    },
-    {
-      "id": "power-vacuum-26",
-      "order": 14,
-      "stage": "adaptive",
-      "category": "behavioral_tendency",
-      "format": "single_choice",
-      "progression": "step_up_to_step_back",
-      "allowWriteIn": false,
-      "plate": null,
-      "title": "Nobody’s In Charge",
-      "subtitle": "Order, consensus & exit",
-      "scenario": "A group project is drifting into chaos with no clear leader. What do you do?",
-      "choices": [
-        {
-          "id": "pv_lead",
-          "style": "unconditional",
-          "text": "Take charge and set clear rules fast.",
-          "axioms": ["deontic_purpose"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "power": 0.85, "order": 0.9, "discipline": 0.75 }
-        },
-        {
-          "id": "pv_align",
-          "style": "conditional",
-          "text": "Get everyone talking until we agree on a plan.",
-          "axioms": ["solidarity_priority"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "community": 0.85, "equality": 0.75, "solidarity": 0.65 }
-        },
-        {
-          "id": "pv_own",
-          "style": "conditional",
-          "text": "Nail my own part and let others handle theirs.",
-          "axioms": ["non_coercion"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["community"],
-          "values": { "autonomy": 0.85, "mastery": 0.75, "community": -0.3 }
-        },
-        {
-          "id": "pv_exit",
-          "style": "unconditional",
-          "text": "Step back—badly run rooms aren’t worth the stress.",
-          "axioms": ["ataraxia"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["duty"],
-          "values": { "tranquility": 0.9, "autonomy": 0.7, "duty": -0.35 }
+          "values": {
+            "reason": -0.38,
+            "tradition": 0.82,
+            "virtue": 0.56
+          }
         }
       ]
     },
     {
       "id": "wanting-more-21",
-      "order": 15,
+      "order": 17,
       "stage": "adaptive",
       "category": "emotional_reaction",
       "format": "conviction_scale",
-      "progression": "strive_to_enough",
-      "scaleLabels": ["Keep pushing", "Want less"],
-      "allowWriteIn": false,
-      "plate": null,
-      "title": "Wanting More",
-      "subtitle": "Ambition & sufficiency",
+      "progression": "want_less_to_push_forward",
+      "scaleLabels": [
+        "Want less",
+        "Keep pushing"
+      ],
+      "allowWriteIn": true,
+      "internalTitle": "Wanting More",
       "scenario": "How do you feel about always pushing to become more?",
       "choices": [
-        {
-          "id": "wm_point",
-          "style": "unconditional",
-          "text": "It’s the whole point of being alive.",
-          "axioms": ["vitalism"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["tranquility"],
-          "values": { "expansion": 0.95, "mastery": 0.9, "power": 0.55, "tranquility": -0.4 }
-        },
-        {
-          "id": "wm_grounded",
-          "style": "conditional",
-          "text": "Useful in seasons, not as a permanent gear.",
-          "axioms": ["pragmatic_tradeoff"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": [],
-          "values": { "discipline": 0.8, "virtue": 0.7, "mastery": 0.55 }
-        },
-        {
-          "id": "wm_anxiety",
-          "style": "skeptical",
-          "text": "Tiring—most ambition is just status anxiety.",
-          "axioms": ["epoche_suspension"],
-          "epistemics": ["skeptical"],
-          "willing_to_sacrifice": ["power"],
-          "values": { "tranquility": 0.75, "reason": 0.65, "power": -0.4 }
-        },
         {
           "id": "wm_trap",
           "style": "unconditional",
           "text": "A trap—peace comes from wanting less.",
-          "axioms": ["ataraxia"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "tranquility": 0.95, "nature": 0.65, "expansion": -0.4 }
+          "axioms": [
+            "ataraxia"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "values": {
+            "tranquility": 0.95,
+            "expansion": -0.44,
+            "mastery": -0.38
+          }
+        },
+        {
+          "id": "wm_anxiety",
+          "style": "skeptical",
+          "text": "Tiring—a lot of ambition feels like status anxiety.",
+          "axioms": [
+            "epoche_suspension"
+          ],
+          "epistemics": [
+            "skeptical"
+          ],
+          "willing_to_sacrifice": [
+            "power"
+          ],
+          "values": {
+            "expansion": -0.36,
+            "tranquility": 0.73,
+            "mastery": -0.28
+          }
+        },
+        {
+          "id": "wm_seasons",
+          "style": "conditional",
+          "text": "Useful in seasons, not as a permanent gear.",
+          "axioms": [
+            "pragmatic_tradeoff"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "discipline": 0.45,
+            "tranquility": 0.35,
+            "expansion": -0.2
+          },
+          "manual_override_note": "Audit calibration: seasonal ambition implies balanced discipline (+0.45) and tranquility (+0.35)."
+        },
+        {
+          "id": "wm_point",
+          "style": "unconditional",
+          "text": "I feel most alive when I’m pushing forward.",
+          "axioms": [
+            "vitalism"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "tranquility"
+          ],
+          "values": {
+            "expansion": 0.93,
+            "mastery": 0.85,
+            "pleasure": 0.78,
+            "tranquility": -0.29
+          }
         }
       ]
     },
     {
       "id": "calm-pill-15",
-      "order": 16,
+      "order": 18,
       "stage": "adaptive",
       "category": "thought_experiment",
       "format": "conviction_scale",
-      "progression": "support_to_oppose",
-      "scaleLabels": ["Safety first", "Freedom first"],
-      "allowWriteIn": false,
-      "plate": "/images/plates/quiz-08-peace-pill.jpg",
-      "title": "The Calm Pill",
-      "subtitle": "Safety & liberty",
-      "scenario": "A safe treatment ends violent crime nationwide, but mildly dulls anger, ambition, and passion.",
+      "progression": "support_mandatory_to_oppose",
+      "scaleLabels": [
+        "Safety first",
+        "Freedom first"
+      ],
+      "allowWriteIn": true,
+      "internalTitle": "The Calm Pill",
+      "scenario": "A safe, mandatory nationwide treatment would eliminate violent crime, while mildly dulling everyone’s anger, ambition, and romantic intensity.",
       "choices": [
         {
           "id": "cp_support",
           "style": "unconditional",
-          "text": "Support it—ending violence is worth the trade.",
-          "axioms": ["welfare_consequentialism"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["autonomy", "pleasure"],
-          "values": { "security": 0.95, "order": 0.85, "tranquility": 0.7, "autonomy": -0.4 }
+          "text": "Support it—ending violent crime justifies making it mandatory.",
+          "axioms": [
+            "welfare_consequentialism"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "autonomy",
+            "pleasure"
+          ],
+          "values": {
+            "security": 0.95,
+            "autonomy": -0.33,
+            "pleasure": -0.31,
+            "order": 0.55
+          }
         },
         {
           "id": "cp_trial",
           "style": "conditional",
-          "text": "Try it temporarily and see what happens.",
-          "axioms": ["epistemic_primacy"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["autonomy"],
-          "values": { "security": 0.8, "reason": 0.65, "order": 0.6 }
+          "text": "Support a temporary mandatory trial to see the results.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "autonomy"
+          ],
+          "values": {
+            "security": 0.78,
+            "reason": 0.72,
+            "tranquility": 0.59,
+            "order": 0.58
+          }
         },
         {
           "id": "cp_offenders",
           "style": "conditional",
-          "text": "Use it only for violent offenders.",
-          "axioms": ["retributive_desert"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["security"],
-          "values": { "justice": 0.85, "order": 0.6, "autonomy": 0.55 }
+          "text": "Make it mandatory only for people convicted of violence.",
+          "axioms": [
+            "retributive_desert"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "security": 0.77,
+            "justice": 0.65
+          }
         },
         {
           "id": "cp_never",
           "style": "unconditional",
-          "text": "Never—people must stay free to feel fully.",
-          "axioms": ["non_coercion"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["security"],
-          "values": { "autonomy": 0.95, "pleasure": 0.85, "security": -0.4 }
+          "text": "Oppose it—the state shouldn’t alter people’s minds.",
+          "axioms": [
+            "non_coercion"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "security"
+          ],
+          "values": {
+            "autonomy": 0.95
+          }
         }
       ]
     },
     {
       "id": "public-fund-25",
-      "order": 17,
+      "order": 19,
       "stage": "adaptive",
       "category": "personal_priority",
       "format": "single_choice",
-      "allowWriteIn": false,
-      "plate": null,
-      "title": "Peaks or Floors",
-      "subtitle": "Civic priorities",
+      "allowWriteIn": true,
+      "internalTitle": "Peaks or Floors",
       "scenario": "You direct a $100M public fund. Where should it go?",
       "choices": [
         {
           "id": "pf_floors",
           "style": "unconditional",
           "text": "Lift thousands of families out of debt.",
-          "axioms": ["egalitarian_floor"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["mastery"],
-          "values": { "solidarity": 0.95, "equality": 0.85, "security": 0.9, "mastery": -0.3 }
+          "axioms": [
+            "egalitarian_floor"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "mastery"
+          ],
+          "values": {
+            "solidarity": 0.56
+          }
         },
         {
           "id": "pf_peaks",
           "style": "unconditional",
-          "text": "Back five rare minds chasing huge breakthroughs.",
-          "axioms": ["asymmetric_excellence"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["equality"],
-          "values": { "mastery": 0.95, "expansion": 0.9, "aesthetics": 0.7, "equality": -0.4 }
+          "text": "Back five rare minds chasing major breakthroughs.",
+          "axioms": [
+            "asymmetric_excellence"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "equality"
+          ],
+          "values": {
+            "mastery": 0.88,
+            "expansion": 0.56
+          }
         },
         {
           "id": "pf_commons",
           "style": "unconditional",
           "text": "Build great parks, libraries, and transit.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["mastery"],
-          "values": { "community": 0.9, "order": 0.65, "tradition": 0.55 }
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "community": 0.42
+          }
         },
         {
           "id": "pf_nature",
           "style": "unconditional",
-          "text": "Restore wild ecosystems and protect future generations.",
-          "axioms": ["ecological_stewardship"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "nature": 0.95, "sacred": 0.6, "security": 0.6, "expansion": -0.35 }
+          "text": "Restore wild ecosystems for future generations.",
+          "axioms": [
+            "ecological_stewardship"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "expansion"
+          ],
+          "values": {
+            "nature": 0.95
+          }
         }
       ]
     },
     {
       "id": "old-customs-11",
-      "order": 18,
+      "order": 20,
       "stage": "adaptive",
       "category": "direct_conviction",
       "format": "conviction_scale",
-      "progression": "trust_to_question",
-      "scaleLabels": ["Trust tradition", "Question it"],
-      "allowWriteIn": false,
-      "plate": null,
-      "title": "Old Customs",
-      "subtitle": "Tradition & reform",
+      "progression": "question_to_trust",
+      "scaleLabels": [
+        "Question it",
+        "Trust tradition"
+      ],
+      "allowWriteIn": true,
+      "internalTitle": "Old Customs",
       "scenario": "When a tradition has lasted for centuries, what’s your first instinct?",
       "choices": [
         {
-          "id": "oc_trust",
+          "id": "oc_question",
           "style": "unconditional",
-          "text": "Trust it—it survived for a reason.",
-          "axioms": ["transcendent_order"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["expansion"],
-          "values": { "tradition": 0.95, "order": 0.75, "sacred": 0.55 }
+          "text": "Question it—old habits often hide old unfairness.",
+          "axioms": [
+            "solidarity_priority"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "tradition": -0.44,
+            "justice": 0.95,
+            "equality": 0.87,
+            "reason": 0.87,
+            "order": -0.35,
+            "autonomy": 0.73
+          }
+        },
+        {
+          "id": "oc_test",
+          "style": "skeptical",
+          "text": "Test it fresh—survival alone doesn’t prove value.",
+          "axioms": [
+            "epistemic_primacy"
+          ],
+          "epistemics": [
+            "empiricist"
+          ],
+          "willing_to_sacrifice": [
+            "tradition"
+          ],
+          "values": {
+            "reason": 0.78,
+            "tradition": -0.39
+          }
         },
         {
           "id": "oc_understand",
           "style": "conditional",
           "text": "Learn why it’s there before touching it.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
           "willing_to_sacrifice": [],
-          "values": { "tradition": 0.65, "reason": 0.6, "order": 0.5 }
+          "values": {
+            "tradition": 0.78,
+            "reason": 0.78,
+            "community": 0.7,
+            "order": 0.59
+          }
         },
         {
-          "id": "oc_prune",
-          "style": "skeptical",
-          "text": "Test it from scratch—survival doesn’t prove value.",
-          "axioms": ["epistemic_primacy"],
-          "epistemics": ["empiricist"],
-          "willing_to_sacrifice": ["tradition"],
-          "values": { "reason": 0.85, "autonomy": 0.65, "tradition": -0.35 }
-        },
-        {
-          "id": "oc_question",
+          "id": "oc_trust",
           "style": "unconditional",
-          "text": "Question it—old habits hide old injustices.",
-          "axioms": ["solidarity_priority"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["tradition"],
-          "values": { "equality": 0.85, "expansion": 0.65, "justice": 0.65, "tradition": -0.45 }
+          "text": "Respect it—it probably lasted for a reason.",
+          "axioms": [
+            "transcendent_order"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "tradition": 0.95,
+            "community": 0.84,
+            "order": 0.69
+          }
         }
       ]
     },
     {
       "id": "rule-hurts-innocent-13",
-      "order": 19,
+      "order": 21,
       "stage": "adaptive",
       "category": "behavioral_tendency",
       "format": "conviction_scale",
-      "progression": "bend_to_enforce",
-      "scaleLabels": ["Bend the rule", "Hold the line"],
-      "allowWriteIn": false,
-      "plate": null,
-      "title": "The Rigid Rule",
-      "subtitle": "Mercy & rule of law",
+      "progression": "bend_to_hold",
+      "scaleLabels": [
+        "Bend the rule",
+        "Hold the line"
+      ],
+      "allowWriteIn": true,
+      "internalTitle": "The Rigid Rule",
       "scenario": "A generally fair rule clearly hurts one innocent person in front of you. Your gut move?",
       "choices": [
         {
           "id": "rr_bend",
           "style": "unconditional",
           "text": "Bend it—people matter more than systems.",
-          "axioms": ["unconditional_dignity"],
-          "epistemics": ["experiential"],
-          "willing_to_sacrifice": ["order"],
-          "values": { "mercy": 0.9, "autonomy": 0.6, "order": -0.4 }
+          "axioms": [
+            "unconditional_dignity"
+          ],
+          "epistemics": [
+            "experiential"
+          ],
+          "willing_to_sacrifice": [
+            "order"
+          ],
+          "values": {
+            "order": -0.42,
+            "mercy": 0.93,
+            "duty": -0.4,
+            "justice": -0.36,
+            "virtue": 0.56
+          }
         },
         {
           "id": "rr_exception",
           "style": "conditional",
           "text": "Make a quiet exception this one time.",
-          "axioms": ["pragmatic_tradeoff"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["order"],
-          "values": { "mercy": 0.7, "virtue": 0.55 }
+          "axioms": [
+            "pragmatic_tradeoff"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [
+            "order"
+          ],
+          "values": {
+            "mercy": 0.78,
+            "order": -0.35,
+            "duty": -0.33
+          }
         },
         {
           "id": "rr_change",
           "style": "conditional",
-          "text": "Follow it now, fight to change it later.",
-          "axioms": ["deontic_purpose"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["mercy"],
-          "values": { "order": 0.75, "justice": 0.75, "duty": 0.6 }
+          "text": "Follow it now, and work to change it later.",
+          "axioms": [
+            "deontic_purpose"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "duty": 0.78,
+            "order": 0.78,
+            "justice": 0.78,
+            "discipline": 0.77
+          }
         },
         {
           "id": "rr_enforce",
           "style": "unconditional",
           "text": "Hold the line—equal rules protect everyone.",
-          "axioms": ["impartial_universalism"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["mercy"],
-          "values": { "order": 0.95, "justice": 0.85, "duty": 0.7, "mercy": -0.4 }
+          "axioms": [
+            "impartial_universalism"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "mercy"
+          ],
+          "values": {
+            "order": 0.95,
+            "justice": 0.95,
+            "equality": 0.95,
+            "duty": 0.94,
+            "mercy": -0.26
+          }
         }
       ]
     },
     {
       "id": "friend-cuts-corners-22",
-      "order": 20,
+      "order": 22,
       "stage": "adaptive",
       "category": "behavioral_tendency",
       "format": "single_choice",
-      "progression": "protect_friend_to_expose",
+      "progression": "protect_friend_to_report",
       "allowWriteIn": true,
-      "plate": null,
-      "title": "A Friend Cuts Corners",
-      "subtitle": "Loyalty & impartial fairness",
+      "internalTitle": "A Friend Cuts Corners",
       "scenario": "A close friend fakes numbers to win a grant that would otherwise go to a stranger. Only you know.",
       "choices": [
         {
           "id": "fc_cover",
           "style": "unconditional",
-          "text": "Stay loyal—I don’t turn on my own.",
-          "axioms": ["relational_partiality"],
-          "epistemics": ["traditionalist"],
-          "willing_to_sacrifice": ["justice"],
-          "values": { "community": 0.95, "duty": 0.75, "justice": -0.4 }
+          "text": "Stay loyal—I don’t turn on close friends.",
+          "axioms": [
+            "relational_partiality"
+          ],
+          "epistemics": [
+            "traditionalist"
+          ],
+          "willing_to_sacrifice": [
+            "justice"
+          ],
+          "values": {
+            "community": 0.78,
+            "justice": -0.38
+          },
+          "manual_override_note": "Audit calibration: loyalty to a close friend expresses positive community (+0.78) rather than rejecting virtue."
         },
         {
           "id": "fc_warn",
           "style": "conditional",
           "text": "Confront them privately, then leave it to them.",
-          "axioms": ["non_coercion"],
-          "epistemics": ["pragmatist"],
-          "willing_to_sacrifice": ["order"],
-          "values": { "community": 0.65, "virtue": 0.65, "autonomy": 0.55 }
+          "axioms": [
+            "non_coercion"
+          ],
+          "epistemics": [
+            "pragmatist"
+          ],
+          "willing_to_sacrifice": [],
+          "values": {
+            "mercy": 0.58,
+            "virtue": 0.58
+          }
         },
         {
           "id": "fc_ultimatum",
           "style": "conditional",
           "text": "Tell them to fix it, or I will.",
-          "axioms": ["restorative_justice"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["community"],
-          "values": { "justice": 0.85, "virtue": 0.85, "discipline": 0.65 }
+          "axioms": [
+            "restorative_justice"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "community"
+          ],
+          "values": {
+            "justice": 0.78,
+            "virtue": 0.78,
+            "duty": 0.78,
+            "order": 0.62
+          }
         },
         {
           "id": "fc_report",
           "style": "unconditional",
           "text": "Report it—fairness can’t depend on friendship.",
-          "axioms": ["impartial_universalism"],
-          "epistemics": ["rationalist"],
-          "willing_to_sacrifice": ["community"],
-          "values": { "justice": 0.95, "equality": 0.85, "order": 0.7, "community": -0.4 }
+          "axioms": [
+            "impartial_universalism"
+          ],
+          "epistemics": [
+            "rationalist"
+          ],
+          "willing_to_sacrifice": [
+            "community"
+          ],
+          "values": {
+            "justice": 0.95,
+            "virtue": 0.95,
+            "duty": 0.93,
+            "equality": 0.77
+          }
         }
       ]
     }
