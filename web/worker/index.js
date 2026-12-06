@@ -31,6 +31,7 @@ import {
 import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js';
 import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
 import { formatCompactBreakdown, formatTransformReply } from '../shared/beliefIr.js';
+import { buildPersonaSystemPrompt, resolvePersonaKernel } from '../shared/personaKernels.js';
 import { createLlmCompleter, extractByokConfig } from './llm.js';
 import { createJevClient, scorePassageSignals } from './jev.js';
 import {
@@ -320,6 +321,96 @@ export function createApp({
       style,
       model: signals?.model || null,
       remaining: Math.max(0, limit - updatedCount),
+    });
+  });
+
+  // Conversational "Chat With" historical thinkers & Atlas specimens using Benchmark-1 intact kernels
+  app.post('/api/persona/chat', async (c) => {
+    const auth = await resolveCallerAuth(c, { verifyToken, fetch: fetchImpl || globalThis.fetch });
+    const byok = extractByokConfig(c.req.raw.headers);
+    const { budgetStore } = getStores(c.env);
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const bucket = `persona-chat:${dayKey}`;
+    const anonLimit = Math.max(1, Number(c.env?.ANON_PERSONA_CHAT_LIMIT || 5));
+    const userLimit = Math.max(5, Number(c.env?.USER_PERSONA_CHAT_LIMIT || 25));
+
+    const clientIp = getClientIp(c);
+    const rateId = auth.user
+      ? await sha256Hex(`uid:${auth.user.uid}:${dayKey}`)
+      : await sha256Hex(`ip:${clientIp}:${dayKey}`);
+    const currentUsed = await budgetStore.getIpCount(rateId, bucket);
+
+    if (!byok && !auth.isAdmin) {
+      if (!auth.user && currentUsed >= anonLimit) {
+        return c.json({
+          error: `You’ve used your ${anonLimit} free conversation turns today. Sign in to keep talking.`,
+          code: 'LOGIN_REQUIRED',
+          remaining: 0,
+        }, 401);
+      }
+      if (auth.user && currentUsed >= userLimit) {
+        return c.json({
+          error: 'Daily conversation limit reached—come back tomorrow or add your own API key in Settings.',
+          code: 'RATE_LIMITED',
+          remaining: 0,
+        }, 429);
+      }
+    }
+
+    const body = await c.req.json().catch(() => ({}));
+    const persona = resolvePersonaKernel(body?.personaId || body?.persona || '');
+    if (!persona) {
+      return c.json({ error: 'Unknown figure or persona.' }, 404);
+    }
+
+    const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
+    const messages = rawMessages
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }))
+      .filter((m) => m.content.length > 0)
+      .slice(-8);
+
+    if (messages.length === 0 || messages[messages.length - 1].role !== 'user') {
+      return c.json({ error: 'Send a message to start the conversation.' }, 400);
+    }
+
+    const system = buildPersonaSystemPrompt(persona, body?.userBrief || '');
+    const llmComplete = llmCompleterFactory(c.env, byok);
+
+    let reply = '';
+    try {
+      const out = await llmComplete(
+        [{ role: 'system', content: system }, ...messages],
+        { tier: 'creative', json_mode: false, temperature: 0.72, max_tokens: 260, reasoning_effort: 'minimal' },
+      );
+      reply = String(out?.response || '').trim();
+    } catch (err) {
+      return c.json({
+        error: err instanceof Error ? err.message : 'Conversation engine temporarily unavailable.',
+      }, 502);
+    }
+
+    if (!reply) {
+      return c.json({ error: 'Received an empty response. Please try again.' }, 502);
+    }
+
+    let remaining = auth.user ? userLimit : anonLimit;
+    if (!byok && !auth.isAdmin) {
+      const updated = await budgetStore.incrementIp(rateId, bucket);
+      remaining = Math.max(0, remaining - updated);
+    }
+
+    return c.json({
+      ok: true,
+      reply,
+      persona: {
+        id: persona.id,
+        name: persona.name,
+        role: persona.role,
+        era: persona.era,
+        image: persona.image,
+      },
+      remaining,
     });
   });
 

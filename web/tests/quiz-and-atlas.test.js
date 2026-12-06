@@ -15,6 +15,7 @@ import {
   selectAdaptiveQuestions,
 } from '../shared/quiz.js';
 import { SPECIMENS, SPECIMEN_MAP, compareSpecimens, computeSpecimenProfile } from '../shared/specimens.js';
+import { buildPersonaSystemPrompt, resolvePersonaKernel } from '../shared/personaKernels.js';
 import { CANONICAL_VALUES, DOGMA_GRAPH_EDGES, WORLDVIEWS } from '../shared/worldviews.js';
 import { createApp } from '../worker/index.js';
 
@@ -178,4 +179,51 @@ test('Living Philosophical Atlas specimens support live evidence toggling, role-
   assert.equal(comp.comparisonMode, 'indirect_proximity');
   assert.ok(comp.professedCosine > 0.5, `Expected strong professed alignment between Sanders & Francis, got ${comp.professedCosine}`);
   assert.ok(SPECIMENS.some((s) => s.category === 'ai_model' && s.dri?.ratio > 2));
+  assert.ok(SPECIMEN_MAP['thomas-jefferson'] && SPECIMEN_MAP['benjamin-franklin']);
+});
+
+test('POST /api/persona/chat compiles intact persona kernels (Jefferson, Franklin, Kant) with anti-label rules and anonymous allowance', async () => {
+  const jefferson = resolvePersonaKernel('Thomas Jefferson');
+  assert.equal(jefferson.id, 'thomas-jefferson');
+  const sysPrompt = buildPersonaSystemPrompt(jefferson, 'Protects autonomy even at the cost of security.');
+  assert.match(sysPrompt, /INTACT CHARACTER KERNEL/);
+  assert.match(sysPrompt, /NEVER announce your own name/);
+  assert.match(sysPrompt, /SITUATIONAL SPOTLIGHT/);
+
+  let capturedMessages = null;
+  const app = createApp({
+    llmCompleterFactory: () => async (messages) => {
+      capturedMessages = messages;
+      return { response: 'Liberty rarely survives when people hand their conscience to a committee.' };
+    },
+  });
+  const env = { ANON_PERSONA_CHAT_LIMIT: '2', FIREBASE_PROJECT_ID: 'dogmaticon-app' };
+  const postChat = () => app.request(
+    'http://localhost/api/persona/chat',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '198.51.100.7' },
+      body: JSON.stringify({
+        personaId: 'thomas-jefferson',
+        userBrief: 'Protects autonomy and fairness.',
+        messages: [{ role: 'user', content: 'Where would you disagree with me?' }],
+      }),
+    },
+    env,
+  );
+
+  const r1 = await postChat();
+  assert.equal(r1.status, 200);
+  const d1 = await r1.json();
+  assert.equal(d1.persona.name, 'Thomas Jefferson');
+  assert.equal(d1.remaining, 1);
+  assert.ok(capturedMessages?.[0]?.role === 'system');
+
+  const r2 = await postChat();
+  assert.equal(r2.status, 200);
+
+  const r3 = await postChat();
+  assert.equal(r3.status, 401);
+  const d3 = await r3.json();
+  assert.equal(d3.code, 'LOGIN_REQUIRED');
 });

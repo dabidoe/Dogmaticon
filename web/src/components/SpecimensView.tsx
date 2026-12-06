@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Scale, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MessageSquare, Scale, ShieldAlert } from 'lucide-react';
 import { SPECIMENS, SPECIMEN_MAP, computeSpecimenProfile } from '../../shared/specimens.js';
+import type { AuthUser } from '../lib/firebase';
+import { PersonaChatDrawer } from './PersonaChatDrawer';
 
 type SpecimenFilter = 'all' | 'historical' | 'political' | 'cultural' | 'ai_model';
 
@@ -14,14 +16,19 @@ const CATEGORY_TABS: Array<{ id: SpecimenFilter; label: string }> = [
 
 export function SpecimensView({
   focusId,
+  authUser,
+  onSignIn,
   onNavigate,
 }: {
   focusId?: string | null;
+  authUser?: AuthUser | null;
+  onSignIn?: () => void;
   onNavigate: (path: string) => void;
 }) {
   const [filter, setFilter] = useState<SpecimenFilter>('all');
   const [disabledIds, setDisabledIds] = useState<Set<string>>(() => new Set());
   const [excludeRoleConstrained, setExcludeRoleConstrained] = useState(false);
+  const [chatPersonaId, setChatPersonaId] = useState<string | null>(null);
 
   const focusedSpecimen = focusId ? SPECIMEN_MAP[focusId] || null : null;
 
@@ -59,16 +66,27 @@ export function SpecimensView({
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Philosophical Atlas
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              const other = SPECIMENS.find((s) => s.id !== focusedSpecimen.id)?.id || 'pope-francis';
-              onNavigate(`/compare/${focusedSpecimen.id}/${other}`);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#18181b] bg-white px-4 py-1.5 text-xs font-medium text-[#18181b] hover:bg-[#f4f4f5]"
-          >
-            <Scale className="h-3.5 w-3.5" /> Compare with another specimen
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!isAi && (
+              <button
+                type="button"
+                onClick={() => setChatPersonaId(focusedSpecimen.id)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#18181b] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#27272a]"
+              >
+                <MessageSquare className="h-3.5 w-3.5" /> Chat with {focusedSpecimen.name.split(' ')[0]}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const other = SPECIMENS.find((s) => s.id !== focusedSpecimen.id)?.id || 'pope-francis';
+                onNavigate(`/compare/${focusedSpecimen.id}/${other}`);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#18181b] bg-white px-4 py-1.5 text-xs font-medium text-[#18181b] hover:bg-[#f4f4f5]"
+            >
+              <Scale className="h-3.5 w-3.5" /> Compare
+            </button>
+          </div>
         </div>
 
         {/* Header */}
@@ -314,6 +332,13 @@ export function SpecimensView({
             </div>
           )}
         </section>
+
+        <PersonaChatDrawer
+          personaId={chatPersonaId}
+          authUser={authUser}
+          onSignIn={onSignIn}
+          onClose={() => setChatPersonaId(null)}
+        />
       </div>
     );
   }

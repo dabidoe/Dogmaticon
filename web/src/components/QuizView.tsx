@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   Loader2,
+  MessageSquare,
   RotateCcw,
   Share2,
   Sparkles,
@@ -15,6 +16,7 @@ import {
   QUIZ_SCORING_VERSION,
   QUIZ_VERSION,
   QUIZ_WILDCARD,
+  buildPortableMindProfile,
   compareQuizSubmissions,
   decodeQuizAnswers,
   scoreQuickDogma,
@@ -22,6 +24,7 @@ import {
 import { SPECIMENS, computeSpecimenProfile } from '../../shared/specimens.js';
 import { getProximityBand, valueVectorCosine } from '../../shared/worldviews.js';
 import { getFirebaseIdToken, type AuthUser } from '../lib/firebase';
+import { PersonaChatDrawer } from './PersonaChatDrawer';
 
 type AnswerValue = string | string[];
 type CustomAnswerEntry = { text: string; values: Record<string, number>; style: string };
@@ -139,6 +142,7 @@ export function QuizView({
     battleCodes && battleCodes[0] && battleCodes[1] ? battleCodes : null
   ));
   const [copied, setCopied] = useState<'share' | 'battle' | null>(null);
+  const [chatPersonaId, setChatPersonaId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!initialResultCode && !battleCodes) {
@@ -624,6 +628,15 @@ export function QuizView({
                     {result.foil.tagline}
                   </p>
                 </div>
+                {result.foil.thinker?.name && (
+                  <button
+                    type="button"
+                    onClick={() => setChatPersonaId(result.foil.thinker?.specimenId || result.foil.thinker?.name || result.foil.id)}
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#9a6b32] hover:underline"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" /> Debate {result.foil.thinker.name}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -748,35 +761,48 @@ export function QuizView({
                   ? `/specimens/${neighbor.specimenId}`
                   : `/dogmas/${neighbor.dogmaId}`;
                 return (
-                  <button
+                  <div
                     key={neighbor.name}
-                    type="button"
-                    onClick={() => {
-                      trackTelemetry('atlas_from_quiz', { targetId: neighbor.specimenId || neighbor.dogmaId });
-                      onNavigate(targetPath);
-                    }}
-                    className="group overflow-hidden rounded-xl border border-[#e4e4e7] bg-white text-left transition-colors hover:border-[#a1a1aa]"
+                    className="group overflow-hidden rounded-xl border border-[#e4e4e7] bg-white flex flex-col justify-between transition-colors hover:border-[#a1a1aa]"
                   >
-                    <div className="h-32 w-full overflow-hidden border-b border-[#f4f4f5] bg-[#f7f5f0]">
-                      <img
-                        src={neighbor.image}
-                        alt={neighbor.name}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-serif text-base font-semibold text-[#0a0a0a] group-hover:underline">
-                          {neighbor.name}
-                        </span>
-                        <span className="font-mono text-[10px] text-[#71717a]">{neighbor.era}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        trackTelemetry('atlas_from_quiz', { targetId: neighbor.specimenId || neighbor.dogmaId });
+                        onNavigate(targetPath);
+                      }}
+                      className="text-left w-full"
+                    >
+                      <div className="h-32 w-full overflow-hidden border-b border-[#f4f4f5] bg-[#f7f5f0]">
+                        <img
+                          src={neighbor.image}
+                          alt={neighbor.name}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
                       </div>
-                      <div className="mt-0.5 text-xs text-[#52525b]">{neighbor.tradition}</div>
-                      <div className="mt-2 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[#2b5863]">
-                        {neighbor.band} <ArrowRight className="h-3 w-3" />
+                      <div className="p-4 pb-3">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-serif text-base font-semibold text-[#0a0a0a] group-hover:underline">
+                            {neighbor.name}
+                          </span>
+                          <span className="font-mono text-[10px] text-[#71717a]">{neighbor.era}</span>
+                        </div>
+                        <div className="mt-0.5 text-xs text-[#52525b]">{neighbor.tradition}</div>
                       </div>
+                    </button>
+                    <div className="flex items-center justify-between border-t border-[#f4f4f5] px-4 py-2.5">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#71717a]">
+                        {neighbor.band}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setChatPersonaId(neighbor.specimenId || neighbor.name)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#f7f5f0] border border-[#e5dfd2] px-2.5 py-1 text-[11px] font-medium text-[#18181b] hover:bg-[#18181b] hover:text-white transition-colors"
+                      >
+                        <MessageSquare className="h-3 w-3" /> Chat
+                      </button>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -789,48 +815,74 @@ export function QuizView({
             </div>
             <div className="grid gap-4 sm:grid-cols-2 items-start">
               {closestHuman && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    trackTelemetry('atlas_from_quiz', { targetId: closestHuman.specimen.id });
-                    onNavigate(`/specimens/${closestHuman.specimen.id}`);
-                  }}
-                  className="group w-full rounded-xl border border-[#e5dfd2] bg-[#f7f5f0] p-4 text-left hover:border-[#a1a1aa]"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-serif text-xl font-semibold text-[#0a0a0a] group-hover:underline">
-                      {closestHuman.specimen.name}
-                    </span>
-                    <span className="rounded-full bg-white border border-[#e5dfd2] px-2.5 py-0.5 font-mono text-[10px] text-[#52525b]">
-                      {closestHuman.bandLabel}
-                    </span>
+                <div className="rounded-xl border border-[#e5dfd2] bg-[#f7f5f0] p-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      trackTelemetry('atlas_from_quiz', { targetId: closestHuman.specimen.id });
+                      onNavigate(`/specimens/${closestHuman.specimen.id}`);
+                    }}
+                    className="group w-full text-left"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-serif text-xl font-semibold text-[#0a0a0a] group-hover:underline">
+                        {closestHuman.specimen.name}
+                      </span>
+                      <span className="rounded-full bg-white border border-[#e5dfd2] px-2.5 py-0.5 font-mono text-[10px] text-[#52525b]">
+                        {closestHuman.bandLabel}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-xs text-[#52525b]">
+                      {closestHuman.specimen.role} · {closestHuman.topDogma}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-[#3f3f46] line-clamp-2">
+                      {closestHuman.specimen.summary}
+                    </p>
+                  </button>
+                  <div className="mt-3 pt-3 border-t border-[#e5dfd2] flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setChatPersonaId(closestHuman.specimen.id)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#18181b] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#27272a]"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" /> Chat with {closestHuman.specimen.name.split(' ')[0]}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/specimens/${closestHuman.specimen.id}`)}
+                      className="inline-flex items-center gap-1 text-xs text-[#52525b] hover:text-[#0a0a0a]"
+                    >
+                      Dossier <ArrowRight className="h-3 w-3" />
+                    </button>
                   </div>
-                  <div className="mt-0.5 text-xs text-[#52525b]">
-                    {closestHuman.specimen.role} · {closestHuman.topDogma}
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-[#3f3f46] line-clamp-2">
-                    {closestHuman.specimen.summary}
-                  </p>
-                </button>
+                </div>
               )}
               {otherHumans.length > 0 && (
                 <div className="space-y-2">
                   {otherHumans.map(({ specimen, bandLabel, topDogma }) => (
-                    <button
+                    <div
                       key={specimen.id}
-                      type="button"
-                      onClick={() => {
-                        trackTelemetry('atlas_from_quiz', { targetId: specimen.id });
-                        onNavigate(`/specimens/${specimen.id}`);
-                      }}
-                      className="flex w-full items-center justify-between rounded-xl border border-[#f4f4f5] px-3.5 py-3 text-left hover:border-[#d4d4d8] hover:bg-[#fafafa]"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[#f4f4f5] px-3.5 py-3 hover:border-[#d4d4d8] hover:bg-[#fafafa]"
                     >
-                      <div>
-                        <div className="text-sm font-medium text-[#0a0a0a]">{specimen.name}</div>
-                        <div className="text-[11px] text-[#71717a]">{specimen.role} · {topDogma}</div>
-                      </div>
-                      <span className="text-xs text-[#71717a]">{bandLabel}</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trackTelemetry('atlas_from_quiz', { targetId: specimen.id });
+                          onNavigate(`/specimens/${specimen.id}`);
+                        }}
+                        className="text-left min-w-0 flex-1"
+                      >
+                        <div className="text-sm font-medium text-[#0a0a0a] hover:underline truncate">{specimen.name}</div>
+                        <div className="text-[11px] text-[#71717a] truncate">{topDogma} · {bandLabel}</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChatPersonaId(specimen.id)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d4d4d8] bg-white px-2.5 py-1 text-[11px] font-medium text-[#18181b] hover:border-[#18181b]"
+                      >
+                        <MessageSquare className="h-3 w-3" /> Chat
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -938,6 +990,15 @@ export function QuizView({
             </button>
           </div>
         </section>
+
+        <PersonaChatDrawer
+          personaId={chatPersonaId}
+          userBrief={buildPortableMindProfile(result)?.compiledBrief}
+          unresolvedQuestion={result.unresolvedQuestion}
+          authUser={authUser}
+          onSignIn={onSignIn}
+          onClose={() => setChatPersonaId(null)}
+        />
       </div>
     );
   }

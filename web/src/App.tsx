@@ -652,7 +652,12 @@ export default function App() {
         )}
 
         {route.view === 'specimens' && (
-          <SpecimensView focusId={route.focusId} onNavigate={navigate} />
+          <SpecimensView
+            focusId={route.focusId}
+            authUser={authUser}
+            onSignIn={handleSignIn}
+            onNavigate={navigate}
+          />
         )}
 
         {route.view === 'compare' && (
