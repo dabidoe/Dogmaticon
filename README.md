@@ -30,6 +30,12 @@
 
 ---
 
+## Product demo
+
+[![Watch the 26-second Dogmaticon demo](docs/media/dogmaticon-demo.jpg)](https://baerdigital.com/ai-media/dogmaticon-showcase.mp4)
+
+[Watch the demo (26 seconds)](https://baerdigital.com/ai-media/dogmaticon-showcase.mp4) for a quick look at persona chat, interactive premise swaps, and the quiz result.
+
 ## Visual Overview
 
 <table>
