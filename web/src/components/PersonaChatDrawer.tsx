@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Loader2, MessageSquare, X } from 'lucide-react';
 import { resolvePersonaKernel } from '../../shared/personaKernels.js';
+import { loadByokSettings } from '../lib/api';
 import { getFirebaseIdToken, type AuthUser } from '../lib/firebase';
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
@@ -42,17 +43,20 @@ export function PersonaChatDrawer({
 
   if (!persona) return null;
 
-  const starterChips = unresolvedQuestion
-    ? [
-        'Where would you disagree with me?',
-        `My open question: "${unresolvedQuestion.slice(0, 120)}${unresolvedQuestion.length > 120 ? '…' : ''}"`,
-        'What did you get wrong in your own life?',
-      ]
+  const characterPrompts: string[] = Array.isArray(persona.suggestedPrompts) && persona.suggestedPrompts.length > 0
+    ? persona.suggestedPrompts
     : [
         'Where do people usually misunderstand your ideas?',
         'What would you make of modern AI?',
         'What did you get wrong in your own life?',
       ];
+
+  const starterChips = unresolvedQuestion
+    ? [
+        `My open question: "${unresolvedQuestion.slice(0, 120)}${unresolvedQuestion.length > 120 ? '…' : ''}"`,
+        ...characterPrompts.slice(0, 2),
+      ]
+    : characterPrompts.slice(0, 3);
 
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
@@ -66,12 +70,19 @@ export function PersonaChatDrawer({
 
     try {
       const token = await getFirebaseIdToken();
+      const byok = loadByokSettings();
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      };
+      if (byok.apiKey.trim()) {
+        headers['X-Dogmaticon-Api-Key'] = byok.apiKey.trim();
+        if (byok.baseUrl.trim()) headers['X-Dogmaticon-Base-Url'] = byok.baseUrl.trim();
+        if (byok.model.trim()) headers['X-Dogmaticon-Model'] = byok.model.trim();
+      }
       const res = await fetch('/api/persona/chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        headers,
         body: JSON.stringify({
           personaId: persona.id,
           userBrief: userBrief || '',

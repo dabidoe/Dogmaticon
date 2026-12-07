@@ -278,7 +278,7 @@ async function runParseTurn({ text, url, imageDataUrl, llmComplete, jev = null, 
   const system = useLeanJevPrompt
     ? [
         'You are DOGMATICON, a belief compiler. Return only JSON in the shape below.',
-        'Separate stated premises from unstated assumptions. Use exact source substrings for quotes, null for reconstructed assumptions. Transcribe image-only input into extractedText, otherwise use null.',
+        'Separate stated premises from unstated assumptions (include at least one reconstructed_assumption for terse maxims or bare assertions). Use exact source substrings for quotes, null for reconstructed assumptions. Transcribe image-only input into extractedText, otherwise use null.',
         'Return up to 4 distinct operators performed by the passage, [] for bare assertions or reports. For each, name its target and effect briefly and quote the shortest source excerpt showing the move. For DEPENDENCY_TRACE, cite the reason and conclusion together when possible.',
         LEAN_OPERATOR_PROMPT_LIST,
         JSON.stringify({

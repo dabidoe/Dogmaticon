@@ -241,9 +241,9 @@ export function formatDogmaticonReply({
   swap = null,
   crucible = null,
   slug = null,
-  baseUrl = 'https://dogmaticon.app',
+  baseUrl = 'https://dogmaticon.org',
 } = {}) {
-  const cleanBase = String(baseUrl || 'https://dogmaticon.app').replace(/\/+$/, '');
+  const cleanBase = String(baseUrl || 'https://dogmaticon.org').replace(/\/+$/, '');
   const link = slug ? `${cleanBase}/s/${slug}` : `${cleanBase}`;
 
   if (kind === 'crucible' && crucible) {

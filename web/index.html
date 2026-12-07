@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      if (window.location.hostname === 'www.dogmaticon.org') {
+        window.location.replace('https://dogmaticon.org' + window.location.pathname + window.location.search + window.location.hash);
+      }
+    </script>
+    <link rel="canonical" href="https://dogmaticon.org/" />
     <title>Dogmaticon — See the assumptions inside any argument.</title>
     <meta
       name="description"
@@ -17,6 +23,7 @@
 
     <!-- Open Graph / Social Link Preview -->
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dogmaticon.org/" />
     <meta property="og:site_name" content="Dogmaticon" />
     <meta property="og:title" content="Dogmaticon — See the assumptions inside any argument." />
     <meta

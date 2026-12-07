@@ -80,6 +80,7 @@ export function ExamineView({
   quota,
   authEnabled,
   authUser,
+  authError,
   onSignIn,
   onSignOut,
   onOpenSettings,
@@ -93,6 +94,7 @@ export function ExamineView({
   quota: QuotaStatus | null;
   authEnabled: boolean;
   authUser: AuthUser | null;
+  authError?: string | null;
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenSettings: () => void;
@@ -232,8 +234,9 @@ export function ExamineView({
       });
       setAttachedImage(null);
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'LOGIN_REQUIRED') {
-        setLoginPrompt(true);
+      if (err instanceof ApiError) {
+        if (err.quota) onQuotaUpdate(err.quota);
+        if (err.code === 'LOGIN_REQUIRED') setLoginPrompt(true);
       }
       setError(err instanceof Error ? err.message : 'Could not examine that passage.');
     } finally {
@@ -266,8 +269,9 @@ export function ExamineView({
         visibility: res.visibility || prev.visibility,
       }));
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'LOGIN_REQUIRED') {
-        setLoginPrompt(true);
+      if (err instanceof ApiError) {
+        if (err.quota) onQuotaUpdate(err.quota);
+        if (err.code === 'LOGIN_REQUIRED') setLoginPrompt(true);
       }
       setError(err instanceof Error ? err.message : 'Transform failed.');
     } finally {
@@ -296,8 +300,9 @@ export function ExamineView({
       }));
       setAskInput('');
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'LOGIN_REQUIRED') {
-        setLoginPrompt(true);
+      if (err instanceof ApiError) {
+        if (err.quota) onQuotaUpdate(err.quota);
+        if (err.code === 'LOGIN_REQUIRED') setLoginPrompt(true);
       }
       setError(err instanceof Error ? err.message : 'Question failed.');
     } finally {
@@ -484,15 +489,20 @@ export function ExamineView({
       </section>
 
       {loginPrompt && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-none border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
-          <span>You’ve used your free anonymous runs. Sign in with Google or add a BYOK key in Settings.</span>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="rounded-none bg-[#0a0a0a] px-3 py-1 text-xs font-medium text-white"
-          >
-            Sign in with Google
-          </button>
+        <div className="mt-4 space-y-2 rounded-none border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>You’ve used your free anonymous runs. Sign in with Google or add a BYOK key in Settings.</span>
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="rounded-none bg-[#0a0a0a] px-3 py-1 text-xs font-medium text-white"
+            >
+              Sign in with Google
+            </button>
+          </div>
+          {authError && (
+            <div className="text-[11px] font-medium text-rose-800">{authError}</div>
+          )}
         </div>
       )}
       {error && !loginPrompt && (

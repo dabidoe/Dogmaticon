@@ -25,6 +25,8 @@ export const DEFAULT_JEV_MODEL = 'jev-latest';
 export const JEV_THRESHOLDS = {
   intentConfidence: 0.65,
   valuePolarityProb: 0.55,
+  valueSoftFallbackProb: 0.20,
+  valueSoftFallbackMargin: 0.15,
   operatorNoul: 0.68,
   ironyNoul: 0.72,
   safetyBlockNoul: 0.75,
@@ -202,6 +204,7 @@ export async function scorePassageSignals({ text, env = {}, fetchImpl = globalTh
 
   // Code decision logic: convert calibrated Choice probabilities -> canonical values
   const values = [];
+  const softCandidates = [];
   for (const v of CANONICAL_VALUES) {
     const ans = answers[`val_${v.key}`];
     if (!ans || ans.type !== 'choice') continue;
@@ -225,7 +228,23 @@ export async function scorePassageSignals({ text, env = {}, fetchImpl = globalTh
         quote: null,
         source: 'jev',
       });
+    } else {
+      const topProb = Math.max(pPromote, pSub);
+      const margin = Math.abs(pPromote - pSub);
+      if (topProb >= JEV_THRESHOLDS.valueSoftFallbackProb && margin >= JEV_THRESHOLDS.valueSoftFallbackMargin) {
+        softCandidates.push({
+          key: v.key,
+          polarity: pPromote >= pSub ? 'promote' : 'subordinate',
+          weight: Number(Math.min(1, Math.max(0.2, topProb)).toFixed(2)),
+          quote: null,
+          source: 'jev_soft',
+        });
+      }
     }
+  }
+  if (values.length === 0 && softCandidates.length > 0) {
+    softCandidates.sort((a, b) => b.weight - a.weight);
+    values.push(...softCandidates.slice(0, 4));
   }
   values.sort((a, b) => b.weight - a.weight);
 

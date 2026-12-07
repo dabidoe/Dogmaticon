@@ -26,7 +26,7 @@ function utcKeys(now = new Date()) {
 export function resolveBudgetLimits(env = {}) {
   const dailyBudgetCents = Math.max(0, Number(env.GLOBAL_DAILY_BUDGET_CENTS ?? 200) || 200);
   const monthlyBudgetCents = Math.max(0, Number(env.GLOBAL_MONTHLY_BUDGET_CENTS ?? 1500) || 1500);
-  const ipDailyLimit = Math.max(1, Number(env.IP_DAILY_LIMIT ?? 5) || 5);
+  const ipDailyLimit = Math.max(1, Number(env.IP_DAILY_LIMIT ?? env.ANON_FREE_LIMIT ?? 3) || 3);
   return { dailyBudgetCents, monthlyBudgetCents, ipDailyLimit };
 }
 

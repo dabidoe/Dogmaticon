@@ -6,6 +6,7 @@ import type {
   ChatResponse,
   DogmaticonRecord,
   MeStatus,
+  QuotaStatus,
   WorldviewMix,
 } from './types';
 import { getFirebaseIdToken } from './firebase';
@@ -221,10 +222,12 @@ export async function fetchMe(adminSecret = ''): Promise<MeStatus> {
 export class ApiError extends Error {
   status: number;
   code: string | null;
-  constructor(message: string, status: number, code: string | null = null) {
+  quota: QuotaStatus | null;
+  constructor(message: string, status: number, code: string | null = null, quota: QuotaStatus | null = null) {
     super(message);
     this.status = status;
     this.code = code;
+    this.quota = quota;
   }
 }
 
@@ -255,6 +258,7 @@ export async function postChat(
       String((data as { error?: string })?.error || `Request failed (HTTP ${res.status}).`),
       res.status,
       (data as { code?: string })?.code || null,
+      (data as { quota?: QuotaStatus | null })?.quota || null,
     );
   }
   const typed = data as ChatResponse;

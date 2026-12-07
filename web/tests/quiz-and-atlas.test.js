@@ -15,7 +15,7 @@ import {
   selectAdaptiveQuestions,
 } from '../shared/quiz.js';
 import { SPECIMENS, SPECIMEN_MAP, compareSpecimens, computeSpecimenProfile } from '../shared/specimens.js';
-import { buildPersonaSystemPrompt, resolvePersonaKernel } from '../shared/personaKernels.js';
+import { PERSONA_KERNELS, buildPersonaSystemPrompt, resolvePersonaKernel } from '../shared/personaKernels.js';
 import { CANONICAL_VALUES, DOGMA_GRAPH_EDGES, WORLDVIEWS } from '../shared/worldviews.js';
 import { createApp } from '../worker/index.js';
 
@@ -190,14 +190,27 @@ test('POST /api/persona/chat compiles intact persona kernels (Jefferson, Frankli
   assert.match(sysPrompt, /NEVER announce your own name/);
   assert.match(sysPrompt, /SITUATIONAL SPOTLIGHT/);
 
+  // Every persona has 3 unique, character-specific suggested prompts
+  const promptSignatures = new Set();
+  for (const p of Object.values(PERSONA_KERNELS)) {
+    assert.ok(Array.isArray(p.suggestedPrompts) && p.suggestedPrompts.length === 3, `${p.id} missing 3 suggestedPrompts`);
+    const sig = p.suggestedPrompts.join('|');
+    assert.ok(!promptSignatures.has(sig), `Duplicate suggestedPrompts for ${p.id}`);
+    promptSignatures.add(sig);
+  }
+
   let capturedMessages = null;
+  let capturedOpts = null;
   const app = createApp({
-    llmCompleterFactory: () => async (messages) => {
-      capturedMessages = messages;
-      return { response: 'Liberty rarely survives when people hand their conscience to a committee.' };
+    llmCompleterFactory: (opts) => {
+      capturedOpts = opts;
+      return async (messages) => {
+        capturedMessages = messages;
+        return { response: 'Liberty rarely survives when people hand their conscience to a committee.' };
+      };
     },
   });
-  const env = { ANON_PERSONA_CHAT_LIMIT: '2', FIREBASE_PROJECT_ID: 'dogmaticon-app' };
+  const env = { ANON_PERSONA_CHAT_LIMIT: '2', FIREBASE_PROJECT_ID: 'dogmaticon-app', META_API_KEY: 'test-key' };
   const postChat = () => app.request(
     'http://localhost/api/persona/chat',
     {
@@ -217,6 +230,7 @@ test('POST /api/persona/chat compiles intact persona kernels (Jefferson, Frankli
   const d1 = await r1.json();
   assert.equal(d1.persona.name, 'Thomas Jefferson');
   assert.equal(d1.remaining, 1);
+  assert.equal(capturedOpts?.env, env, 'llmCompleterFactory must receive { env, byok, fetch } options object');
   assert.ok(capturedMessages?.[0]?.role === 'system');
 
   const r2 = await postChat();

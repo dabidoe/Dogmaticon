@@ -71,6 +71,7 @@ import {
   verifyRecordAccess,
 } from './store.js';
 import { buildOgMetadata, injectOgMetaIntoHtml } from './og.js';
+import { registerMcpRoutes } from './mcp.js';
 
 function getClientIp(c) {
   return (
@@ -105,7 +106,7 @@ export function createApp({
       const u = new URL(c.req.url);
       return `${u.protocol}//${u.host}`;
     } catch {
-      return 'https://dogmaticon.app';
+      return 'https://dogmaticon.org';
     }
   };
 
@@ -375,7 +376,11 @@ export function createApp({
     }
 
     const system = buildPersonaSystemPrompt(persona, body?.userBrief || '');
-    const llmComplete = llmCompleterFactory(c.env, byok);
+    const llmComplete = llmCompleterFactory({
+      fetch: fetchImpl || globalThis.fetch,
+      env: c.env,
+      byok,
+    });
 
     let reply = '';
     try {
@@ -1440,6 +1445,8 @@ export function createApp({
       },
     });
   });
+
+  registerMcpRoutes(app);
 
   app.all('*', async (c) => {
     if (c.env?.ASSETS) {

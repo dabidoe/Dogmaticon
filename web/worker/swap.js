@@ -131,7 +131,7 @@ export async function extractUrlText(rawUrl, { fetch: fetchImpl = globalThis.fet
     res = await fetchImpl(url.toString(), {
       headers: {
         Accept: 'text/html, text/plain;q=0.9',
-        'User-Agent': 'DogmaticonBot/0.1 (+https://dogmaticon.app)',
+        'User-Agent': 'DogmaticonBot/0.1 (+https://dogmaticon.org)',
       },
       redirect: 'follow',
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),

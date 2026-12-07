@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import type { BudgetStatus, ByokSettings } from '../lib/types';
+import type { BudgetStatus, ByokSettings, QuotaStatus } from '../lib/types';
 
 interface Props {
   open: boolean;
@@ -8,9 +8,10 @@ interface Props {
   byok: ByokSettings;
   onSaveByok: (next: ByokSettings) => void;
   budget: BudgetStatus | null;
+  quota: QuotaStatus | null;
 }
 
-export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Props) {
+export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget, quota }: Props) {
   const [apiKey, setApiKey] = useState(byok.apiKey);
   const [baseUrl, setBaseUrl] = useState(byok.baseUrl);
   const [model, setModel] = useState(byok.model);
@@ -46,21 +47,23 @@ export function SettingsDrawer({ open, onClose, byok, onSaveByok, budget }: Prop
         </div>
 
         <div className="space-y-5 p-5 text-sm">
-          {budget && (
+          {(quota || budget) && (
             <div className="rounded-none bg-[#f4f4f5] p-4 text-xs">
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-medium text-[#0a0a0a]">Free runs</span>
-                <span className={budget.hostedInferenceAvailable ? 'text-emerald-800' : 'text-[#b91c1c]'}>
-                  {budget.hostedInferenceAvailable ? 'Available' : 'Used up'}
+                <span className={(quota ? quota.remaining > 0 : budget?.hostedInferenceAvailable) ? 'text-emerald-800' : 'text-[#b91c1c]'}>
+                  {(quota ? quota.remaining > 0 : budget?.hostedInferenceAvailable) ? 'Available' : 'Used up'}
                 </span>
               </div>
               <p className="text-sm font-medium text-[#0a0a0a]">
-                {budget.ipRemaining === null
-                  ? `Up to ${budget.ipDailyLimit} free runs a day.`
-                  : `${budget.ipRemaining} of ${budget.ipDailyLimit} free runs left today.`}
+                {quota
+                  ? `${quota.remaining} of ${quota.limit} ${quota.mode === 'user' ? 'runs left today.' : 'free runs left.'}`
+                  : budget?.ipRemaining === null
+                    ? `Up to ${budget?.ipDailyLimit} free runs a day.`
+                    : `${budget?.ipRemaining} of ${budget?.ipDailyLimit} free runs left today.`}
               </p>
               <p className="mt-2.5 leading-relaxed text-[#71717a]">
-                Worked examples are always free. Need more? Add your own API key below.
+                Worked examples are always free. Need more? Sign in with Google or add your own API key below.
               </p>
             </div>
           )}

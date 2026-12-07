@@ -20,7 +20,7 @@ import { CasesView } from './components/CasesView';
 import { DogmasView } from './components/DogmasView';
 import { ExamineView } from './components/ExamineView';
 import { MethodView } from './components/MethodView';
-import { BotView } from './components/BotView';
+import { ApiView } from './components/ApiView';
 import { ReceiptView } from './components/ReceiptView';
 import { AdminView } from './components/AdminView';
 import { SettingsDrawer } from './components/SettingsDrawer';
@@ -37,7 +37,7 @@ type RouteState =
   | { view: 'dogmas'; focusId: string | null }
   | { view: 'examine'; fromSlug: string | null }
   | { view: 'method'; anchor: string | null }
-  | { view: 'bot' }
+  | { view: 'api' }
   | { view: 'receipt'; slug: string }
   | { view: 'admin' };
 
@@ -72,7 +72,7 @@ function parseLocation(): RouteState {
     return { view: 'dogmas', focusId: decodeURIComponent(dogmaMatch[1]) };
   }
   if (path === '/examine') return { view: 'examine', fromSlug: params.get('from') };
-  if (path === '/bot') return { view: 'bot' };
+  if (path === '/api' || path === '/bot' || path === '/developers') return { view: 'api' };
   if (path === '/method' || path === '/docs' || path === '/guide') {
     return { view: 'method', anchor: hash };
   }
@@ -257,44 +257,22 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
       {/* Masthead */}
       <header className="sticky top-0 z-30 border-b border-[#e4e4e7] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-8">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-5 sm:gap-7">
             <a
               href="/"
               onClick={navLinkClick('/')}
-              className="inline-flex items-center gap-3 text-xl font-bold tracking-[-0.03em] text-[#0a0a0a]"
+              className="inline-flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-[-0.03em] text-[#0a0a0a] sm:text-xl"
             >
               <img
                 src="/images/dogmaticon-logo.webp"
                 alt="Dogmaticon"
-                className="h-12 w-12 shrink-0 object-contain"
+                className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
               />
               <span>Dogmaticon</span>
             </a>
 
-            <nav className="flex items-center gap-5 text-sm">
-              <a
-                href="/cases"
-                onClick={navLinkClick('/cases')}
-                className={`transition ${
-                  route.view === 'cases'
-                    ? 'font-semibold text-[#0044cc] underline decoration-[#0044cc] decoration-2 underline-offset-4'
-                    : 'text-[#3f3f46] hover:text-[#0a0a0a]'
-                }`}
-              >
-                Cases
-              </a>
-              <a
-                href="/dogmas"
-                onClick={navLinkClick('/dogmas')}
-                className={`transition ${
-                  route.view === 'dogmas'
-                    ? 'font-semibold text-[#0044cc] underline decoration-[#0044cc] decoration-2 underline-offset-4'
-                    : 'text-[#3f3f46] hover:text-[#0a0a0a]'
-                }`}
-              >
-                Dogmas
-              </a>
+            <nav className="flex items-center gap-4 text-sm sm:gap-5">
               <a
                 href="/quiz"
                 onClick={navLinkClick('/quiz')}
@@ -318,26 +296,26 @@ export default function App() {
                 Atlas
               </a>
               <a
-                href="/method"
-                onClick={navLinkClick('/method')}
+                href="/dogmas"
+                onClick={navLinkClick('/dogmas')}
                 className={`transition ${
-                  route.view === 'method'
+                  route.view === 'dogmas' || route.view === 'cases'
                     ? 'font-semibold text-[#0044cc] underline decoration-[#0044cc] decoration-2 underline-offset-4'
                     : 'text-[#3f3f46] hover:text-[#0a0a0a]'
                 }`}
               >
-                Method
+                Dogmas
               </a>
               <a
-                href="/bot"
-                onClick={navLinkClick('/bot')}
+                href="/api"
+                onClick={navLinkClick('/api')}
                 className={`transition ${
-                  route.view === 'bot'
+                  route.view === 'api' || route.view === 'method'
                     ? 'font-semibold text-[#0044cc] underline decoration-[#0044cc] decoration-2 underline-offset-4'
                     : 'text-[#3f3f46] hover:text-[#0a0a0a]'
                 }`}
               >
-                Bot
+                API
               </a>
               {(me?.isAdmin || route.view === 'admin') && (
                 <a
@@ -692,7 +670,7 @@ export default function App() {
           <MethodView anchor={route.anchor} onNavigate={navigate} />
         )}
 
-        {route.view === 'bot' && <BotView onNavigate={navigate} />}
+        {route.view === 'api' && <ApiView onNavigate={navigate} />}
 
         {route.view === 'receipt' && (
           <ReceiptView
@@ -722,11 +700,19 @@ export default function App() {
             />
             <span>Dogmaticon · Open-source under MIT</span>
           </span>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <a href="/cases" onClick={navLinkClick('/cases')} className="hover:text-[#0a0a0a]">Cases</a>
             <a href="/dogmas" onClick={navLinkClick('/dogmas')} className="hover:text-[#0a0a0a]">Dogmas</a>
             <a href="/method" onClick={navLinkClick('/method')} className="hover:text-[#0a0a0a]">Method</a>
-            <a href="/bot" onClick={navLinkClick('/bot')} className="hover:text-[#0a0a0a]">Bot</a>
+            <a href="/api" onClick={navLinkClick('/api')} className="hover:text-[#0a0a0a]">API</a>
+            <a
+              href="https://github.com/dabidoe/Dogmaticon"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#0a0a0a]"
+            >
+              GitHub
+            </a>
           </div>
         </div>
       </footer>

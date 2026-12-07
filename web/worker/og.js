@@ -17,8 +17,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-export function buildOgMetadata(record, { baseUrl = 'https://dogmaticon.app' } = {}) {
-  const cleanBase = String(baseUrl || 'https://dogmaticon.app').replace(/\/+$/, '');
+export function buildOgMetadata(record, { baseUrl = 'https://dogmaticon.org' } = {}) {
+  const cleanBase = String(baseUrl || 'https://dogmaticon.org').replace(/\/+$/, '');
 
   const defaultImage = `${cleanBase}/images/og-default.png`;
 

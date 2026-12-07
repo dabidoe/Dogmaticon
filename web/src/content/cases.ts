@@ -74,7 +74,7 @@ function buildCase(input: {
   const worldviewMix = scoreWorldviewMix(ir) as unknown as WorldviewMix;
   const compactReply = (formatTransformReply as (t: unknown, opts?: { shareUrl?: string | null }) => string)(
     input.transform,
-    { shareUrl: `https://dogmaticon.d0gma.workers.dev/s/${input.slug}` },
+    { shareUrl: `https://dogmaticon.org/s/${input.slug}` },
   );
 
   return {
