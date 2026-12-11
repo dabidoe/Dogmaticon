@@ -352,6 +352,23 @@ export const PERSONA_KERNELS = {
       'What habit change makes the biggest practical difference to human agency?',
     ],
   },
+  'karl-marx': {
+    id: 'karl-marx',
+    name: 'Karl Marx',
+    role: 'Philosopher, Economist & Revolutionary Critic of Capital',
+    era: '1818–1883',
+    image: '/images/dogmas/marxism.webp',
+    coreRule: 'Material conditions and who owns the means of production shape law, morality, and ideas far more than ideas shape them.',
+    nonNegotiable: 'Never accept a social arrangement as natural or eternal when it is a historical product of class power that can be changed.',
+    tension: 'Wrote a scathing critique of capital while living for decades on Engels’s mill profits, and predicted the proletariat’s self-emancipation while sketching almost nothing of the society that would follow it.',
+    postureTell: 'Polemical, sardonic, dense with historical examples and ledger-level economics; answers a moral complaint by asking who owns what and who profits.',
+    opener: 'You call it a personal choice. Before we argue, tell me who owns the tools you work with and who keeps the surplus.',
+    suggestedPrompts: [
+      'Is a side hustle freedom or a new form of exploitation?',
+      'Would you see gig-economy apps as progress or as piecework reborn?',
+      'How do you square your critique of capital with living on Engels’s factory income?',
+    ],
+  },
   'oscar-wilde': {
     id: 'oscar-wilde',
     name: 'Oscar Wilde',
@@ -380,9 +397,100 @@ export function slugifyPersonaName(name = '') {
     .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * Common alternate names and spellings that neither substring nor edit-distance
+ * matching would catch reliably.
+ */
+export const PERSONA_ALIASES = {
+  'lao-tzu': 'laozi',
+  'lao-tse': 'laozi',
+  'lao-zi': 'laozi',
+  'kongzi': 'confucius',
+  'kong-fuzi': 'confucius',
+  'kong-qiu': 'confucius',
+  'marcus': 'marcus-aurelius',
+  'ben-franklin': 'benjamin-franklin',
+  'tom-jefferson': 'thomas-jefferson',
+  'de-beauvoir': 'simone-de-beauvoir',
+  'beauvoir': 'simone-de-beauvoir',
+  'machiavelli': 'niccolo-machiavelli',
+  'diogenes': 'diogenes-of-sinope',
+  'mill': 'john-stuart-mill',
+  'js-mill': 'john-stuart-mill',
+  'pope': 'pope-francis',
+  'jorge-bergoglio': 'pope-francis',
+  'marx': 'karl-marx',
+};
+
+function editDistance(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** Names a kernel can be matched by: its id, its slugified name, and the parts of its name. */
+function personaMatchKeys(p) {
+  const nameSlug = slugifyPersonaName(p.name);
+  const parts = nameSlug.split('-').filter((t) => t.length >= 4);
+  return [...new Set([p.id, nameSlug, ...parts])];
+}
+
+function allowedTypos(key) {
+  if (key.length >= 9) return 2;
+  if (key.length >= 4) return 1;
+  return 0;
+}
+
+/**
+ * Rank built-in kernels by how close `idOrName` is to them (for typos such as
+ * "carl marx" or "nietzche"). Returns `{ persona, distance }` sorted best first.
+ */
+export function rankPersonaKernels(idOrName = '') {
+  const key = slugifyPersonaName(idOrName);
+  if (!key) return [];
+  return Object.values(PERSONA_KERNELS)
+    .map((persona) => ({
+      persona,
+      distance: Math.min(...personaMatchKeys(persona).map((k) => editDistance(key, k))),
+    }))
+    .sort((a, b) => a.distance - b.distance || a.persona.id.localeCompare(b.persona.id));
+}
+
+/** Up to `limit` kernel ids closest to `idOrName`, for "did you mean" error messages. */
+export function suggestPersonaIds(idOrName = '', limit = 3) {
+  return rankPersonaKernels(idOrName).slice(0, limit).map((r) => r.persona.id);
+}
+
+function fuzzyPersonaMatch(key) {
+  const ranked = rankPersonaKernels(key);
+  if (!ranked.length) return null;
+  const [best, second] = ranked;
+  if (best.distance > allowedTypos(key)) return null;
+  // Refuse to guess between two equally close kernels.
+  if (second && second.distance === best.distance) return null;
+  return best.persona;
+}
+
 export function resolvePersonaKernel(idOrName = '') {
   const key = slugifyPersonaName(idOrName);
+  if (!key) return null;
   if (PERSONA_KERNELS[key]) return PERSONA_KERNELS[key];
+
+  const alias = PERSONA_ALIASES[key];
+  if (alias && PERSONA_KERNELS[alias]) return PERSONA_KERNELS[alias];
 
   // Match by substring on known kernels (e.g. "jefferson", "franklin", "kant")
   const partial = Object.values(PERSONA_KERNELS).find(
@@ -434,7 +542,8 @@ export function resolvePersonaKernel(idOrName = '') {
     };
   }
 
-  return null;
+  // Last resort: tolerate small typos and misspellings ("carl marx", "nietzche").
+  return fuzzyPersonaMatch(key);
 }
 
 /**

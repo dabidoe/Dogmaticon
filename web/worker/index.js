@@ -31,7 +31,12 @@ import {
 import { CRUCIBLE_DILEMMAS, CRUCIBLE_LENSES } from '../shared/cruciblePresets.js';
 import { CANONICAL_VALUES, WORLDVIEWS } from '../shared/worldviews.js';
 import { formatCompactBreakdown, formatTransformReply } from '../shared/beliefIr.js';
-import { buildPersonaSystemPrompt, resolvePersonaKernel } from '../shared/personaKernels.js';
+import {
+  PERSONA_KERNELS,
+  buildPersonaSystemPrompt,
+  resolvePersonaKernel,
+  suggestPersonaIds,
+} from '../shared/personaKernels.js';
 import { createLlmCompleter, extractByokConfig } from './llm.js';
 import { createJevClient, scorePassageSignals } from './jev.js';
 import {
@@ -179,6 +184,30 @@ export function createApp({
       await usageStore.incrementUserDailyCount(auth.user.uid, dayKey);
     }
   };
+
+  // Read the caller's quota after a run so API and MCP clients can see what's left today.
+  const readQuota = async ({ env, byok, auth, budgetStore, usageStore, dayKey, ipHash }) => {
+    const { anonFreeLimit, userDailyLimit } = resolveAuthQuotaLimits(env);
+    if (byok || auth.isAdmin) {
+      return { mode: byok ? 'byok' : 'admin', limit: null, used: null, remaining: null, requiresLogin: false };
+    }
+    const used = auth.user
+      ? await usageStore.getUserDailyCount(auth.user.uid, dayKey)
+      : await budgetStore.getIpCount(ipHash, dayKey);
+    const limit = auth.user ? userDailyLimit : anonFreeLimit;
+    return {
+      mode: auth.user ? 'user' : 'anonymous',
+      limit,
+      used,
+      remaining: Math.max(0, limit - used),
+      requiresLogin: !auth.user && auth.authEnabled && used >= anonFreeLimit,
+    };
+  };
+
+  // `persist: false` runs the analysis without storing a record (used by the MCP server,
+  // whose tools only save when the caller asks). Anything else keeps the web app's
+  // save-by-default behavior.
+  const shouldPersist = (body) => body?.persist !== false;
 
   app.get('/api/health', (c) => c.json({
     ok: true,
@@ -359,9 +388,18 @@ export function createApp({
     }
 
     const body = await c.req.json().catch(() => ({}));
-    const persona = resolvePersonaKernel(body?.personaId || body?.persona || '');
+    const requestedPersona = body?.personaId || body?.persona || '';
+    const persona = resolvePersonaKernel(requestedPersona);
     if (!persona) {
-      return c.json({ error: 'Unknown figure or persona.' }, 404);
+      const suggestions = suggestPersonaIds(requestedPersona);
+      return c.json({
+        error: suggestions.length
+          ? `Unknown figure or persona. Closest matches: ${suggestions.join(', ')}.`
+          : 'Unknown figure or persona.',
+        code: 'UNKNOWN_PERSONA',
+        suggestions,
+        validIds: Object.keys(PERSONA_KERNELS),
+      }, 404);
     }
 
     const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
@@ -524,7 +562,14 @@ export function createApp({
       let savedRecord = null;
       let compactReply = result.compactReply;
       const baseUrl = getBaseUrl(c);
-      if (result.mode === 'parse' && result.ir) {
+      const persist = shouldPersist(body);
+      if (!persist) {
+        if (result.mode === 'parse' && result.ir) {
+          compactReply = formatCompactBreakdown(result.ir, result.worldviewMix, { shareUrl: null });
+        } else if (result.mode === 'transform' && result.transform) {
+          compactReply = formatTransformReply(result.transform, { shareUrl: null });
+        }
+      } else if (result.mode === 'parse' && result.ir) {
         const title = result.ir.title || 'Belief Analysis';
         const slug = slugifyTitle(title);
         const visibility = normalizeVisibility(body?.visibility); // defaults to 'private'
@@ -910,18 +955,19 @@ export function createApp({
       const socialReply = formatDogmaticonReply({
         kind: 'swap',
         swap: result.swap,
-        slug,
+        slug: shouldPersist(body) ? slug : null,
         baseUrl: getBaseUrl(c),
       });
 
-      const saved = await recordStore.create({
+      const persist = shouldPersist(body);
+      const saved = persist ? await recordStore.create({
         slug,
         kind: 'swap',
         visibility,
         title,
         category: 'community',
         payload: { swap: result.swap, socialReply },
-      });
+      }) : null;
 
       const promptTokens = Number(result.usage?.prompt_tokens || 0);
       const completionTokens = Number(result.usage?.completion_tokens || 0);
@@ -944,25 +990,30 @@ export function createApp({
         consumeQuota({ byok, auth, budgetStore, usageStore, dayKey, ipHash }).catch(() => {}),
       ]);
 
+      const quota = await readQuota({ env: c.env, byok, auth, budgetStore, usageStore, dayKey, ipHash })
+        .catch(() => null);
+
       return c.json({
         record: {
-          slug: saved.slug,
+          slug: saved?.slug || null,
           kind: 'swap',
           curated: false,
-          visibility: saved.visibility,
-          title: saved.title,
-          category: saved.category,
-          createdAt: saved.createdAt,
+          saved: Boolean(saved),
+          visibility: saved?.visibility || null,
+          title: saved?.title || title,
+          category: saved?.category || 'community',
+          createdAt: saved?.createdAt || new Date().toISOString(),
           swap: result.swap,
           socialReply,
         },
-        accessToken: saved.accessToken,
-        shareUrl: saved.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
+        accessToken: saved?.accessToken || null,
+        shareUrl: saved?.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
         usage: result.usage || null,
         budget: {
           bypassedByok: quotaCheck.bypassedByok,
           estimatedCents: estCents,
         },
+        quota,
       });
     } catch (err) {
       const status = Number(err?.status) || 500;
@@ -1155,11 +1206,12 @@ export function createApp({
       const socialReply = formatDogmaticonReply({
         kind: 'crucible',
         crucible: result.crucible,
-        slug,
+        slug: shouldPersist(body) ? slug : null,
         baseUrl: getBaseUrl(c),
       });
 
-      const saved = await recordStore.create({
+      const persist = shouldPersist(body);
+      const saved = persist ? await recordStore.create({
         slug,
         kind: 'crucible',
         visibility,
@@ -1169,7 +1221,7 @@ export function createApp({
           crucible: result.crucible,
           socialReply,
         },
-      });
+      }) : null;
 
       const promptTokens = Number(result.usage?.prompt_tokens || 0);
       const completionTokens = Number(result.usage?.completion_tokens || 0);
@@ -1192,25 +1244,30 @@ export function createApp({
         consumeQuota({ byok, auth, budgetStore, usageStore, dayKey, ipHash }).catch(() => {}),
       ]);
 
+      const quota = await readQuota({ env: c.env, byok, auth, budgetStore, usageStore, dayKey, ipHash })
+        .catch(() => null);
+
       return c.json({
         record: {
-          slug: saved.slug,
+          slug: saved?.slug || null,
           kind: 'crucible',
           curated: false,
-          visibility: saved.visibility,
-          title: saved.title,
-          category: saved.category,
-          createdAt: saved.createdAt,
+          saved: Boolean(saved),
+          visibility: saved?.visibility || null,
+          title: saved?.title || title,
+          category: saved?.category || 'community',
+          createdAt: saved?.createdAt || new Date().toISOString(),
           crucible: result.crucible,
           socialReply,
         },
-        accessToken: saved.accessToken,
-        shareUrl: saved.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
+        accessToken: saved?.accessToken || null,
+        shareUrl: saved?.visibility === 'public' ? `${getBaseUrl(c)}/s/${saved.slug}` : null,
         usage: result.usage || null,
         budget: {
           bypassedByok: quotaCheck.bypassedByok,
           estimatedCents: estCents,
         },
+        quota,
       });
     } catch (err) {
       const status = Number(err?.status) || 500;

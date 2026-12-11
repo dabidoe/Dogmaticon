@@ -71,7 +71,7 @@
 
 - **Argument Compiler & Perspective Swap** ([dogmaticon.org](https://dogmaticon.org)) — Paste a quote, post, policy, URL, or screenshot to extract **Belief IR v1.0** (explicit axioms, reconstructed assumptions, 12 cognitive operators, and deterministic worldview affinities) and rewrite it through any competing lens.
 - **Quick Dogma Quiz** ([dogmaticon.org/quiz](https://dogmaticon.org/quiz)) — 12-question core + adaptive profiling with portable share codes and head-to-head comparison at $0 inference cost.
-- **Living Philosophical Atlas & “Chat With”** ([dogmaticon.org/specimens](https://dogmaticon.org/specimens)) — Compare historical thinkers, modern figures, and AI models on professed vs. lived ethics, and converse directly with **21 thinkers** (Jefferson, Franklin, Marcus Aurelius, Kant, Nietzsche, Socrates, Camus, Douglass, de Beauvoir, Laozi, Confucius, and more) powered by Benchmark-1 intact character kernels.
+- **Living Philosophical Atlas & “Chat With”** ([dogmaticon.org/specimens](https://dogmaticon.org/specimens)) — Compare historical thinkers, modern figures, and AI models on professed vs. lived ethics, and converse directly with **22 thinkers** (Jefferson, Franklin, Marcus Aurelius, Kant, Nietzsche, Marx, Socrates, Camus, Douglass, de Beauvoir, Laozi, Confucius, and more) powered by Benchmark-1 intact character kernels.
 - **Remote MCP Server & REST API** ([dogmaticon.org/api](https://dogmaticon.org/api)) — Connect any AI agent via Streamable HTTP at `https://dogmaticon.org/mcp`, including a **$0 Agent-Native Mode** where external agents use their own LLM tokens.
 
 ## Remote MCP Connector (`https://dogmaticon.org/mcp`)
@@ -95,6 +95,8 @@ Add Dogmaticon to Claude, Cursor, ChatGPT Connectors, Antigravity, or any MCP cl
 
 ### Hosted Tools (or pass `X-Dogmaticon-Api-Key` for BYOK)
 - `dogmaticon_analyze` · `dogmaticon_transform` · `dogmaticon_crucible` · `dogmaticon_persona_chat`
+- They store nothing unless called with `save: true` (then a private record), return a compact result unless called with `detail: "full"`, and report the remaining daily quota and its midnight-UTC reset.
+- `dogmaticon_presets` returns a short index by default; pass `section` (and optionally `ids`) for full entries.
 
 See [`https://dogmaticon.org/llms.txt`](https://dogmaticon.org/llms.txt) for the full machine-readable guide.
 
@@ -121,7 +123,7 @@ Belief IR (JSON) — Axioms · Canonical Values · 12 Cognitive Operators · Con
 ```text
 dogmaticon/
 ├── web/
-│   ├── shared/         # Belief IR v1, 15 orthogonal worldviews, 12 operators, 21 persona kernels, Quick Dogma v2.1, span verifier
+│   ├── shared/         # Belief IR v1, 42 worldviews, 12 operators, 22 persona kernels, Quick Dogma v2.1, span verifier
 │   ├── worker/         # Hono Cloudflare Worker (/api/*, /mcp Streamable HTTP, /llms.txt, Firebase JWKS auth, D1 telemetry)
 │   ├── src/            # React + Vite + Tailwind UI (Workbench, Quiz, Atlas, Dogmas, API/MCP docs, Admin)
 │   ├── migrations/     # D1 SQLite migrations (records, spend_ledger, users, usage_events, bot_mentions)

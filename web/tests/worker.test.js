@@ -254,3 +254,42 @@ test('POST /api/crucible collides lenses, defaults to private, and renders publi
   const html = await og.text();
   assert.ok(html.includes('HOA Mailbox Tribunal'));
 });
+
+test('POST /api/swap and /api/crucible with persist:false store nothing and still report quota', async () => {
+  const app = createApp({ llmCompleterFactory: makeStubCompleter() });
+
+  const swapRes = await app.request('http://dogmaticon.test/api/swap', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: 'I can neither be injured by any of them, for no one can fix on me what is ugly.',
+      author: 'Marcus Aurelius',
+      targetFramework: 'Silicon Valley VC',
+      persist: false,
+    }),
+  });
+  assert.equal(swapRes.status, 200);
+  const swap = await swapRes.json();
+  assert.equal(swap.record.saved, false);
+  assert.equal(swap.record.slug, null);
+  assert.equal(swap.accessToken, null);
+  assert.ok(!swap.record.socialReply.compact.includes('/s/'), 'no link to a record that was never stored');
+  assert.equal(typeof swap.quota?.remaining, 'number');
+
+  const cruRes = await app.request('http://dogmaticon.test/api/crucible', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      dilemma: 'My HOA fined me $150 for painting my mailbox Warm Alabaster instead of Colonial Cream.',
+      lensIds: ['stoicism', 'diogenes'],
+      persist: false,
+    }),
+  });
+  assert.equal(cruRes.status, 200);
+  const cru = await cruRes.json();
+  assert.equal(cru.record.saved, false);
+  assert.equal(cru.record.slug, null);
+  assert.equal(cru.accessToken, null);
+  assert.equal(cru.record.crucible.runs.length, 2);
+  assert.ok(cru.quota.used >= 1);
+});

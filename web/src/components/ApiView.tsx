@@ -22,8 +22,8 @@ const REST_ENDPOINTS = [
   { method: 'POST', path: '/api/swap', desc: 'Perspective-swap a passage into a target worldview while preserving structure.' },
   { method: 'POST', path: '/api/xray', desc: 'Take X-Ray with exact Unicode span verification and Spectrum rubric.' },
   { method: 'POST', path: '/api/crucible', desc: 'Collide a moral or strategic dilemma across competing philosophical lenses.' },
-  { method: 'POST', path: '/api/persona/chat', desc: 'In-voice conversation with any of 21 thinkers powered by Benchmark-1 intact kernels.' },
-  { method: 'GET', path: '/api/presets', desc: 'Full taxonomy ($0): 15 worldviews, 12 operators, target frameworks, starter dilemmas.' },
+  { method: 'POST', path: '/api/persona/chat', desc: 'In-voice conversation with any of 22 thinkers powered by Benchmark-1 intact kernels.' },
+  { method: 'GET', path: '/api/presets', desc: 'Full taxonomy ($0): 42 worldviews, 12 operators, target frameworks, starter dilemmas.' },
   { method: 'GET', path: '/api/export.jsonl', desc: 'Verified public Belief IR JSONL feed for offline analysis.' },
 ];
 
@@ -114,7 +114,7 @@ export function ApiView({
             <strong className="text-[#0a0a0a]">$0 Agent-Native Mode:</strong> External agents can spend their own tokens using{' '}
             <code className="font-mono text-[#0a0a0a]">compile_belief_ir</code> /{' '}
             <code className="font-mono text-[#0a0a0a]">dogmaticon_get_persona_kernel</code> and pass draft IR JSON to{' '}
-            <code className="font-mono text-[#0a0a0a]">dogmaticon_verify_and_score</code> for deterministic span verification and 15-worldview cosine scoring.
+            <code className="font-mono text-[#0a0a0a]">dogmaticon_verify_and_score</code> for deterministic span verification and scoring against 42 worldviews.
           </p>
         </div>
 
